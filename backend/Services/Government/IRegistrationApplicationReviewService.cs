@@ -13,6 +13,7 @@ public interface IRegistrationApplicationReviewService
     Task<RegistrationApplicationDetailDto> RequestInformationAsync(
         Guid applicationId,
         RequestRegistrationInformationDto request);
+    Task<RegistrationApplicationApprovalDto> ApproveAsync(Guid applicationId);
     Task<RegistrationApplicationDetailDto> RejectAsync(
         Guid applicationId,
         RejectRegistrationApplicationDto request);

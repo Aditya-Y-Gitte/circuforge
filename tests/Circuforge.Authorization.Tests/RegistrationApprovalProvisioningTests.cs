@@ -1,0 +1,141 @@
+using System.Net;
+using System.Net.Http.Json;
+using backend.Data;
+using backend.DTOs.Industry;
+using backend.DTOs.Registration;
+using backend.Models.Registration;
+using backend.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Circuforge.Authorization.Tests;
+
+public sealed class RegistrationApprovalProvisioningTests
+    : IClassFixture<CircuforgeApplicationFactory>
+{
+    private readonly CircuforgeApplicationFactory _factory;
+
+    public RegistrationApprovalProvisioningTests(CircuforgeApplicationFactory factory) =>
+        _factory = factory;
+
+    [Fact]
+    public async Task ApprovalProvisionsTheApplicationExactlyOnceAndRecordsItsAuditTrail()
+    {
+        var submission = await SubmitPaperApplicationAsync();
+        var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
+        var officer = CreateGovernmentOfficerClient();
+
+        var review = await officer.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/start-review",
+            content: null);
+        var approval = await officer.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/approve",
+            content: null);
+        var provisioned = await approval.Content
+            .ReadFromJsonAsync<RegistrationApplicationApprovalDto>();
+        var retry = await officer.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/approve",
+            content: null);
+        var retriedProvisioning = await retry.Content
+            .ReadFromJsonAsync<RegistrationApplicationApprovalDto>();
+
+        Assert.Equal(HttpStatusCode.OK, review.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.NotNull(provisioned);
+        Assert.NotNull(retriedProvisioning);
+        Assert.Equal(provisioned!.IndustryId, retriedProvisioning!.IndustryId);
+        Assert.Equal(provisioned.PlantId, retriedProvisioning.PlantId);
+        Assert.Equal(provisioned.ContactPersonId, retriedProvisioning.ContactPersonId);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var application = await db.RegistrationApplications.SingleAsync(item => item.Id == applicationId);
+        var industry = await db.Industries.SingleAsync(item => item.Id == provisioned.IndustryId);
+        var plant = await db.Plants.SingleAsync(item => item.Id == provisioned.PlantId);
+        var contact = await db.ContactPersons.SingleAsync(item => item.Id == provisioned.ContactPersonId);
+        var history = await db.RegistrationApplicationStatusHistory
+            .Where(item => item.RegistrationApplicationId == applicationId)
+            .OrderBy(item => item.CreatedAt)
+            .ToListAsync();
+        var audit = await db.AuditLogs.SingleAsync(item =>
+            item.EntityId == applicationId && item.Action == "ApproveAndProvision");
+
+        Assert.Equal(RegistrationApplicationStatuses.Approved, application.Status);
+        Assert.Equal(industry.Id, application.ApprovedIndustryId);
+        Assert.Equal(application.CompanyName, industry.CompanyName);
+        Assert.Equal(application.SectorId, industry.SectorId);
+        Assert.True(plant.IsPrimary);
+        Assert.Equal(industry.Id, plant.IndustryId);
+        Assert.Equal(application.PrimaryPlantCode, plant.PlantCode);
+        Assert.True(contact.IsPrimary);
+        Assert.Equal(industry.Id, contact.IndustryId);
+        Assert.Equal(application.PrimaryContactEmail, contact.Email);
+        Assert.Equal(RegistrationApplicationStatuses.Approved, history[^1].NewStatus);
+        Assert.Contains(industry.Id.ToString(), audit.NewValuesJson);
+        Assert.Equal(1, await db.Industries.CountAsync(item => item.Id == industry.Id));
+        Assert.Equal(1, await db.Plants.CountAsync(item => item.IndustryId == industry.Id));
+        Assert.Equal(1, await db.ContactPersons.CountAsync(item => item.IndustryId == industry.Id));
+        Assert.False(await db.Users.AnyAsync(item => item.IndustryId == industry.Id));
+    }
+
+    [Fact]
+    public async Task ApprovalRequiresAnApplicationAlreadyUnderReview()
+    {
+        var submission = await SubmitPaperApplicationAsync();
+        var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
+
+        var response = await CreateGovernmentOfficerClient().PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/approve",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.False(await db.Industries.AnyAsync(item => item.Id == applicationId));
+    }
+
+    [Fact]
+    public async Task LegacyDirectApprovalRouteIsGone()
+    {
+        var response = await CreateGovernmentOfficerClient().PostAsync(
+            $"/api/v1/admin/industries/{Guid.NewGuid()}/approve",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
+    }
+
+    private HttpClient CreateGovernmentOfficerClient()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeader,
+            AuthRoles.GovernmentOfficer);
+        return client;
+    }
+
+    private async Task<IndustryRegistrationResponseDto> SubmitPaperApplicationAsync()
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            RegistrationRequestData.Create(paperSectorId));
+        var submission = await response.Content
+            .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return Assert.IsType<IndustryRegistrationResponseDto>(submission);
+    }
+
+    private async Task<Guid> GetApplicationIdAsync(string applicationReference)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.RegistrationApplications
+            .Where(item => item.ApplicationReference == applicationReference)
+            .Select(item => item.Id)
+            .SingleAsync();
+    }
+}

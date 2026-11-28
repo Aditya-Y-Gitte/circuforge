@@ -8,16 +8,6 @@ namespace backend.DTOs.Plants;
 public class PlantDetailsDto : PlantDto
 {
     /// <summary>
-    /// Geographic latitude coordinate.
-    /// </summary>
-    public decimal? Latitude { get; set; }
-
-    /// <summary>
-    /// Geographic longitude coordinate.
-    /// </summary>
-    public decimal? Longitude { get; set; }
-
-    /// <summary>
     /// Total number of contact persons associated
     /// with the plant.
     /// </summary>

@@ -1,177 +1,189 @@
-
 using backend.Data;
 using backend.DTOs.Government.Compliance;
+using backend.Enums;
+using backend.Models.Audit;
+using backend.Models.Compliance;
+using backend.Models.Government;
+using backend.Models.Notifications;
+using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Government;
-/// <summary>
-/// Provides compliance analytics, review management,
-/// and compliance notice operations for government users.
-/// </summary>
-public interface IComplianceService
+
+public sealed class ComplianceService : IComplianceService
 {
-    /// <summary>
-    /// Returns compliance dashboard and analytics data.
-    /// </summary>
-    Task<ComplianceAnalyticsResponseDto> GetComplianceDashboardAsync();
+    private static readonly string[] ReviewStatuses = { "Approved", "Rejected", "ClarificationRequired", "CorrectiveActionRequired" };
+    private static readonly string[] RiskLevels = { "Low", "Medium", "High", "Critical" };
+    private readonly ApplicationDbContext _db;
+    private readonly IGovernmentAccessGuard _guard;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IDateTimeProvider _clock;
 
-    /// <summary>
-    /// Saves compliance review remarks.
-    /// </summary>
-    Task SaveReviewAsync(
-        ComplianceReviewRequestDto request);
-
-    /// <summary>
-    /// Sends a compliance notice to an industry.
-    /// </summary>
-    Task SendNoticeAsync(
-        SendComplianceNoticeRequestDto request);
-}
-
-/// <summary>
-/// Implementation of government compliance services.
-/// </summary>
-public class ComplianceService : IComplianceService
-{
-    private readonly ApplicationDbContext _context;
-
-    /// <summary>
-    /// Initializes a new instance of ComplianceService.
-    /// </summary>
-    public ComplianceService(
-        ApplicationDbContext context)
+    public ComplianceService(ApplicationDbContext db, IGovernmentAccessGuard guard, ICurrentUserService currentUser, IDateTimeProvider clock)
     {
-        _context = context
-            ?? throw new ArgumentNullException(nameof(context));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
-    /// <summary>
-    /// Retrieves compliance dashboard information.
-    /// </summary>
-    public async Task<ComplianceAnalyticsResponseDto>
-        GetComplianceDashboardAsync()
+    public async Task<ComplianceAnalyticsResponseDto> GetComplianceDashboardAsync()
     {
-        try
+        _guard.RequireGovernmentUser();
+        var industries = await _db.Industries.AsNoTracking().Where(x => !x.IsDeleted)
+            .Select(x => new { x.Id, x.CompanyName, x.RegistrationId, SectorName = x.Sector.Name }).ToListAsync();
+
+        var rows = new List<IndustryComplianceDto>();
+        foreach (var industry in industries)
         {
-            var response =
-                new ComplianceAnalyticsResponseDto();
-
-            // TODO:
-            // Replace with actual business logic.
-
-            response.Metrics =
-                new ComplianceMetricsDto
-                {
-                    OverallCompliancePercentage = 0,
-                    CompliantIndustries = 0,
-                    OpenViolations = 0,
-                    PendingAudits = 0
-                };
-
-            return await Task.FromResult(response);
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "An error occurred while retrieving compliance analytics.",
-                ex);
-        }
-    }
-
-    /// <summary>
-    /// Saves compliance review details.
-    /// </summary>
-    public async Task SaveReviewAsync(
-        ComplianceReviewRequestDto request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (request.IndustryId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "Industry Id is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(
-                request.AuthorityRemarks))
-        {
-            throw new ArgumentException(
-                "Authority remarks are required.");
-        }
-
-        try
-        {
-            /*
-            Example implementation:
-
-            var review = new ComplianceReview
+            var reviewed = await _db.ComplianceSubmissions.AsNoTracking().CountAsync(x => !x.IsDeleted && x.IndustryId == industry.Id && x.Status != "Draft" && x.Status != "Submitted");
+            var approved = await _db.ComplianceSubmissions.AsNoTracking().CountAsync(x => !x.IsDeleted && x.IndustryId == industry.Id && x.Status == "Approved");
+            var openIssues = await _db.CorrectiveActions.AsNoTracking().CountAsync(x => !x.IsDeleted && x.Status != "Closed" && x.ComplianceReview.ComplianceSubmission.IndustryId == industry.Id);
+            var latest = await _db.ComplianceSubmissions.AsNoTracking().Where(x => !x.IsDeleted && x.IndustryId == industry.Id)
+                .OrderByDescending(x => x.SubmittedAt).Select(x => (DateTime?)x.SubmittedAt).FirstOrDefaultAsync();
+            var risk = await _db.ComplianceReviews.AsNoTracking().Where(x => !x.IsDeleted && x.ComplianceSubmission.IndustryId == industry.Id)
+                .OrderByDescending(x => x.ReviewDate).Select(x => x.RiskLevel).FirstOrDefaultAsync() ?? "Low";
+            var score = reviewed == 0 ? 0 : Math.Round(approved * 100m / reviewed, 2);
+            rows.Add(new IndustryComplianceDto
             {
-                IndustryId = request.IndustryId,
-                Remarks = request.AuthorityRemarks,
-                ReviewedOn = DateTime.UtcNow
-            };
-
-            _context.ComplianceReviews.Add(review);
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
+                IndustryId = industry.Id,
+                IndustryName = industry.CompanyName,
+                RegistrationId = industry.RegistrationId,
+                SectorName = industry.SectorName,
+                State = "Unspecified",
+                ComplianceScore = score,
+                OpenIssues = openIssues,
+                LastFilingDate = latest ?? DateTime.MinValue,
+                ComplianceStatus = score >= 80 && openIssues == 0 ? "Compliant" : score >= 50 ? "NeedsAttention" : "NonCompliant",
+                RiskLevel = risk,
+                NextAuditDate = DateTime.MinValue,
+                CorrectiveAction = openIssues == 0 ? "None" : $"{openIssues} open action(s)"
+            });
         }
-        catch (Exception ex)
+
+        var issues = await _db.CorrectiveActions.AsNoTracking().Where(x => !x.IsDeleted)
+            .OrderByDescending(x => x.CreatedAt).Take(20)
+            .Select(x => new ViolationDto
+            {
+                Id = x.Id,
+                IndustryName = x.ComplianceReview.ComplianceSubmission.Industry.CompanyName,
+                ViolationTitle = x.Title,
+                Description = x.Description,
+                RiskLevel = x.ComplianceReview.RiskLevel,
+                Status = x.Status,
+                ReportedOn = x.CreatedAt
+            }).ToListAsync();
+
+        var severity = await _db.CorrectiveActions.AsNoTracking().Where(x => !x.IsDeleted)
+            .GroupBy(x => x.Severity).Select(g => new { Name = g.Key, Count = g.Count() }).ToListAsync();
+        var totalIssues = severity.Sum(x => x.Count);
+
+        return new ComplianceAnalyticsResponseDto
         {
-            throw new ApplicationException(
-                "An error occurred while saving the compliance review.",
-                ex);
-        }
+            Metrics = new ComplianceMetricsDto
+            {
+                OverallCompliancePercentage = rows.Count == 0 ? 0 : Math.Round(rows.Average(x => x.ComplianceScore), 2),
+                CompliantIndustries = rows.Count(x => x.ComplianceStatus == "Compliant"),
+                OpenViolations = issues.Count(x => x.Status != "Closed"),
+                PendingAudits = 0
+            },
+            IndustryComplianceRecords = rows,
+            SectorCompliance = rows.GroupBy(x => x.SectorName).Select(g => new SectorComplianceDto
+            {
+                SectorName = g.Key,
+                CompliancePercentage = Math.Round(g.Average(x => x.ComplianceScore), 2)
+            }).ToList(),
+            StateCompliance = new(),
+            ViolationCategories = severity.Select(x => new ViolationCategoryDto
+            {
+                CategoryName = x.Name,
+                Percentage = totalIssues == 0 ? 0 : Math.Round(x.Count * 100m / totalIssues, 2)
+            }).ToList(),
+            RecentViolations = issues,
+            UpcomingAudits = new()
+        };
     }
 
-    /// <summary>
-    /// Sends a compliance notice.
-    /// </summary>
-    public async Task SendNoticeAsync(
-        SendComplianceNoticeRequestDto request)
+    public async Task SaveReviewAsync(ComplianceReviewRequestDto request)
     {
+        var reviewerId = _guard.RequireGovernmentUser();
         ArgumentNullException.ThrowIfNull(request);
+        if (request.ComplianceSubmissionId == Guid.Empty) throw new ArgumentException("Compliance submission Id is required.");
+        var reviewStatus = MatchAllowed(request.ReviewStatus, ReviewStatuses, "review status");
+        var risk = MatchAllowed(request.RiskLevel, RiskLevels, "risk level");
+        if (string.IsNullOrWhiteSpace(request.AuthorityRemarks)) throw new ArgumentException("Authority remarks are required.");
 
-        if (request.IndustryId == Guid.Empty)
+        var submission = await _db.ComplianceSubmissions.FirstOrDefaultAsync(x => !x.IsDeleted && x.Id == request.ComplianceSubmissionId)
+            ?? throw new KeyNotFoundException("Compliance submission was not found.");
+        var now = _clock.UtcNow;
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var review = new ComplianceReview
         {
-            throw new ArgumentException(
-                "Industry Id is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(
-                request.NoticeMessage))
+            Id = Guid.NewGuid(), ComplianceSubmissionId = submission.Id, ReviewerUserId = reviewerId,
+            ReviewDate = now, ReviewStatus = reviewStatus, RiskLevel = risk,
+            Comments = request.AuthorityRemarks.Trim(), CreatedAt = now, IsDeleted = false
+        };
+        submission.Status = reviewStatus switch
         {
-            throw new ArgumentException(
-                "Notice message is required.");
-        }
-
-        try
+            "Approved" => "Approved",
+            "Rejected" => "Rejected",
+            _ => "ReturnedForCorrection"
+        };
+        submission.UpdatedAt = now;
+        await _db.ComplianceReviews.AddAsync(review);
+        await _db.AuditLogs.AddAsync(new AuditLog
         {
-            /*
-            Example implementation:
+            Id = Guid.NewGuid(), UserId = reviewerId, UserEmail = _currentUser.Email,
+            Module = "GovernmentCompliance", EntityName = "ComplianceSubmission", EntityId = submission.Id,
+            Action = "Review", Severity = "Information", Description = $"Submission reviewed as {reviewStatus} with {risk} risk.",
+            EventTimestamp = now, IsSuccess = true, IsDeleted = false
+        });
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
 
-            var notice = new ComplianceNotice
+    public async Task SendNoticeAsync(SendComplianceNoticeRequestDto request)
+    {
+        var issuerId = _guard.RequireGovernmentUser();
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.IndustryId == Guid.Empty) throw new ArgumentException("Industry Id is required.");
+        if (string.IsNullOrWhiteSpace(request.NoticeMessage)) throw new ArgumentException("Notice message is required.");
+        var industry = await _db.Industries.AsNoTracking().FirstOrDefaultAsync(x => !x.IsDeleted && x.Id == request.IndustryId)
+            ?? throw new KeyNotFoundException("Industry was not found.");
+        var now = _clock.UtcNow;
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var notice = new ComplianceNotice
+        {
+            Id = Guid.NewGuid(), IndustryId = industry.Id, IssuedByUserId = issuerId,
+            NoticeMessage = request.NoticeMessage.Trim(), Status = "Issued", IssuedOn = now
+        };
+        await _db.ComplianceNotices.AddAsync(notice);
+        var recipients = await _db.Users.AsNoTracking().Where(x => !x.IsDeleted && x.IsActive && x.IndustryId == industry.Id).Select(x => x.Id).ToListAsync();
+        foreach (var userId in recipients)
+        {
+            await _db.Notifications.AddAsync(new Notification
             {
-                IndustryId = request.IndustryId,
-                NoticeMessage = request.NoticeMessage,
-                IssuedOn = DateTime.UtcNow,
-                Status = "Issued"
-            };
-
-            _context.ComplianceNotices.Add(notice);
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
+                Id = Guid.NewGuid(), UserId = userId, NotificationNumber = $"NOT-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..22],
+                Category = "Compliance", Title = "Government Compliance Notice", Message = notice.NoticeMessage,
+                Severity = NotificationSeverity.Warning, Priority = "High", ReferenceId = notice.Id,
+                ReferenceType = "ComplianceNotice", ActionUrl = "/industry/compliance", Channel = "InApp",
+                CreatedAt = now, IsDeleted = false
+            });
         }
-        catch (Exception ex)
+        await _db.AuditLogs.AddAsync(new AuditLog
         {
-            throw new ApplicationException(
-                "An error occurred while sending a compliance notice.",
-                ex);
-        }
+            Id = Guid.NewGuid(), UserId = issuerId, UserEmail = _currentUser.Email,
+            Module = "GovernmentCompliance", EntityName = "ComplianceNotice", EntityId = notice.Id,
+            Action = "Create", Description = $"Compliance notice issued to {industry.CompanyName}.",
+            Severity = "Warning", EventTimestamp = now, IsSuccess = true, IsDeleted = false
+        });
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    private static string MatchAllowed(string value, IEnumerable<string> allowed, string label)
+    {
+        var match = allowed.FirstOrDefault(x => string.Equals(x, value?.Trim(), StringComparison.OrdinalIgnoreCase));
+        return match ?? throw new ArgumentException($"Unsupported {label}.");
     }
 }

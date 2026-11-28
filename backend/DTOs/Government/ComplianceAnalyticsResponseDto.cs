@@ -135,14 +135,6 @@ public class AuditScheduleDto
         = string.Empty;
 }
 
-public class ComplianceReviewRequestDto
-{
-    public Guid IndustryId { get; set; }
-
-    public string AuthorityRemarks { get; set; }
-        = string.Empty;
-}
-
 public class SendComplianceNoticeRequestDto
 {
     public Guid IndustryId { get; set; }

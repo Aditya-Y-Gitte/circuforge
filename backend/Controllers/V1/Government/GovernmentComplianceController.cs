@@ -68,10 +68,10 @@ public class GovernmentComplianceController : ControllerBase
                 "Request body cannot be null.");
         }
 
-        if (request.IndustryId == Guid.Empty)
+        if (request.ComplianceSubmissionId == Guid.Empty)
         {
             return BadRequest(
-                "Industry Id is required.");
+                "Compliance submission Id is required.");
         }
 
         if (string.IsNullOrWhiteSpace(

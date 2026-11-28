@@ -116,7 +116,6 @@ public class MarketplaceListingService : IMarketplaceListingService
             .FirstOrDefaultAsync(x =>
                 x.Id == dto.WasteInventoryId &&
                 x.Plant.IndustryId == industryId &&
-                x.Plant.IsVerified &&
                 !x.IsDeleted &&
                 !x.Plant.IsDeleted)
             ?? throw new KeyNotFoundException(
@@ -179,7 +178,6 @@ public class MarketplaceListingService : IMarketplaceListingService
             .Where(x =>
                 x.Id == listingId &&
                 !x.IsDeleted &&
-                x.WasteInventory.Plant.IsVerified &&
                 (isOwner ||
                  (x.IsPublished && x.Status == "Published")))
             .Select(x => new MarketplaceListingDetailsDto
@@ -336,13 +334,6 @@ public class MarketplaceListingService : IMarketplaceListingService
 
         var targetStatus = dto.Status.Trim();
 
-        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
-            !listing.WasteInventory.Plant.IsVerified)
-        {
-            throw new InvalidOperationException(
-                "The facility must be government verified before its listings can be published.");
-        }
-
         if (!AllowedStatusTransitions.TryGetValue(
                 listing.Status,
                 out var allowedStatuses) ||
@@ -389,7 +380,6 @@ public class MarketplaceListingService : IMarketplaceListingService
                 !x.IsDeleted &&
                 x.IsPublished &&
                 x.Status == "Published" &&
-                x.WasteInventory.Plant.IsVerified &&
                 !x.WasteInventory.IsDeleted);
 
         if (request.WasteTypeId.HasValue)
@@ -625,4 +615,42 @@ public class MarketplaceListingService : IMarketplaceListingService
                 nameof(expiryDate));
         }
     }
+
+    public async Task<MarketplaceListResponseDto> GetCurrentIndustryListingsAsync(
+    MarketplaceSearchDto request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateSearchRequest(request);
+        var industryId = GetCurrentIndustryId();
+        var query = _db.MarketplaceListings.AsNoTracking().Where(x =>
+            !x.IsDeleted && !x.WasteInventory.IsDeleted &&
+            x.WasteInventory.Plant.IndustryId == industryId);
+        if (request.WasteTypeId.HasValue)
+            query = query.Where(x => x.WasteInventory.WasteTypeId == request.WasteTypeId.Value);
+        if (request.MinimumQuantity.HasValue)
+            query = query.Where(x => x.AvailableQuantity >= request.MinimumQuantity.Value);
+        if (request.MaximumPrice.HasValue)
+            query = query.Where(x => x.PricePerUnit <= request.MaximumPrice.Value);
+        if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+        {
+            var pattern = $"%{request.SearchTerm.Trim()}%";
+            query = query.Where(x => EF.Functions.ILike(x.Title, pattern) ||
+                EF.Functions.ILike(x.Description, pattern) ||
+                EF.Functions.ILike(x.ListingCode, pattern) ||
+                EF.Functions.ILike(x.WasteInventory.WasteType.Name, pattern));
+        }
+        query = ApplySorting(query, request);
+        var total = await query.CountAsync();
+        var items = await query.Skip((request.PageNumber - 1) * request.PageSize)
+            .Take(request.PageSize).Select(ListingProjection).ToListAsync();
+        return new MarketplaceListResponseDto
+        {
+            Items = items,
+            PageNumber = request.PageNumber,
+            PageSize = request.PageSize,
+            TotalRecords = total,
+            TotalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)request.PageSize)
+        };
+    }
+
 }

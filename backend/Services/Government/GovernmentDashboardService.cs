@@ -1,116 +1,103 @@
-
 using backend.Data;
 using backend.DTOs.Government.Dashboard;
+using backend.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Government;
-/// <summary>
-/// Provides government dashboard data including KPIs,
-/// analytics, material flows, alerts, and activities.
-/// </summary>
-public interface IGovernmentDashboardService
-{
-    /// <summary>
-    /// Retrieves dashboard metrics and analytics.
-    /// </summary>
-    /// <returns>
-    /// Dashboard response containing KPIs and supporting data.
-    /// </returns>
-    Task<GovernmentDashboardResponseDto> GetDashboardAsync();
-}
 
-/// <summary>
-/// Implementation of government dashboard services.
-/// </summary>
-public class GovernmentDashboardService
-    : IGovernmentDashboardService
+public sealed class GovernmentDashboardService : IGovernmentDashboardService
 {
-    private readonly ApplicationDbContext _context;
+    private readonly ApplicationDbContext _db;
+    private readonly IGovernmentAccessGuard _guard;
 
-    /// <summary>
-    /// Initializes a new instance of
-    /// <see cref="GovernmentDashboardService" />.
-    /// </summary>
-    /// <param name="context">
-    /// Database context.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown when context is null.
-    /// </exception>
-    public GovernmentDashboardService(
-        ApplicationDbContext context)
+    public GovernmentDashboardService(ApplicationDbContext db, IGovernmentAccessGuard guard)
     {
-        _context = context
-            ?? throw new ArgumentNullException(nameof(context));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
     }
 
-    /// <summary>
-    /// Returns government dashboard data.
-    /// </summary>
-    /// <returns>
-    /// Dashboard metrics and analytics.
-    /// </returns>
-    public async Task<GovernmentDashboardResponseDto>
-        GetDashboardAsync()
+    public async Task<GovernmentDashboardResponseDto> GetDashboardAsync()
     {
-        try
+        _guard.RequireGovernmentUser();
+
+        var industries = _db.Industries.AsNoTracking().Where(x => !x.IsDeleted);
+        var completed = _db.Transactions.AsNoTracking()
+            .Where(x => !x.IsDeleted && x.Status == TransactionStatus.Completed);
+
+        var registeredIndustries = await industries.CountAsync();
+        var activeIndustries = await industries.CountAsync(x => x.Status == "Active");
+        var completedCount = await completed.CountAsync();
+        var completedQuantity = await completed.SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var carbonReduction = await completed
+            .Select(x => x.ExchangeAgreement.ExchangeProposal.ExchangeMatch.EstimatedCarbonReduction)
+            .SumAsync(x => (decimal?)x) ?? 0m;
+        var openIssues = await _db.CorrectiveActions.AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.Status != "Closed");
+
+        var approvedSubmissions = await _db.ComplianceSubmissions.AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.Status == "Approved");
+        var reviewedSubmissions = await _db.ComplianceSubmissions.AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.Status != "Draft" && x.Status != "Submitted");
+        var compliance = reviewedSubmissions == 0 ? 0m
+            : Math.Round(approvedSubmissions * 100m / reviewedSubmissions, 2);
+
+        var response = new GovernmentDashboardResponseDto
         {
-            var response =
-                new GovernmentDashboardResponseDto();
+            Metrics = new DashboardMetricsDto
+            {
+                RegisteredIndustries = registeredIndustries,
+                RegisteredPlants = await _db.Plants.AsNoTracking().CountAsync(x => !x.IsDeleted),
+                WasteExchangeVolume = completedQuantity,
+                CompliancePercentage = compliance,
+                CircularityScore = registeredIndustries == 0 ? 0m
+                    : Math.Round(activeIndustries * 100m / registeredIndustries, 2),
+                WasteRecovered = completedQuantity,
+                CarbonReduction = carbonReduction,
+                CompletedTransactions = completedCount,
+                PendingComplianceIssues = openIssues
+            }
+        };
 
-            // --------------------------------------------------
-            // KPI Metrics
-            // --------------------------------------------------
+        response.MaterialFlows = await completed
+            .OrderByDescending(x => x.CompletedDate)
+            .Take(10)
+            .Select(x => new MaterialFlowDto
+            {
+                MaterialName = x.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.WasteType.Name,
+                SourceState = "Unspecified",
+                DestinationState = "Unspecified",
+                Quantity = x.Quantity,
+                ProgressPercentage = 100m
+            }).ToListAsync();
 
-            response.Metrics.RegisteredIndustries =
-                await _context.Industries.CountAsync();
+        response.ComplianceAlerts = await _db.CorrectiveActions.AsNoTracking()
+            .Where(x => !x.IsDeleted && x.Status != "Closed")
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(10)
+            .Select(x => new ComplianceAlertDto
+            {
+                Id = x.Id,
+                Title = x.Title,
+                IndustryName = x.ComplianceReview.ComplianceSubmission.Industry.CompanyName,
+                State = "Unspecified",
+                Priority = x.Severity,
+                Detail = x.Description
+            }).ToListAsync();
 
-            response.Metrics.RegisteredPlants =
-                await _context.Plants.CountAsync();
+        response.RecentActivities = await _db.AuditLogs.AsNoTracking()
+            .OrderByDescending(x => x.EventTimestamp)
+            .Take(10)
+            .Select(x => new GovernmentActivityDto
+            {
+                Title = x.Action + " " + x.EntityName,
+                Description = x.Description,
+                ActivityDate = x.EventTimestamp,
+                ActivityType = x.Module
+            }).ToListAsync();
 
-            response.Metrics.CompletedTransactions =
-                await _context.Transactions.CountAsync();
-
-            // TODO:
-            // Replace placeholder values with actual calculations.
-
-            response.Metrics.WasteExchangeVolume = 0;
-
-            response.Metrics.CompliancePercentage = 0;
-
-            response.Metrics.CircularityScore = 0;
-
-            response.Metrics.WasteRecovered = 0;
-
-            response.Metrics.CarbonReduction = 0;
-
-            response.Metrics.PendingComplianceIssues = 0;
-
-            // --------------------------------------------------
-            // Future Enhancements
-            // --------------------------------------------------
-            //
-            // response.StateCircularity
-            // response.MaterialFlows
-            // response.ComplianceAlerts
-            // response.RecentActivities
-            //
-            // Populate from:
-            // Industries
-            // Transactions
-            // WasteInventories
-            // Compliance tables
-            // Audit tables
-            //
-            // --------------------------------------------------
-
-            return response;
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "An error occurred while retrieving dashboard information.",
-                ex);
-        }
+        // State analytics require a Plant/Industry -> Location relationship.
+        response.StateCircularity = new();
+        return response;
     }
 }

@@ -23,6 +23,64 @@ public class IndustryAnalyticsService : IIndustryAnalyticsService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
+    /// <summary>
+    /// Converts a DateOnly analytics period into UTC timestamp
+    /// boundaries suitable for PostgreSQL timestamp with time zone
+    /// comparisons.
+    ///
+    /// The start boundary is inclusive. The end boundary is exclusive,
+    /// one day after the requested PeriodEnd.
+    /// </summary>
+    private static (
+        DateTime StartUtc,
+        DateTime EndExclusiveUtc)
+        GetUtcPeriodBounds(
+            AnalyticsPeriodDto period)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+
+        if (period.PeriodStart == default)
+        {
+            throw new ArgumentException(
+                "Period start is required.",
+                nameof(period));
+        }
+
+        if (period.PeriodEnd == default)
+        {
+            throw new ArgumentException(
+                "Period end is required.",
+                nameof(period));
+        }
+
+        if (period.PeriodEnd <
+            period.PeriodStart)
+        {
+            throw new ArgumentException(
+                "Period end cannot be earlier " +
+                "than period start.",
+                nameof(period));
+        }
+
+        var startUtc =
+            DateTime.SpecifyKind(
+                period.PeriodStart.ToDateTime(
+                    TimeOnly.MinValue),
+                DateTimeKind.Utc);
+
+        var endExclusiveUtc =
+            DateTime.SpecifyKind(
+                period.PeriodEnd
+                    .AddDays(1)
+                    .ToDateTime(
+                        TimeOnly.MinValue),
+                DateTimeKind.Utc);
+
+        return (
+            startUtc,
+            endExclusiveUtc);
+    }
+
     public async Task<IndustryDashboardAnalyticsDto> GetDashboardAsync(
         AnalyticsPeriodDto period)
     {
@@ -115,7 +173,11 @@ public class IndustryAnalyticsService : IIndustryAnalyticsService
             x.CreatedAt >= start && x.CreatedAt < end);
         var transactions = await query.Select(x => new
         {
-            x.CreatedAt, x.TotalAmount, x.Status, x.SellerIndustryId, x.BuyerIndustryId
+            x.CreatedAt,
+            x.TotalAmount,
+            x.Status,
+            x.SellerIndustryId,
+            x.BuyerIndustryId
         }).ToListAsync();
         var paid = await _db.Payments.AsNoTracking().Where(x => !x.IsDeleted &&
             x.Status == PaymentStatus.Paid &&

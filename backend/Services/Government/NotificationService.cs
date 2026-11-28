@@ -1,244 +1,111 @@
-
 using backend.Data;
 using backend.DTOs.Government.Notifications;
+using backend.Enums;
+using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Government;
-/// <summary>
-/// Provides notification management functionality
-/// for government users.
-/// </summary>
-public interface INotificationService
+
+public sealed class NotificationService : INotificationService
 {
-    /// <summary>
-    /// Retrieves notifications and preferences.
-    /// </summary>
-    Task<NotificationCenterResponseDto> GetNotificationsAsync();
+    private readonly ApplicationDbContext _db;
+    private readonly IGovernmentAccessGuard _guard;
+    private readonly IDateTimeProvider _clock;
 
-    /// <summary>
-    /// Marks a notification as read.
-    /// </summary>
-    Task MarkAsReadAsync(Guid notificationId);
-
-    /// <summary>
-    /// Marks all notifications as read.
-    /// </summary>
-    Task MarkAllAsReadAsync();
-
-    /// <summary>
-    /// Deletes a notification.
-    /// </summary>
-    Task DeleteNotificationAsync(Guid notificationId);
-
-    /// <summary>
-    /// Updates notification preferences.
-    /// </summary>
-    Task UpdatePreferencesAsync(
-        NotificationPreferenceDto preference);
-}
-
-/// <summary>
-/// Government notification service implementation.
-/// </summary>
-public class NotificationService
-    : INotificationService
-{
-    private readonly ApplicationDbContext _context;
-
-    /// <summary>
-    /// Initializes a new instance of NotificationService.
-    /// </summary>
-    public NotificationService(
-        ApplicationDbContext context)
+    public NotificationService(ApplicationDbContext db, IGovernmentAccessGuard guard, IDateTimeProvider clock)
     {
-        _context = context
-            ?? throw new ArgumentNullException(nameof(context));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
-    /// <summary>
-    /// Retrieves notifications dashboard information.
-    /// </summary>
-    public async Task<NotificationCenterResponseDto>
-        GetNotificationsAsync()
+    public async Task<NotificationCenterResponseDto> GetNotificationsAsync()
     {
-        try
+        var userId = _guard.RequireGovernmentUser();
+        var now = _clock.UtcNow;
+        var query = _db.Notifications.AsNoTracking().Where(x => !x.IsDeleted && x.UserId == userId && !x.IsArchived && (!x.ExpiresAt.HasValue || x.ExpiresAt > now));
+        var items = await query.OrderByDescending(x => x.CreatedAt).Select(x => new GovernmentNotificationDto
         {
-            var response =
-                new NotificationCenterResponseDto();
-
-            // TODO:
-            // Populate from Notification table.
-
-            response.Metrics =
-                new NotificationMetricsDto
-                {
-                    TotalNotifications = 0,
-                    UnreadNotifications = 0,
-                    ComplianceAlerts = 0,
-                    TransactionNotifications = 0
-                };
-
-            return response;
-        }
-        catch (Exception ex)
+            Id = x.Id, Category = x.Category, Title = x.Title, Message = x.Message,
+            OrganizationName = "", ReferenceNumber = x.NotificationNumber, Priority = x.Priority,
+            IsRead = x.IsRead, CreatedAt = x.CreatedAt, RedirectUrl = x.ActionUrl ?? ""
+        }).ToListAsync();
+        var preferences = await _db.NotificationPreferences.AsNoTracking().Where(x => !x.IsDeleted && x.UserId == userId).ToListAsync();
+        return new NotificationCenterResponseDto
         {
-            throw new ApplicationException(
-                "Failed to retrieve notifications.",
-                ex);
-        }
-    }
-
-    /// <summary>
-    /// Marks a notification as read.
-    /// </summary>
-    public async Task MarkAsReadAsync(
-        Guid notificationId)
-    {
-        if (notificationId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "Notification Id is required.",
-                nameof(notificationId));
-        }
-
-        try
-        {
-            /*
-            Example:
-
-            var notification =
-                await _context.Notifications
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == notificationId);
-
-            if (notification == null)
+            Metrics = new NotificationMetricsDto
             {
-                throw new KeyNotFoundException(
-                    "Notification not found.");
-            }
-
-            notification.IsRead = true;
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "Failed to mark notification as read.",
-                ex);
-        }
+                TotalNotifications = items.Count,
+                UnreadNotifications = items.Count(x => !x.IsRead),
+                ComplianceAlerts = items.Count(x => x.Category == "Compliance"),
+                TransactionNotifications = items.Count(x => x.Category == "Transaction")
+            },
+            Notifications = items,
+            Preferences = new NotificationPreferenceDto
+            {
+                InAppNotifications = preferences.Count == 0 || preferences.Any(x => x.IsEnabled && x.InAppEnabled),
+                EmailNotifications = preferences.Any(x => x.IsEnabled && x.EmailEnabled),
+                SmsNotifications = preferences.Any(x => x.IsEnabled && x.SmsEnabled),
+                CriticalAlerts = preferences.Count == 0 || preferences.Any(x => x.IsEnabled && (x.MinimumPriority == "High" || x.MinimumPriority == "Urgent"))
+            },
+            CategorySummary = items.GroupBy(x => x.Category).Select(g => new NotificationCategorySummaryDto
+            {
+                CategoryName = g.Key, NotificationCount = g.Count(),
+                Percentage = items.Count == 0 ? 0 : Math.Round(g.Count() * 100m / items.Count, 2)
+            }).ToList(),
+            AttentionRequired = items.Where(x => !x.IsRead && (x.Priority == "High" || x.Priority == "Urgent"))
+                .Select(x => new AttentionRequiredDto { Id = x.Id, Title = x.Title, Description = x.Message, Count = 1, RedirectUrl = x.RedirectUrl }).ToList()
+        };
     }
 
-    /// <summary>
-    /// Marks all notifications as read.
-    /// </summary>
+    public async Task MarkAsReadAsync(Guid notificationId)
+    {
+        var userId = _guard.RequireGovernmentUser();
+        var item = await _db.Notifications.FirstOrDefaultAsync(x => !x.IsDeleted && x.UserId == userId && x.Id == notificationId)
+            ?? throw new KeyNotFoundException("Notification was not found.");
+        item.IsRead = true; item.ReadAt = _clock.UtcNow; item.UpdatedAt = _clock.UtcNow; item.UpdatedByUserId = userId;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task MarkAllAsReadAsync()
     {
-        try
-        {
-            /*
-            Example:
-
-            var notifications =
-                await _context.Notifications
-                    .Where(x => !x.IsRead)
-                    .ToListAsync();
-
-            foreach (var notification in notifications)
-            {
-                notification.IsRead = true;
-            }
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "Failed to mark all notifications as read.",
-                ex);
-        }
+        var userId = _guard.RequireGovernmentUser();
+        var now = _clock.UtcNow;
+        var items = await _db.Notifications.Where(x => !x.IsDeleted && x.UserId == userId && !x.IsRead).ToListAsync();
+        foreach (var item in items) { item.IsRead = true; item.ReadAt = now; item.UpdatedAt = now; item.UpdatedByUserId = userId; }
+        await _db.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Deletes a notification.
-    /// </summary>
-    public async Task DeleteNotificationAsync(
-        Guid notificationId)
+    public async Task DeleteNotificationAsync(Guid notificationId)
     {
-        if (notificationId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "Notification Id is required.",
-                nameof(notificationId));
-        }
-
-        try
-        {
-            /*
-            Example:
-
-            var notification =
-                await _context.Notifications
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == notificationId);
-
-            if (notification == null)
-            {
-                throw new KeyNotFoundException(
-                    "Notification not found.");
-            }
-
-            _context.Notifications.Remove(notification);
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "Failed to delete notification.",
-                ex);
-        }
+        var userId = _guard.RequireGovernmentUser();
+        var item = await _db.Notifications.FirstOrDefaultAsync(x => !x.IsDeleted && x.UserId == userId && x.Id == notificationId)
+            ?? throw new KeyNotFoundException("Notification was not found.");
+        item.IsDeleted = true; item.UpdatedAt = _clock.UtcNow; item.UpdatedByUserId = userId;
+        await _db.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Updates notification preferences.
-    /// </summary>
-    public async Task UpdatePreferencesAsync(
-        NotificationPreferenceDto preference)
+    public async Task UpdatePreferencesAsync(NotificationPreferenceDto preference)
     {
         ArgumentNullException.ThrowIfNull(preference);
-
-        try
+        var userId = _guard.RequireGovernmentUser();
+        var now = _clock.UtcNow;
+        var categories = new[] { "Marketplace", "Exchange", "Transaction", "Shipment", "Compliance", "Certificate", "System" };
+        var existing = await _db.NotificationPreferences.Where(x => !x.IsDeleted && x.UserId == userId).ToListAsync();
+        foreach (var category in categories)
         {
-            /*
-            Example:
-
-            var existingPreference =
-                await _context.NotificationPreferences
-                    .FirstOrDefaultAsync(x =>
-                        x.UserId == userId);
-
-            Update preference fields.
-
-            await _context.SaveChangesAsync();
-            */
-
-            await Task.CompletedTask;
+            var item = existing.FirstOrDefault(x => x.NotificationType == category);
+            if (item is null)
+            {
+                item = new Models.Notifications.NotificationPreference { Id = Guid.NewGuid(), UserId = userId, NotificationType = category, CreatedAt = now, IsDeleted = false };
+                await _db.NotificationPreferences.AddAsync(item);
+            }
+            item.InAppEnabled = preference.InAppNotifications;
+            item.EmailEnabled = preference.EmailNotifications;
+            item.SmsEnabled = preference.SmsNotifications;
+            item.MinimumPriority = preference.CriticalAlerts ? "High" : "Normal";
+            item.IsEnabled = true; item.UpdatedAt = now; item.UpdatedByUserId = userId;
         }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "Failed to update notification preferences.",
-                ex);
-        }
+        await _db.SaveChangesAsync();
     }
 }

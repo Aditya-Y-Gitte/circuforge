@@ -1,148 +1,139 @@
-
 using backend.Data;
 using backend.DTOs.Government.WasteMonitoring;
+using backend.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Government;
 
-/// <summary>
-/// Provides waste monitoring and waste movement
-/// analytics for government users.
-/// </summary>
-public interface IWasteMonitoringService
+public sealed class WasteMonitoringService : IWasteMonitoringService
 {
-    /// <summary>
-    /// Retrieves waste monitoring dashboard data.
-    /// </summary>
-    Task<WasteMonitoringResponseDto> GetWasteMonitoringAsync(
-        WasteMonitoringFilterDto filter);
+    private readonly ApplicationDbContext _db;
+    private readonly IGovernmentAccessGuard _guard;
 
-    /// <summary>
-    /// Retrieves details for a specific waste movement.
-    /// </summary>
-    Task<WasteMovementDetailsDto?> GetMovementDetailsAsync(
-        Guid movementId);
-}
-
-/// <summary>
-/// Government waste monitoring service implementation.
-/// </summary>
-public class WasteMonitoringService
-    : IWasteMonitoringService
-{
-    private readonly ApplicationDbContext _context;
-
-    /// <summary>
-    /// Initializes a new instance of the
-    /// <see cref="WasteMonitoringService"/>.
-    /// </summary>
-    public WasteMonitoringService(
-        ApplicationDbContext context)
+    public WasteMonitoringService(ApplicationDbContext db, IGovernmentAccessGuard guard)
     {
-        _context = context
-            ?? throw new ArgumentNullException(nameof(context));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
     }
 
-    /// <summary>
-    /// Retrieves waste monitoring dashboard data.
-    /// </summary>
-    public async Task<WasteMonitoringResponseDto>
-        GetWasteMonitoringAsync(
-            WasteMonitoringFilterDto filter)
+    public async Task<WasteMonitoringResponseDto> GetWasteMonitoringAsync(WasteMonitoringFilterDto filter)
     {
-        try
+        _guard.RequireGovernmentUser();
+        filter ??= new WasteMonitoringFilterDto();
+        if (!string.IsNullOrWhiteSpace(filter.SourceState))
+            throw new ArgumentException("Source-state filtering is unavailable until Plant is linked to Location.");
+
+        var shipments = _db.Shipments.AsNoTracking().Where(x => !x.IsDeleted);
+        if (!string.IsNullOrWhiteSpace(filter.Status) && Enum.TryParse<ShipmentStatus>(filter.Status, true, out var status))
+            shipments = shipments.Where(x => x.Status == status);
+
+        var movements = shipments.Select(x => new
         {
-            filter ??= new WasteMonitoringFilterDto();
+            Shipment = x,
+            Transaction = x.Transaction,
+            Match = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch,
+            Listing = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing,
+            Inventory = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing.WasteInventory
+        });
 
-            var response =
-                new WasteMonitoringResponseDto();
-
-            // --------------------------------------------------
-            // Dashboard KPIs
-            // --------------------------------------------------
-
-            response.Metrics =
-                new WasteMonitoringMetricsDto
-                {
-                    TotalWasteGenerated = 0,
-                    TotalWasteExchanged = 0,
-                    TotalWasteRecovered = 0,
-                    ActiveMovements = 0
-                };
-
-            // --------------------------------------------------
-            // TODO:
-            // Add actual business logic
-            //
-            // Query Sources:
-            //
-            // _context.WasteInventories
-            // _context.Transactions
-            // _context.ExchangeAgreements
-            // _context.ExchangeMatches
-            // --------------------------------------------------
-
-            return response;
-        }
-        catch (Exception ex)
+        if (!string.IsNullOrWhiteSpace(filter.SearchText))
         {
-            throw new ApplicationException(
-                "Failed to retrieve waste monitoring data.",
-                ex);
+            var s = $"%{filter.SearchText.Trim()}%";
+            movements = movements.Where(x => EF.Functions.ILike(x.Transaction.TransactionNumber, s) ||
+                                              EF.Functions.ILike(x.Inventory.WasteType.Name, s) ||
+                                              EF.Functions.ILike(x.Transaction.SellerIndustry.CompanyName, s) ||
+                                              EF.Functions.ILike(x.Transaction.BuyerIndustry.CompanyName, s));
         }
+        if (!string.IsNullOrWhiteSpace(filter.WasteType))
+            movements = movements.Where(x => EF.Functions.ILike(x.Inventory.WasteType.Name, filter.WasteType.Trim()));
+        if (!string.IsNullOrWhiteSpace(filter.Sector))
+            movements = movements.Where(x => EF.Functions.ILike(x.Transaction.SellerIndustry.Sector.Name, filter.Sector.Trim()));
+
+        var movementRows = await movements.OrderByDescending(x => x.Shipment.DispatchDateTime)
+            .Select(x => new WasteMovementDto
+            {
+                Id = x.Shipment.Id,
+                TransactionNumber = x.Transaction.TransactionNumber,
+                MaterialName = x.Inventory.WasteType.Name + " (" + (x.Inventory.Unit.Symbol ?? x.Inventory.Unit.Code) + ")",
+                SectorName = x.Transaction.SellerIndustry.Sector.Name,
+                SourceIndustry = x.Transaction.SellerIndustry.CompanyName,
+                SourceState = "Unspecified",
+                DestinationIndustry = x.Transaction.BuyerIndustry.CompanyName,
+                DestinationState = "Unspecified",
+                Quantity = x.Shipment.Quantity,
+                DistanceKm = x.Match.DistanceKm,
+                MovementDate = x.Shipment.DispatchDateTime,
+                Status = x.Shipment.Status.ToString(),
+                TransporterName = x.Shipment.TransporterName,
+                VehicleNumber = x.Shipment.VehicleNumber
+            }).ToListAsync();
+
+        var totalGenerated = await _db.WasteInventories.AsNoTracking().Where(x => !x.IsDeleted).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var completedQuantity = await _db.Transactions.AsNoTracking().Where(x => !x.IsDeleted && x.Status == TransactionStatus.Completed).SumAsync(x => (decimal?)x.Quantity) ?? 0m;
+        var activeStatuses = new[] { ShipmentStatus.Ready, ShipmentStatus.Dispatched, ShipmentStatus.InTransit, ShipmentStatus.Delayed };
+
+        var response = new WasteMonitoringResponseDto
+        {
+            Metrics = new WasteMonitoringMetricsDto
+            {
+                TotalWasteGenerated = totalGenerated,
+                TotalWasteExchanged = completedQuantity,
+                TotalWasteRecovered = completedQuantity,
+                ActiveMovements = await _db.Shipments.AsNoTracking().CountAsync(x => !x.IsDeleted && activeStatuses.Contains(x.Status))
+            },
+            WasteMovements = movementRows
+        };
+
+        response.TopRoutes = movementRows.GroupBy(x => new { x.MaterialName, x.SourceState, x.DestinationState })
+            .Select(g => new WasteRouteDto
+            {
+                MaterialName = g.Key.MaterialName,
+                SourceState = g.Key.SourceState,
+                DestinationState = g.Key.DestinationState,
+                Quantity = g.Sum(x => x.Quantity),
+                ProgressPercentage = completedQuantity == 0 ? 0 : Math.Round(g.Sum(x => x.Quantity) * 100m / completedQuantity, 2)
+            }).OrderByDescending(x => x.Quantity).Take(10).ToList();
+
+        response.SectorAnalytics = await _db.WasteInventories.AsNoTracking().Where(x => !x.IsDeleted)
+            .GroupBy(x => x.Plant.Industry.Sector.Name)
+            .Select(g => new WasteSectorAnalyticsDto { SectorName = g.Key, QuantityGenerated = g.Sum(x => x.Quantity) })
+            .OrderByDescending(x => x.QuantityGenerated).ToListAsync();
+
+        var total = totalGenerated;
+        var distribution = await _db.WasteInventories.AsNoTracking().Where(x => !x.IsDeleted)
+            .GroupBy(x => x.WasteType.Name)
+            .Select(g => new { Name = g.Key, Quantity = g.Sum(x => x.Quantity) }).ToListAsync();
+        response.WasteDistribution = distribution.Select(x => new WasteDistributionDto
+        {
+            WasteType = x.Name,
+            Percentage = total == 0 ? 0 : Math.Round(x.Quantity * 100m / total, 2)
+        }).OrderByDescending(x => x.Percentage).ToList();
+        return response;
     }
 
-    /// <summary>
-    /// Retrieves details of a specific waste movement.
-    /// </summary>
-    public async Task<WasteMovementDetailsDto?>
-        GetMovementDetailsAsync(
-            Guid movementId)
+    public async Task<WasteMovementDetailsDto?> GetMovementDetailsAsync(Guid movementId)
     {
-        if (movementId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "Movement Id is required.",
-                nameof(movementId));
-        }
-
-        try
-        {
-            // --------------------------------------------------
-            // TODO:
-            // Replace with actual database query
-            // --------------------------------------------------
-
-            /*
-            Example:
-
-            var movement =
-                await _context.Transactions
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == movementId);
-
-            if (movement == null)
+        _guard.RequireGovernmentUser();
+        if (movementId == Guid.Empty) throw new ArgumentException("Movement Id is required.", nameof(movementId));
+        return await _db.Shipments.AsNoTracking().Where(x => !x.IsDeleted && x.Id == movementId)
+            .Select(x => new WasteMovementDetailsDto
             {
-                return null;
-            }
-
-            return new WasteMovementDetailsDto
-            {
-                Id = movement.Id,
-                TransactionNumber = movement.TransactionNumber,
-                MaterialName = movement.MaterialName,
-                Quantity = movement.Quantity
-            };
-            */
-
-            return null;
-        }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                $"Failed to retrieve waste movement details for movement Id '{movementId}'.",
-                ex);
-        }
+                Id = x.Id,
+                TransactionNumber = x.Transaction.TransactionNumber,
+                MaterialName = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.WasteType.Name + " (" +
+                    (x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing.WasteInventory.Unit.Symbol ??
+                     x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing.WasteInventory.Unit.Code) + ")",
+                SourceIndustry = x.Transaction.SellerIndustry.CompanyName,
+                SourceState = "Unspecified",
+                DestinationIndustry = x.Transaction.BuyerIndustry.CompanyName,
+                DestinationState = "Unspecified",
+                Quantity = x.Quantity,
+                DistanceKm = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.DistanceKm,
+                MovementDate = x.DispatchDateTime,
+                Status = x.Status.ToString(),
+                TransporterName = x.TransporterName,
+                VehicleNumber = x.VehicleNumber
+            }).FirstOrDefaultAsync();
     }
 }

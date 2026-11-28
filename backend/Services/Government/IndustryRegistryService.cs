@@ -1,173 +1,130 @@
-
 using backend.Data;
 using backend.DTOs.Government.IndustryRegistry;
+using backend.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Government;
-/// <summary>
-/// Provides industry registry information and analytics
-/// for government users.
-/// </summary>
-public interface IIndustryRegistryService
+
+public sealed class IndustryRegistryService : IIndustryRegistryService
 {
-    /// <summary>
-    /// Retrieves industries based on applied filters.
-    /// </summary>
-    Task<IndustryRegistryResponseDto> GetIndustriesAsync(
-        IndustryRegistryFilterDto filter);
+    private readonly ApplicationDbContext _db;
+    private readonly IGovernmentAccessGuard _guard;
 
-    /// <summary>
-    /// Retrieves detailed information for a specific industry.
-    /// </summary>
-    Task<IndustryRegistryDetailsDto?> GetIndustryDetailsAsync(
-        Guid industryId);
-}
-
-/// <summary>
-/// Implementation of industry registry services.
-/// </summary>
-public class IndustryRegistryService
-    : IIndustryRegistryService
-{
-    private readonly ApplicationDbContext _context;
-
-    /// <summary>
-    /// Initializes a new instance of the
-    /// <see cref="IndustryRegistryService"/>.
-    /// </summary>
-    public IndustryRegistryService(
-        ApplicationDbContext context)
+    public IndustryRegistryService(ApplicationDbContext db, IGovernmentAccessGuard guard)
     {
-        _context = context
-            ?? throw new ArgumentNullException(nameof(context));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _guard = guard ?? throw new ArgumentNullException(nameof(guard));
     }
 
-    /// <summary>
-    /// Returns industry registry information.
-    /// </summary>
-    public async Task<IndustryRegistryResponseDto>
-        GetIndustriesAsync(
-            IndustryRegistryFilterDto filter)
+    public async Task<IndustryRegistryResponseDto> GetIndustriesAsync(IndustryRegistryFilterDto filter)
     {
-        try
+        _guard.RequireGovernmentUser();
+        filter ??= new IndustryRegistryFilterDto();
+
+        if (!string.IsNullOrWhiteSpace(filter.State))
+            throw new ArgumentException("State filtering is unavailable until Plant or Industry is linked to Location.");
+
+        var query = _db.Industries.AsNoTracking().Where(x => !x.IsDeleted);
+        if (!string.IsNullOrWhiteSpace(filter.SearchText))
         {
-            filter ??= new IndustryRegistryFilterDto();
-
-            var response =
-                new IndustryRegistryResponseDto();
-
-            var industriesQuery =
-                _context.Industries
-                    .AsNoTracking()
-                    .AsQueryable();
-
-            // Search Filter
-            if (!string.IsNullOrWhiteSpace(filter.SearchText))
-            {
-                industriesQuery = industriesQuery.Where(x =>
-                    x.CompanyName.Contains(filter.SearchText));
-            }
-
-            // Status Filter
-            if (!string.IsNullOrWhiteSpace(filter.Status))
-            {
-                industriesQuery = industriesQuery.Where(x =>
-                    x.Status == filter.Status);
-            }
-
-            // KPI Metrics
-
-            response.Metrics =
-                new IndustryRegistryMetricsDto
-                {
-                    RegisteredIndustries =
-                        await _context.Industries.CountAsync(),
-
-                    RegisteredPlants =
-                        await _context.Plants.CountAsync(),
-
-                    ActiveIndustries =
-                        await _context.Industries.CountAsync(),
-
-                    IndustriesUnderReview = 0
-                };
-
-            // Industry Grid
-
-            response.Industries =
-                await industriesQuery
-                    .Select(x => new IndustryRegistryDto
-                    {
-                        IndustryId = x.Id,
-                        CompanyName = x.CompanyName,
-                        RegistrationId = x.RegistrationId,
-                        Status = x.Status,
-
-                        PlantCount = 0,
-                        WasteListingCount = 0,
-                        CompliancePercentage = 0
-                    })
-                    .ToListAsync();
-
-            return response;
+            var s = $"%{filter.SearchText.Trim()}%";
+            query = query.Where(x => EF.Functions.ILike(x.CompanyName, s) ||
+                                     EF.Functions.ILike(x.RegistrationId, s) ||
+                                     EF.Functions.ILike(x.GSTIN, s));
         }
-        catch (Exception ex)
-        {
-            throw new ApplicationException(
-                "Failed to retrieve industry registry data.",
-                ex);
-        }
-    }
+        if (!string.IsNullOrWhiteSpace(filter.Sector))
+            query = query.Where(x => EF.Functions.ILike(x.Sector.Name, filter.Sector.Trim()));
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+            query = query.Where(x => EF.Functions.ILike(x.Status, filter.Status.Trim()));
 
-    /// <summary>
-    /// Retrieves detailed information for an industry.
-    /// </summary>
-    public async Task<IndustryRegistryDetailsDto?>
-        GetIndustryDetailsAsync(
-            Guid industryId)
-    {
-        if (industryId == Guid.Empty)
+        var rows = await query.Select(x => new IndustryRegistryDto
         {
-            throw new ArgumentException(
-                "Industry Id is required.",
-                nameof(industryId));
+            IndustryId = x.Id,
+            CompanyName = x.CompanyName,
+            RegistrationId = x.RegistrationId,
+            GSTIN = x.GSTIN,
+            SectorName = x.Sector.Name,
+            State = "Unspecified",
+            PlantCount = x.Plants.Count(p => !p.IsDeleted),
+            WasteListingCount = x.Plants.Where(p => !p.IsDeleted)
+                .SelectMany(p => _db.WasteInventories.Where(w => !w.IsDeleted && w.PlantId == p.Id))
+                .SelectMany(w => w.MarketplaceListings.Where(l => !l.IsDeleted)).Count(),
+            CompliancePercentage = 0,
+            Status = x.Status
+        }).OrderBy(x => x.CompanyName).ToListAsync();
+
+        // Compute compliance score without client-side unsupported query composition.
+        foreach (var row in rows)
+        {
+            var reviewed = await _db.ComplianceSubmissions.AsNoTracking()
+                .CountAsync(x => !x.IsDeleted && x.IndustryId == row.IndustryId &&
+                    x.Status != "Draft" && x.Status != "Submitted");
+            var approved = await _db.ComplianceSubmissions.AsNoTracking()
+                .CountAsync(x => !x.IsDeleted && x.IndustryId == row.IndustryId && x.Status == "Approved");
+            row.CompliancePercentage = reviewed == 0 ? 0 : Math.Round(approved * 100m / reviewed, 2);
         }
 
-        try
+        if (!string.IsNullOrWhiteSpace(filter.ComplianceBand))
         {
-            var industry =
-                await _context.Industries
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(x =>
-                        x.Id == industryId);
-
-            if (industry == null)
+            rows = filter.ComplianceBand.Trim().ToUpperInvariant() switch
             {
-                return null;
-            }
-
-            return new IndustryRegistryDetailsDto
-            {
-                IndustryId = industry.Id,
-                CompanyName = industry.CompanyName,
-                RegistrationId = industry.RegistrationId,
-                Status = industry.Status,
-
-                PlantCount = 0,
-                WasteListings = 0,
-                CompletedExchanges = 0,
-                CompliancePercentage = 0,
-                WasteRecovered = "0",
-
-                // Replace with actual audit field if available
-                RegisteredOn = DateTime.UtcNow
+                "HIGH" => rows.Where(x => x.CompliancePercentage >= 80).ToList(),
+                "MEDIUM" => rows.Where(x => x.CompliancePercentage >= 50 && x.CompliancePercentage < 80).ToList(),
+                "LOW" => rows.Where(x => x.CompliancePercentage < 50).ToList(),
+                _ => throw new ArgumentException("ComplianceBand must be High, Medium, or Low.")
             };
         }
-        catch (Exception ex)
+
+        return new IndustryRegistryResponseDto
         {
-            throw new ApplicationException(
-                "Failed to retrieve industry details.",
-                ex);
-        }
+            Metrics = new IndustryRegistryMetricsDto
+            {
+                RegisteredIndustries = await _db.Industries.AsNoTracking().CountAsync(x => !x.IsDeleted),
+                RegisteredPlants = await _db.Plants.AsNoTracking().CountAsync(x => !x.IsDeleted),
+                ActiveIndustries = await _db.Industries.AsNoTracking().CountAsync(x => !x.IsDeleted && x.Status == "Active"),
+                IndustriesUnderReview = await _db.Industries.AsNoTracking().CountAsync(x => !x.IsDeleted && x.Status == "PendingApproval")
+            },
+            Industries = rows,
+            SectorAnalytics = await _db.Industries.AsNoTracking().Where(x => !x.IsDeleted)
+                .GroupBy(x => x.Sector.Name)
+                .Select(g => new IndustrySectorAnalyticsDto { SectorName = g.Key, IndustryCount = g.Count() })
+                .OrderByDescending(x => x.IndustryCount).ToListAsync(),
+            StateAnalytics = new()
+        };
+    }
+
+    public async Task<IndustryRegistryDetailsDto?> GetIndustryDetailsAsync(Guid industryId)
+    {
+        _guard.RequireGovernmentUser();
+        if (industryId == Guid.Empty) throw new ArgumentException("Industry Id is required.", nameof(industryId));
+
+        var row = await _db.Industries.AsNoTracking().Where(x => !x.IsDeleted && x.Id == industryId)
+            .Select(x => new IndustryRegistryDetailsDto
+            {
+                IndustryId = x.Id,
+                CompanyName = x.CompanyName,
+                RegistrationId = x.RegistrationId,
+                GSTIN = x.GSTIN,
+                SectorName = x.Sector.Name,
+                State = "Unspecified",
+                ContactPerson = x.Contacts.Where(c => !c.IsDeleted && c.IsPrimary).Select(c => c.FullName).FirstOrDefault() ?? "",
+                Email = x.Email,
+                PlantCount = x.Plants.Count(p => !p.IsDeleted),
+                WasteListings = x.Plants.Where(p => !p.IsDeleted)
+                    .SelectMany(p => _db.WasteInventories.Where(w => !w.IsDeleted && w.PlantId == p.Id))
+                    .SelectMany(w => w.MarketplaceListings.Where(l => !l.IsDeleted)).Count(),
+                CompletedExchanges = _db.Transactions.Count(t => !t.IsDeleted && t.Status == TransactionStatus.Completed &&
+                    (t.SellerIndustryId == x.Id || t.BuyerIndustryId == x.Id)),
+                WasteRecovered = (_db.Transactions.Where(t => !t.IsDeleted && t.Status == TransactionStatus.Completed &&
+                    (t.SellerIndustryId == x.Id || t.BuyerIndustryId == x.Id)).Sum(t => (decimal?)t.Quantity) ?? 0m).ToString(),
+                Status = x.Status,
+                RegisteredOn = x.CreatedAt
+            }).FirstOrDefaultAsync();
+
+        if (row is null) return null;
+        var reviewed = await _db.ComplianceSubmissions.AsNoTracking().CountAsync(x => !x.IsDeleted && x.IndustryId == industryId && x.Status != "Draft" && x.Status != "Submitted");
+        var approved = await _db.ComplianceSubmissions.AsNoTracking().CountAsync(x => !x.IsDeleted && x.IndustryId == industryId && x.Status == "Approved");
+        row.CompliancePercentage = reviewed == 0 ? 0 : Math.Round(approved * 100m / reviewed, 2);
+        return row;
     }
 }

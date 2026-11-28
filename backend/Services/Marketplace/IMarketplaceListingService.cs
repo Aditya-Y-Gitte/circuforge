@@ -8,4 +8,5 @@ public interface IMarketplaceListingService
     Task<MarketplaceListingDto> UpdateOwnedListingAsync(Guid listingId, UpdateMarketplaceListingDto dto);
     Task<ListingStatusResultDto> ChangeOwnedStatusAsync(Guid listingId, ChangeMarketplaceListingStatusDto dto);
     Task<MarketplaceListResponseDto> BrowseAsync(MarketplaceSearchDto request);
+    Task<MarketplaceListResponseDto> GetCurrentIndustryListingsAsync(MarketplaceSearchDto request);
 }

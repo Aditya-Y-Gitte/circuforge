@@ -32,8 +32,12 @@ public interface IIndustryRegistrationService
     /// Thrown when required registration information is missing
     /// or contains an invalid value.
     /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the selected sector is not available for Phase 1,
+    /// or required registration information is invalid.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the selected sector does not exist, an active
+    /// Thrown when an active
     /// industry already uses the GSTIN or CIN, an active plant
     /// already uses the plant code, or registration cannot be saved.
     /// </exception>

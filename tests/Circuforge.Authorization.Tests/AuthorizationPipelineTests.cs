@@ -1,9 +1,11 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
 using backend.Data;
 using backend.Data.Seed;
+using backend.DTOs.Industry;
 using backend.Models.Identity;
 using backend.Models.Industries;
 using backend.Security;
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -198,6 +201,77 @@ public sealed class IdentitySeederTests
     }
 }
 
+public sealed class RegistrationScopeTests
+    : IClassFixture<CircuforgeApplicationFactory>
+{
+    private readonly CircuforgeApplicationFactory _factory;
+
+    public RegistrationScopeTests(CircuforgeApplicationFactory factory) =>
+        _factory = factory;
+
+    [Fact]
+    public async Task RegistrationRejectsNonPhaseOneSector()
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Steel");
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            CreateRegistrationRequest(sectorId, "Steel"));
+
+        var content = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("only for Paper and Sugar", content);
+    }
+
+    [Fact]
+    public async Task RegistrationAcceptsPaperSector()
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            CreateRegistrationRequest(sectorId, "Paper"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RegistrationAcceptsSugarSector()
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Sugar");
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            CreateRegistrationRequest(sectorId, "Sugar"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    private static RegisterIndustryRequestDTO CreateRegistrationRequest(
+        Guid sectorId,
+        string suffix) =>
+        new()
+        {
+            CompanyName = $"{suffix} Registration {Guid.NewGuid():N}",
+            GSTIN = $"GSTIN-{Guid.NewGuid():N}",
+            CIN = $"CIN-{Guid.NewGuid():N}",
+            Email = $"{Guid.NewGuid():N}@example.test",
+            Phone = "1000000000",
+            RegisteredAddress = "Registration address",
+            SectorId = sectorId,
+            FoundedYear = 2020,
+            EmployeeCount = 25,
+            PlantName = $"{suffix} Plant",
+            PlantCode = $"PLANT-{Guid.NewGuid():N}",
+            PlantType = "Manufacturing",
+            PlantAddress = "Plant address",
+            AnnualCapacity = 100,
+            PlantEmployeeCount = 10,
+            ContactName = "Registration Contact",
+            ContactEmail = $"contact-{Guid.NewGuid():N}@example.test",
+            ContactPhone = "1000000001",
+            Designation = "Manager"
+        };
+}
+
 public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program>
 {
     private const string TestSigningKey =
@@ -243,7 +317,9 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseInMemoryDatabase(_databaseName));
+                options.UseInMemoryDatabase(_databaseName)
+                    .ConfigureWarnings(warnings => warnings.Ignore(
+                        InMemoryEventId.TransactionIgnoredWarning)));
 
             services.AddAuthentication(options =>
             {
@@ -281,6 +357,30 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
             Plant(organizationA, "Organization A Plant", "A-PLANT"),
             Plant(organizationB, "Organization B Plant", "B-PLANT"));
         await db.SaveChangesAsync();
+    }
+
+    public async Task<Guid> GetOrCreateSectorAsync(string name)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var existing = await db.Sectors.SingleOrDefaultAsync(sector =>
+            sector.Name == name && !sector.IsDeleted);
+
+        if (existing is not null)
+        {
+            return existing.Id;
+        }
+
+        var sector = new backend.Models.Masters.Sector
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Sectors.Add(sector);
+        await db.SaveChangesAsync();
+        return sector.Id;
     }
 
     private static Industry Organization(Guid id, Guid sectorId, string suffix) => new()

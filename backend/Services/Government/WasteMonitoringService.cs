@@ -20,9 +20,6 @@ public sealed class WasteMonitoringService : IWasteMonitoringService
     {
         _guard.RequireGovernmentUser();
         filter ??= new WasteMonitoringFilterDto();
-        if (!string.IsNullOrWhiteSpace(filter.SourceState))
-            throw new ArgumentException("Source-state filtering is unavailable until Plant is linked to Location.");
-
         var shipments = _db.Shipments.AsNoTracking().Where(x => !x.IsDeleted);
         if (!string.IsNullOrWhiteSpace(filter.Status) && Enum.TryParse<ShipmentStatus>(filter.Status, true, out var status))
             shipments = shipments.Where(x => x.Status == status);
@@ -48,6 +45,13 @@ public sealed class WasteMonitoringService : IWasteMonitoringService
             movements = movements.Where(x => EF.Functions.ILike(x.Inventory.WasteType.Name, filter.WasteType.Trim()));
         if (!string.IsNullOrWhiteSpace(filter.Sector))
             movements = movements.Where(x => EF.Functions.ILike(x.Transaction.SellerIndustry.Sector.Name, filter.Sector.Trim()));
+        if (!string.IsNullOrWhiteSpace(filter.SourceState))
+        {
+            var sourceState = filter.SourceState.Trim();
+            movements = movements.Where(x =>
+                x.Inventory.Plant.Location != null &&
+                EF.Functions.ILike(x.Inventory.Plant.Location.State, sourceState));
+        }
 
         var movementRows = await movements.OrderByDescending(x => x.Shipment.DispatchDateTime)
             .Select(x => new WasteMovementDto
@@ -57,9 +61,15 @@ public sealed class WasteMonitoringService : IWasteMonitoringService
                 MaterialName = x.Inventory.WasteType.Name + " (" + (x.Inventory.Unit.Symbol ?? x.Inventory.Unit.Code) + ")",
                 SectorName = x.Transaction.SellerIndustry.Sector.Name,
                 SourceIndustry = x.Transaction.SellerIndustry.CompanyName,
-                SourceState = "Unspecified",
+                SourceState = x.Inventory.Plant.Location == null
+                    ? "Unspecified"
+                    : x.Inventory.Plant.Location.State,
                 DestinationIndustry = x.Transaction.BuyerIndustry.CompanyName,
-                DestinationState = "Unspecified",
+                DestinationState = x.Transaction.BuyerIndustry.Plants
+                    .Where(p => !p.IsDeleted && p.Location != null)
+                    .OrderByDescending(p => p.IsPrimary)
+                    .Select(p => p.Location!.State)
+                    .FirstOrDefault() ?? "Unspecified",
                 Quantity = x.Shipment.Quantity,
                 DistanceKm = x.Match.DistanceKm,
                 MovementDate = x.Shipment.DispatchDateTime,
@@ -125,9 +135,17 @@ public sealed class WasteMonitoringService : IWasteMonitoringService
                     (x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing.WasteInventory.Unit.Symbol ??
                      x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.MarketplaceListing.WasteInventory.Unit.Code) + ")",
                 SourceIndustry = x.Transaction.SellerIndustry.CompanyName,
-                SourceState = "Unspecified",
+                SourceState = x.Transaction.ExchangeAgreement.ExchangeProposal
+                    .ExchangeMatch.MarketplaceListing.WasteInventory.Plant.Location == null
+                    ? "Unspecified"
+                    : x.Transaction.ExchangeAgreement.ExchangeProposal
+                        .ExchangeMatch.MarketplaceListing.WasteInventory.Plant.Location!.State,
                 DestinationIndustry = x.Transaction.BuyerIndustry.CompanyName,
-                DestinationState = "Unspecified",
+                DestinationState = x.Transaction.BuyerIndustry.Plants
+                    .Where(p => !p.IsDeleted && p.Location != null)
+                    .OrderByDescending(p => p.IsPrimary)
+                    .Select(p => p.Location!.State)
+                    .FirstOrDefault() ?? "Unspecified",
                 Quantity = x.Quantity,
                 DistanceKm = x.Transaction.ExchangeAgreement.ExchangeProposal.ExchangeMatch.DistanceKm,
                 MovementDate = x.DispatchDateTime,

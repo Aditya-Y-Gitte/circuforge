@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using backend.Data;
+using backend.DTOs.MaterialPassports;
 using backend.DTOs.Marketplace;
 using backend.DTOs.WasteCertificates;
 using backend.Enums;
@@ -127,6 +128,12 @@ public class MarketplaceListingService : IMarketplaceListingService
                 "Listing quantity exceeds available inventory.");
         }
 
+        if (dto.PublishImmediately && !inventory.Plant.IsVerified)
+        {
+            throw new InvalidOperationException(
+                "The facility must be verified before its listing can be published.");
+        }
+
         var currentTime = _dateTimeProvider.UtcNow;
 
         var listing = new MarketplaceListing
@@ -214,7 +221,23 @@ public class MarketplaceListingService : IMarketplaceListingService
                 StorageLocation = x.WasteInventory.StorageLocation,
                 TotalViews = x.TotalViews,
                 TotalInquiries = x.TotalInquiries,
-                IsOwner = isOwner
+                IsOwner = isOwner,
+                MaterialPassport = x.WasteInventory.MaterialPassport == null
+                    ? null
+                    : new MaterialPassportDto
+                    {
+                        Id = x.WasteInventory.MaterialPassport.Id,
+                        SourceProcess = x.WasteInventory.MaterialPassport.SourceProcess,
+                        Composition = x.WasteInventory.MaterialPassport.Composition,
+                        PurityPercentage = x.WasteInventory.MaterialPassport.PurityPercentage,
+                        MoisturePercentage = x.WasteInventory.MaterialPassport.MoisturePercentage,
+                        CarbonFootprint = x.WasteInventory.MaterialPassport.CarbonFootprint,
+                        EnvironmentalImpact = x.WasteInventory.MaterialPassport.EnvironmentalImpact,
+                        RecommendedUseCases = x.WasteInventory.MaterialPassport.RecommendedUseCases,
+                        HandlingInstructions = x.WasteInventory.MaterialPassport.HandlingInstructions,
+                        StorageRequirements = x.WasteInventory.MaterialPassport.StorageRequirements,
+                        Remarks = x.WasteInventory.MaterialPassport.Remarks
+                    }
             })
             .FirstOrDefaultAsync()
             ?? throw new KeyNotFoundException(
@@ -235,7 +258,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 LaboratoryName = x.LaboratoryName,
                 IssueDate = x.IssueDate,
                 ExpiryDate = x.ExpiryDate,
-                FileUrl = x.FileUrl,
+                FileUrl = $"/api/waste/certificates/{x.Id}/download",
                 FileType = x.FileType,
                 Status = x.Status,
                 IsBuyerVisible = x.IsBuyerVisible,
@@ -351,6 +374,13 @@ public class MarketplaceListingService : IMarketplaceListingService
             throw new InvalidOperationException(
                 $"Status transition from {listing.Status} " +
                 $"to {targetStatus} is not allowed.");
+        }
+
+        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
+            !listing.WasteInventory.Plant.IsVerified)
+        {
+            throw new InvalidOperationException(
+                "The facility must be verified before its listing can be published.");
         }
 
         listing.Status = allowedStatuses.First(x =>

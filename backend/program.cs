@@ -224,8 +224,20 @@ builder.Services.AddScoped<
     WasteInventoryService>();
 
 builder.Services.AddScoped<
+    IMaterialPassportService,
+    MaterialPassportService>();
+
+builder.Services.AddScoped<
+    IWasteCertificateService,
+    WasteCertificateService>();
+
+builder.Services.AddScoped<
     IMarketplaceListingService,
     MarketplaceListingService>();
+
+builder.Services.AddScoped<
+    IMarketplaceInquiryService,
+    MarketplaceInquiryService>();
 
 builder.Services.AddScoped<
     IFavoriteListingService,
@@ -240,8 +252,20 @@ builder.Services.AddScoped<
     ExchangeMatchService>();
 
 builder.Services.AddScoped<
+    IExchangeProposalService,
+    ExchangeProposalService>();
+
+builder.Services.AddScoped<
+    IExchangeAgreementService,
+    ExchangeAgreementService>();
+
+builder.Services.AddScoped<
     ITransactionService,
     TransactionService>();
+
+builder.Services.AddScoped<
+    ITransactionDocumentService,
+    TransactionDocumentService>();
 
 // =========================================================
 // Industry compliance services

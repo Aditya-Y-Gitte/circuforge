@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128153023_AddFacilityVerification";
+    public override string LastMigrationId => "20261128175848_CompleteBackendModelGaps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1193,6 +1193,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal?>("Latitude")
                     .HasColumnType("numeric");
 
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid");
+
                 b.Property<decimal?>("Longitude")
                     .HasColumnType("numeric");
 
@@ -1231,6 +1234,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IndustryId");
 
+                b.HasIndex("LocationId");
+
                 b.ToTable("Plants", "dev");
             });
 
@@ -1262,7 +1267,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("MarketplaceListingId");
 
-                b.HasIndex("UserId");
+                b.HasIndex("UserId", "MarketplaceListingId")
+                    .IsUnique();
 
                 b.ToTable("FavoriteListings", "dev");
             });
@@ -1392,6 +1398,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ListingCode")
+                    .IsUnique();
 
                 b.HasIndex("WasteInventoryId");
 
@@ -1868,8 +1877,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.Property<string>("Status")
-                    .IsRequired()
                     .IsConcurrencyToken()
+                    .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)");
 
@@ -2243,6 +2252,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ExchangeAgreementId")
                     .HasColumnType("uuid");
 
+                b.Property<bool>("InventoryReserved")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("boolean");
 
@@ -2556,13 +2568,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("UpdatedByUserId")
                     .HasColumnType("uuid");
 
-                b.Property<long>("Version")
-                    .HasColumnType("bigint");
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.Property<Guid>("WasteTypeId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("InventoryCode")
+                    .IsUnique();
 
                 b.HasIndex("PlantId");
 
@@ -2799,7 +2817,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("backend.Models.Masters.Location", "Location")
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("Industry");
+
+                b.Navigation("Location");
             });
 
         modelBuilder.Entity("backend.Models.Marketplace.FavoriteListing", b =>

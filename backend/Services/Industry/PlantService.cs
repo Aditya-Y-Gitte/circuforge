@@ -1,6 +1,7 @@
 using backend.Data;
 using backend.DTOs.Plants;
 using backend.Models.Industries;
+using backend.Models.Masters;
 using backend.Services.Infrastructure;
 using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,8 @@ public class PlantService : IPlantService
                 PlantCode = x.PlantCode,
                 PlantType = x.PlantType,
                 Address = x.Address,
+                LocationId = x.LocationId,
+                State = x.Location == null ? "Unspecified" : x.Location.State,
                 Latitude = x.Latitude,
                 Longitude = x.Longitude,
                 AnnualCapacity = x.AnnualCapacity,
@@ -62,8 +65,8 @@ public class PlantService : IPlantService
         Validate(dto.Name, dto.PlantType, dto.Address, dto.AnnualCapacity,
             dto.EmployeeCount, dto.Latitude, dto.Longitude);
         Require(dto.PlantCode, nameof(dto.PlantCode));
-        var industry = await GetActiveIndustryAsync();
-        var industryId = industry.Id;
+        var industryId = await GetExistingIndustryIdAsync();
+        var location = await GetLocationAsync(dto.LocationId);
         var code = dto.PlantCode.Trim().ToUpperInvariant();
         if (await _db.Plants.AsNoTracking().AnyAsync(x =>
             !x.IsDeleted && x.PlantCode.ToUpper() == code))
@@ -78,6 +81,8 @@ public class PlantService : IPlantService
             PlantCode = code,
             PlantType = dto.PlantType.Trim(),
             Address = dto.Address.Trim(),
+            LocationId = location?.Id,
+            Location = location,
             AnnualCapacity = dto.AnnualCapacity,
             EmployeeCount = dto.EmployeeCount,
             Latitude = dto.Latitude,
@@ -126,6 +131,7 @@ public class PlantService : IPlantService
             x.Id == id && x.IndustryId == industryId && !x.IsDeleted)
             ?? throw new KeyNotFoundException(
                 $"Plant with ID '{id}' was not found for the current industry.");
+        var location = await GetLocationAsync(dto.LocationId);
         var now = _clock.UtcNow;
         await using var tx = await _db.Database.BeginTransactionAsync();
         try
@@ -133,6 +139,7 @@ public class PlantService : IPlantService
             if (dto.IsPrimary) await DemoteOtherPrimaries(industryId, id, now);
             plant.Name = dto.Name.Trim(); plant.PlantType = dto.PlantType.Trim();
             plant.Address = dto.Address.Trim(); plant.AnnualCapacity = dto.AnnualCapacity;
+            plant.LocationId = location?.Id; plant.Location = location;
             plant.EmployeeCount = dto.EmployeeCount; plant.Latitude = dto.Latitude;
             plant.Longitude = dto.Longitude; plant.IsPrimary = dto.IsPrimary;
             plant.Status = status; plant.UpdatedAt = now;
@@ -159,6 +166,17 @@ public class PlantService : IPlantService
         return id;
     }
 
+    private async Task<Location?> GetLocationAsync(Guid? locationId)
+    {
+        if (!locationId.HasValue)
+            return null;
+        if (locationId.Value == Guid.Empty)
+            throw new ArgumentException("Location identifier cannot be empty.", nameof(locationId));
+        return await _db.Locations.FirstOrDefaultAsync(x =>
+            x.Id == locationId.Value && !x.IsDeleted)
+            ?? throw new KeyNotFoundException("Location was not found.");
+    }
+     
     private async Task<IndustryEntity> GetActiveIndustryAsync()
     {
         if (!_currentUser.IsAuthenticated)
@@ -206,6 +224,8 @@ public class PlantService : IPlantService
         PlantCode = x.PlantCode,
         PlantType = x.PlantType,
         Address = x.Address,
+        LocationId = x.LocationId,
+        State = x.Location?.State ?? "Unspecified",
         Latitude = x.Latitude,
         Longitude = x.Longitude,
         AnnualCapacity = x.AnnualCapacity,

@@ -15,6 +15,10 @@ public class PlantDto
     public string PlantType { get; set; } = string.Empty;
     /// <summary>Gets or sets the plant address.</summary>
     public string Address { get; set; } = string.Empty;
+    /// <summary>Gets or sets the optional geographic location identifier.</summary>
+    public Guid? LocationId { get; set; }
+    /// <summary>Gets or sets the facility state, when its location is known.</summary>
+    public string State { get; set; } = "Unspecified";
     /// <summary>Gets or sets the optional latitude.</summary>
     public decimal? Latitude { get; set; }
     /// <summary>Gets or sets the optional longitude.</summary>

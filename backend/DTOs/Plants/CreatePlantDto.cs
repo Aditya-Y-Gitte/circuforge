@@ -11,6 +11,8 @@ public class CreatePlantDto
     public string PlantType { get; set; } = string.Empty;
     /// <summary>Gets or sets the physical address.</summary>
     public string Address { get; set; } = string.Empty;
+    /// <summary>Gets or sets the optional geographic location.</summary>
+    public Guid? LocationId { get; set; }
     /// <summary>Gets or sets annual capacity, which must be greater than zero.</summary>
     public decimal AnnualCapacity { get; set; }
     /// <summary>Gets or sets employee count, which cannot be negative.</summary>

@@ -1,4 +1,5 @@
 using backend.Models.Common;
+using backend.Models.Masters;
 
 namespace backend.Models.Industries;
 
@@ -28,6 +29,16 @@ public class Plant : AuditableEntity
     /// </summary>
     public Industry Industry { get; set; }
         = null!;
+
+    /// <summary>
+    /// Geographic location used for state-level reporting.
+    /// </summary>
+    public Guid? LocationId { get; set; }
+
+    /// <summary>
+    /// Geographic location associated with this facility.
+    /// </summary>
+    public Location? Location { get; set; }
 
     /// <summary>
     /// Plant name.

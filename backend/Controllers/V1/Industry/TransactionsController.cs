@@ -67,6 +67,17 @@ public class TransactionsController : ControllerBase
         return Created($"/api/transactions/{transactionId}", payment);
     }
 
+    [HttpPatch("{transactionId:guid}/payments/{paymentId:guid}/status")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
+    public async Task<ActionResult<PaymentDto>> UpdatePaymentStatus(
+        Guid transactionId,
+        Guid paymentId,
+        [FromBody] UpdatePaymentStatusDto dto) =>
+        Ok(await _service.UpdatePaymentStatusAsync(
+            transactionId,
+            paymentId,
+            dto));
+
     [HttpPost("{transactionId:guid}/documents")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<TransactionDocumentDto>> UploadDocument(

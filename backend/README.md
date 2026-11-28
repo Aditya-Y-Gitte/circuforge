@@ -193,6 +193,33 @@ a new one. An administrator cannot issue a code for their own account; they
 must contact a platform administrator. Password reset revokes the user's
 active sessions.
 
+## Transaction payment verification
+
+The buyer submits a payment as `Pending`. Only a seller organization
+administrator can verify or reject it:
+
+```text
+PATCH /api/transactions/{transactionId}/payments/{paymentId}/status
+```
+
+Allowed transitions are `Pending` to `Processing`, `Paid`, `Failed`, or
+`Cancelled`; `Processing` to `Paid`, `Failed`, or `Cancelled`; and `Paid` to
+`Refunded`. A separately recorded `Refund` payment can move from `Pending` or
+`Processing` to `Refunded`, up to the net amount already paid. Verified paid
+totals cannot exceed the transaction total. Payment references are unique
+among active payments.
+
+Before deploying the payment migration, check for duplicate active payment
+references and resolve any results before applying its unique index:
+
+```sql
+SELECT "PaymentReference", COUNT(*)
+FROM dev."Payments"
+WHERE "IsDeleted" = FALSE
+GROUP BY "PaymentReference"
+HAVING COUNT(*) > 1;
+```
+
 The application reads the PostgreSQL connection string through ASP.NET Core configuration:
 
 ```csharp

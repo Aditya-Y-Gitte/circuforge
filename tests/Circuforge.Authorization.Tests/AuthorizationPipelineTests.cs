@@ -177,6 +177,19 @@ public sealed class AuthorizationPipelineTests
     }
 
     [Fact]
+    public async Task OrganizationMemberCannotVerifyTransactionPayments()
+    {
+        var response = await CreateRoleClient(
+                AuthRoles.OrganizationMember,
+                Guid.NewGuid())
+            .PatchAsJsonAsync(
+                $"/api/transactions/{Guid.NewGuid()}/payments/{Guid.NewGuid()}/status",
+                new { status = "Paid" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task OrganizationPlantListIsScopedToClaimedOrganization()
     {
         var organizationA = Guid.NewGuid();

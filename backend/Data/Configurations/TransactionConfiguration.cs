@@ -1,11 +1,15 @@
-// builder
-//     .HasOne(x => x.SellerIndustry)
-//     .WithMany()
-//     .HasForeignKey(x => x.SellerIndustryId)
-//     .OnDelete(DeleteBehavior.Restrict);
+using backend.Models.Transactions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-// builder
-//     .HasOne(x => x.BuyerIndustry)
-//     .WithMany()
-//     .HasForeignKey(x => x.BuyerIndustryId)
-//     .OnDelete(DeleteBehavior.Restrict);
+namespace backend.Data.Configurations;
+
+public sealed class TransactionConfiguration
+    : IEntityTypeConfiguration<Transaction>
+{
+    public void Configure(EntityTypeBuilder<Transaction> builder)
+    {
+        builder.Property(transaction => transaction.Version)
+            .IsRowVersion();
+    }
+}

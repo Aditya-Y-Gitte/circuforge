@@ -48,6 +48,33 @@ public sealed class BackendModelConfigurationTests
     }
 
     [Fact]
+    public void Transaction_version_is_a_store_generated_concurrency_token()
+    {
+        using var db = CreateNpgsqlContext();
+        var version = db.Model.FindEntityType(
+                typeof(backend.Models.Transactions.Transaction))!
+            .FindProperty(nameof(backend.Models.Transactions.Transaction.Version))!;
+
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal(ValueGenerated.OnAddOrUpdate, version.ValueGenerated);
+    }
+
+    [Fact]
+    public void Payment_reference_is_unique_for_active_rows()
+    {
+        using var db = CreateNpgsqlContext();
+        var index = db.Model.FindEntityType(
+                typeof(backend.Models.Transactions.Payment))!
+            .GetIndexes()
+            .Single(candidate => candidate.Properties
+                .Select(property => property.Name)
+                .SequenceEqual(new[] { "PaymentReference" }));
+
+        Assert.True(index.IsUnique);
+        Assert.Equal("\"IsDeleted\" = false", index.GetFilter());
+    }
+
+    [Fact]
     public void Plant_location_relationship_is_optional()
     {
         using var db = CreateNpgsqlContext();

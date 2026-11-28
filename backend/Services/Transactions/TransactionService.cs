@@ -7,6 +7,7 @@ using backend.Enums;
 using backend.Models.Transactions;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace backend.Services.Transactions;
 
@@ -129,7 +130,7 @@ public class TransactionService : ITransactionService
             IsDeleted = false
         };
         await _db.Transactions.AddAsync(transaction);
-        await SaveInventoryChangesAsync();
+        await SaveWithConcurrencyHandlingAsync();
         return await BuildDetailsAsync(transaction.Id, industryId);
     }
 
@@ -218,7 +219,7 @@ public class TransactionService : ITransactionService
         transaction.Remarks = MergeRemarks(transaction.Remarks, dto.Remarks);
         Touch(transaction);
         if (string.Equals(action, "Cancel", StringComparison.OrdinalIgnoreCase))
-            await SaveInventoryChangesAsync();
+            await SaveWithConcurrencyHandlingAsync();
         else
             await _db.SaveChangesAsync();
         return await BuildDetailsAsync(transactionId, industryId);
@@ -296,8 +297,7 @@ public class TransactionService : ITransactionService
         if (delivered <= 0 || delivered > transaction.Quantity)
             throw new InvalidOperationException("Delivered shipment quantity is invalid.");
         await ReconcileInventoryReservationAsync(transaction, delivered);
-        var paid = await _db.Payments.AsNoTracking().Where(x => x.TransactionId == transactionId &&
-            !x.IsDeleted && x.Status == PaymentStatus.Paid).SumAsync(x => (decimal?)x.Amount) ?? 0;
+        var paid = await GetNetPaidAmountAsync(transactionId);
         if (paid < transaction.TotalAmount &&
             !transaction.PaymentTerms.Contains("delivery", StringComparison.OrdinalIgnoreCase) &&
             !transaction.PaymentTerms.Contains("net", StringComparison.OrdinalIgnoreCase))
@@ -309,11 +309,11 @@ public class TransactionService : ITransactionService
         transaction.CompletedDate=DateOnly.FromDateTime(_clock.UtcNow);
         transaction.Remarks=MergeRemarks(transaction.Remarks,dto.Remarks);
         Touch(transaction);
-        await SaveInventoryChangesAsync();
+        await SaveWithConcurrencyHandlingAsync();
         return await BuildDetailsAsync(transactionId,industryId);
     }
 
-    private async Task SaveInventoryChangesAsync()
+    private async Task SaveWithConcurrencyHandlingAsync()
     {
         try
         {
@@ -322,7 +322,7 @@ public class TransactionService : ITransactionService
         catch (DbUpdateConcurrencyException exception)
         {
             throw new InvalidOperationException(
-                "Inventory or listing availability changed during this operation. Refresh and retry.",
+                "Transaction, payment, inventory, or listing state changed concurrently. Refresh and retry.",
                 exception);
         }
     }
@@ -369,21 +369,203 @@ public class TransactionService : ITransactionService
         transaction.InventoryReserved = false;
     }
 
-    public async Task<PaymentDto> AddPaymentAsync(Guid transactionId, CreatePaymentDto dto)
+    public async Task<PaymentDto> AddPaymentAsync(
+        Guid transactionId,
+        CreatePaymentDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
-        Require(dto.PaymentReference,nameof(dto.PaymentReference));
-        Require(dto.PaymentMethod,nameof(dto.PaymentMethod));
-        Require(dto.PaymentType,nameof(dto.PaymentType));
-        if(dto.Amount<=0)throw new ArgumentOutOfRangeException(nameof(dto.Amount));
-        var industryId=CurrentIndustryId();
-        var transaction=await FindVisibleAsync(transactionId,industryId);
-        if(transaction.BuyerIndustryId!=industryId)throw new UnauthorizedAccessException("Only the buyer can add payment information.");
-        if(transaction.Status is TransactionStatus.Completed or TransactionStatus.Cancelled)throw new InvalidOperationException("A terminal transaction cannot accept payments.");
-        if(await _db.Payments.AsNoTracking().AnyAsync(x=>!x.IsDeleted&&x.PaymentReference==dto.PaymentReference.Trim()))throw new InvalidOperationException("Payment reference already exists.");
-        var payment=new Payment{Id=Guid.NewGuid(),TransactionId=transactionId,PaymentReference=dto.PaymentReference.Trim(),Amount=dto.Amount,PaymentDate=dto.PaymentDate,PaymentMethod=dto.PaymentMethod.Trim(),PaymentType=dto.PaymentType.Trim(),Status=PaymentStatus.Pending,Remarks=Optional(dto.Remarks),CreatedAt=_clock.UtcNow,CreatedByUserId=_currentUser.UserId,IsDeleted=false};
-        await _db.Payments.AddAsync(payment);await _db.SaveChangesAsync();return MapPayment(payment);
+        Require(dto.PaymentReference, nameof(dto.PaymentReference));
+        Require(dto.PaymentMethod, nameof(dto.PaymentMethod));
+        Require(dto.PaymentType, nameof(dto.PaymentType));
+        if (dto.Amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(dto.Amount));
+
+        var industryId = CurrentIndustryId();
+        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var isRefund = dto.PaymentType.Trim().Equals(
+            "Refund",
+            StringComparison.OrdinalIgnoreCase);
+        if (transaction.Status is TransactionStatus.Completed or TransactionStatus.Cancelled)
+            throw new InvalidOperationException(
+                "A terminal transaction cannot accept payments.");
+
+        if (isRefund)
+        {
+            if (transaction.SellerIndustryId != industryId ||
+                !IsOrganizationAdministrator())
+            {
+                throw new UnauthorizedAccessException(
+                    "Only the seller's organization administrator can record a refund.");
+            }
+        }
+        else if (transaction.BuyerIndustryId != industryId)
+        {
+            throw new UnauthorizedAccessException(
+                "Only the buyer can record a payment.");
+        }
+
+        var paymentReference = dto.PaymentReference.Trim();
+        if (await _db.Payments.AsNoTracking().AnyAsync(payment =>
+                !payment.IsDeleted &&
+                payment.PaymentReference == paymentReference))
+        {
+            throw new InvalidOperationException(
+                "Payment reference already exists.");
+        }
+
+        var now = _clock.UtcNow;
+        var payment = new Payment
+        {
+            Id = Guid.NewGuid(),
+            TransactionId = transactionId,
+            PaymentReference = paymentReference,
+            Amount = dto.Amount,
+            PaymentDate = dto.PaymentDate,
+            PaymentMethod = dto.PaymentMethod.Trim(),
+            PaymentType = dto.PaymentType.Trim(),
+            Status = PaymentStatus.Pending,
+            Remarks = Optional(dto.Remarks),
+            CreatedAt = now,
+            CreatedByUserId = _currentUser.UserId,
+            IsDeleted = false
+        };
+        await _db.Payments.AddAsync(payment);
+        Touch(transaction);
+        try
+        {
+            await SaveWithConcurrencyHandlingAsync();
+        }
+        catch (DbUpdateException exception) when (
+            IsPaymentReferenceConflict(exception))
+        {
+            throw new InvalidOperationException(
+                "Payment reference already exists.",
+                exception);
+        }
+
+        return MapPayment(payment);
     }
+
+    public async Task<PaymentDto> UpdatePaymentStatusAsync(
+        Guid transactionId,
+        Guid paymentId,
+        UpdatePaymentStatusDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        if (paymentId == Guid.Empty)
+            throw new ArgumentException(
+                "Payment identifier is required.",
+                nameof(paymentId));
+        if (!Enum.IsDefined(dto.Status))
+            throw new ArgumentOutOfRangeException(nameof(dto.Status));
+        if (!IsOrganizationAdministrator())
+            throw new UnauthorizedAccessException(
+                "Only an organization administrator can verify payment status.");
+
+        var industryId = CurrentIndustryId();
+        var transaction = await FindVisibleAsync(transactionId, industryId);
+        if (transaction.SellerIndustryId != industryId)
+            throw new UnauthorizedAccessException(
+                "Only the seller can verify payment status.");
+
+        var payment = await _db.Payments.FirstOrDefaultAsync(item =>
+                item.Id == paymentId &&
+                item.TransactionId == transactionId &&
+                !item.IsDeleted)
+            ?? throw new KeyNotFoundException(
+                "Payment was not found for this transaction.");
+        if (!CanTransitionPayment(payment, dto.Status))
+            throw new InvalidOperationException(
+                $"Payment cannot transition from {payment.Status} to {dto.Status}.");
+
+        var isRefund = payment.PaymentType.Equals(
+            "Refund",
+            StringComparison.OrdinalIgnoreCase);
+        if (dto.Status == PaymentStatus.Paid && !isRefund)
+        {
+            var paidAmount = await GetNetPaidAmountAsync(transactionId);
+            if (paidAmount + payment.Amount > transaction.TotalAmount)
+                throw new InvalidOperationException(
+                    "Verified payments cannot exceed the transaction total.");
+        }
+        else if (dto.Status == PaymentStatus.Refunded && isRefund)
+        {
+            var paidAmount = await GetNetPaidAmountAsync(transactionId);
+            if (payment.Amount > paidAmount)
+                throw new InvalidOperationException(
+                    "Refunds cannot exceed the currently paid amount.");
+        }
+
+        var now = _clock.UtcNow;
+        payment.Status = dto.Status;
+        payment.Remarks = MergeRemarks(payment.Remarks, dto.Remarks);
+        payment.UpdatedAt = now;
+        payment.UpdatedByUserId = _currentUser.UserId;
+        Touch(transaction);
+        await SaveWithConcurrencyHandlingAsync();
+        return MapPayment(payment);
+    }
+
+    private async Task<decimal> GetNetPaidAmountAsync(Guid transactionId)
+    {
+        var paid = await _db.Payments.AsNoTracking()
+            .Where(payment =>
+                payment.TransactionId == transactionId &&
+                !payment.IsDeleted &&
+                payment.Status == PaymentStatus.Paid &&
+                payment.PaymentType.ToLower() != "refund")
+            .SumAsync(payment => (decimal?)payment.Amount) ?? 0;
+        var refunded = await _db.Payments.AsNoTracking()
+            .Where(payment =>
+                payment.TransactionId == transactionId &&
+                !payment.IsDeleted &&
+                payment.Status == PaymentStatus.Refunded &&
+                payment.PaymentType.ToLower() == "refund")
+            .SumAsync(payment => (decimal?)payment.Amount) ?? 0;
+
+        return paid - refunded;
+    }
+
+    private static bool CanTransitionPayment(
+        Payment payment,
+        PaymentStatus nextStatus)
+    {
+        var isRefund = payment.PaymentType.Equals(
+            "Refund",
+            StringComparison.OrdinalIgnoreCase);
+        return payment.Status switch
+        {
+            PaymentStatus.Pending => nextStatus is
+                PaymentStatus.Processing or
+                PaymentStatus.Paid or
+                PaymentStatus.Failed or
+                PaymentStatus.Cancelled ||
+                (isRefund && nextStatus == PaymentStatus.Refunded),
+            PaymentStatus.Processing => nextStatus is
+                PaymentStatus.Paid or
+                PaymentStatus.Failed or
+                PaymentStatus.Cancelled ||
+                (isRefund && nextStatus == PaymentStatus.Refunded),
+            PaymentStatus.Paid => nextStatus == PaymentStatus.Refunded && !isRefund,
+            _ => false
+        };
+    }
+
+    private bool IsOrganizationAdministrator() =>
+        _currentUser.Role.Equals(
+            backend.Security.AuthRoles.OrganizationAdmin,
+            StringComparison.OrdinalIgnoreCase) ||
+        _currentUser.Role.Equals(
+            backend.Security.AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPaymentReferenceConflict(
+        DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Payments_PaymentReference"
+        };
 
     private async Task<Transaction> FindVisibleAsync(
         Guid id,
@@ -510,9 +692,22 @@ public class TransactionService : ITransactionService
             })
             .ToListAsync();
 
-        transaction.PaidAmount = transaction.Payments
-            .Where(x => x.Status == PaymentStatus.Paid)
-            .Sum(x => x.Amount);
+        transaction.PaidAmount = Math.Max(
+            0,
+            transaction.Payments
+                .Where(payment =>
+                    payment.Status == PaymentStatus.Paid &&
+                    !payment.PaymentType.Equals(
+                        "Refund",
+                        StringComparison.OrdinalIgnoreCase))
+                .Sum(payment => payment.Amount) -
+            transaction.Payments
+                .Where(payment =>
+                    payment.Status == PaymentStatus.Refunded &&
+                    payment.PaymentType.Equals(
+                        "Refund",
+                        StringComparison.OrdinalIgnoreCase))
+                .Sum(payment => payment.Amount));
 
         transaction.OutstandingAmount = Math.Max(
             0,

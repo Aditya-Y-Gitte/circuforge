@@ -13,5 +13,7 @@ public enum PaymentStatus
 
     Failed = 4,
 
-    Refunded = 5
+    Refunded = 5,
+
+    Cancelled = 6
 }

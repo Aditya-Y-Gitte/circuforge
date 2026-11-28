@@ -172,4 +172,9 @@ public class Transaction : AuditableEntity
     /// </summary>
     public ICollection<TransactionDocument> Documents
     { get; set; } = new List<TransactionDocument>();
+
+    /// <summary>
+    /// PostgreSQL transaction identifier used for optimistic concurrency.
+    /// </summary>
+    public uint Version { get; private set; }
 }

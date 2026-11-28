@@ -16,4 +16,8 @@ public interface ITransactionService
     Task<ShipmentDto> UpdateTransportAsync(Guid transactionId, UpdateTransportInformationDto dto);
     Task<TransactionDetailsDto> CompleteAsync(Guid transactionId, CompleteTransactionDto dto);
     Task<PaymentDto> AddPaymentAsync(Guid transactionId, CreatePaymentDto dto);
+    Task<PaymentDto> UpdatePaymentStatusAsync(
+        Guid transactionId,
+        Guid paymentId,
+        UpdatePaymentStatusDto dto);
 }

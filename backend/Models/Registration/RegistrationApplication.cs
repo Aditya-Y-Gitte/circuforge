@@ -82,4 +82,7 @@ public sealed class RegistrationApplication : AuditableEntity
 
     public ICollection<RegistrationInformationRequest> InformationRequests { get; set; }
         = new List<RegistrationInformationRequest>();
+
+    public ICollection<RegistrationApplicationDocument> Documents { get; set; }
+        = new List<RegistrationApplicationDocument>();
 }

@@ -10,6 +10,7 @@ using backend.Services.Government;
 using backend.Services.Industries;
 using backend.Services.Marketplace;
 using backend.Services.Reports;
+using backend.Services.Registration;
 using backend.Services.Storage;
 using backend.Services.Transactions;
 using backend.Services.Waste;
@@ -136,6 +137,14 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IRegistrationApplicationReviewService,
     RegistrationApplicationReviewService>();
+
+builder.Services.AddScoped<
+    IRegistrationApplicationDocumentService,
+    RegistrationApplicationDocumentService>();
+
+builder.Services.AddScoped<
+    IRegistrationApplicationResubmissionService,
+    RegistrationApplicationResubmissionService>();
 
 // Government Notification Center.
 // Fully qualified names avoid conflicts with the shared

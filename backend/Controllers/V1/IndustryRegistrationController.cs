@@ -1,5 +1,7 @@
 using backend.DTOs.Industry;
+using backend.DTOs.Registration;
 using backend.Services.Industries;
+using backend.Services.Registration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,6 +18,8 @@ public class IndustryRegistrationController : ControllerBase
 {
     private readonly IIndustryRegistrationService
         _registrationService;
+    private readonly IRegistrationApplicationResubmissionService
+        _resubmissionService;
 
     /// <summary>
     /// Initializes a new instance of the
@@ -29,11 +33,14 @@ public class IndustryRegistrationController : ControllerBase
     /// Thrown when the registration service is null.
     /// </exception>
     public IndustryRegistrationController(
-        IIndustryRegistrationService registrationService)
+        IIndustryRegistrationService registrationService,
+        IRegistrationApplicationResubmissionService resubmissionService)
     {
         _registrationService = registrationService
             ?? throw new ArgumentNullException(
                 nameof(registrationService));
+        _resubmissionService = resubmissionService
+            ?? throw new ArgumentNullException(nameof(resubmissionService));
     }
 
     /// <summary>
@@ -107,4 +114,17 @@ public class IndustryRegistrationController : ControllerBase
         var response = await _registrationService.TrackAsync(request);
         return Ok(response);
     }
+
+    /// <summary>
+    /// Responds to outstanding information requests and returns the
+    /// application to Government Officer review. Credentials are accepted
+    /// only in the request body.
+    /// </summary>
+    [HttpPost("resubmit")]
+    [AllowAnonymous]
+    [EnableRateLimiting("RegistrationTracking")]
+    public async Task<ActionResult<RegistrationApplicationDetailDto>> ResubmitAsync(
+        [FromBody] ResubmitRegistrationApplicationDto request,
+        CancellationToken cancellationToken) =>
+        Ok(await _resubmissionService.ResubmitAsync(request, cancellationToken));
 }

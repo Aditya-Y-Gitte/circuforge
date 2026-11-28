@@ -14,7 +14,7 @@ public class LocalFileStorageService : IFileStorageService
             "industry-documents", "waste-certificates",
             "compliance-certificates", "compliance-submissions",
             "corrective-actions", "transaction-documents",
-            "company-logos"
+            "company-logos", "registration-application-documents"
         };
 
     private static readonly Dictionary<string, string[]> AllowedMimeTypes =

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128115846_AddRegistrationApplicationDataModel";
+    public override string LastMigrationId => "20261128130700_AddRegistrationApplicationDocuments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1896,6 +1896,87 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RegistrationApplications", "dev");
             });
 
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationDocument", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ApplicantVisibleRemarks")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("DocumentName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("DocumentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<long>("FileSize")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<Guid>("RegistrationApplicationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ReplacesDocumentId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ReviewedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("StorageKey")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReplacesDocumentId");
+
+                b.HasIndex("ReviewedByUserId");
+
+                b.HasIndex("RegistrationApplicationId", "Status");
+
+                b.ToTable("RegistrationApplicationDocuments", "dev");
+            });
+
         modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationStatusHistory", b =>
             {
                 b.Property<Guid>("Id")
@@ -2824,6 +2905,31 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Sector");
             });
 
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationDocument", b =>
+            {
+                b.HasOne("backend.Models.Registration.RegistrationApplication", "RegistrationApplication")
+                    .WithMany("Documents")
+                    .HasForeignKey("RegistrationApplicationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("backend.Models.Registration.RegistrationApplicationDocument", "ReplacesDocument")
+                    .WithMany("Replacements")
+                    .HasForeignKey("ReplacesDocumentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("backend.Models.Identity.User", "ReviewedByUser")
+                    .WithMany()
+                    .HasForeignKey("ReviewedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("RegistrationApplication");
+
+                b.Navigation("ReplacesDocument");
+
+                b.Navigation("ReviewedByUser");
+            });
+
         modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationStatusHistory", b =>
             {
                 b.HasOne("backend.Models.Identity.User", "ChangedByUser")
@@ -3059,9 +3165,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("backend.Models.Registration.RegistrationApplication", b =>
             {
+                b.Navigation("Documents");
+
                 b.Navigation("InformationRequests");
 
                 b.Navigation("StatusHistory");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationDocument", b =>
+            {
+                b.Navigation("Replacements");
             });
 
         modelBuilder.Entity("backend.Models.Transactions.Transaction", b =>

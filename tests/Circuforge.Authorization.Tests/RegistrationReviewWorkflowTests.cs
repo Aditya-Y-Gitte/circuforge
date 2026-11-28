@@ -139,6 +139,82 @@ public sealed class RegistrationReviewWorkflowTests
     }
 
     [Fact]
+    public async Task ApplicantResubmissionReturnsRequestedInformationToReview()
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var submissionResponse = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            RegistrationRequestData.Create(paperSectorId));
+        var submission = await submissionResponse.Content
+            .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
+
+        Assert.Equal(HttpStatusCode.Created, submissionResponse.StatusCode);
+        Assert.NotNull(submission);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var applicationId = await db.RegistrationApplications
+            .Where(application =>
+                application.ApplicationReference == submission!.ApplicationReference)
+            .Select(application => application.Id)
+            .SingleAsync();
+
+        var officerClient = CreateGovernmentOfficerClient();
+        await officerClient.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/start-review",
+            content: null);
+        await officerClient.PostAsJsonAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/information-requests",
+            new RequestRegistrationInformationDto
+            {
+                ApplicantVisibleMessage = "Please provide a current permit."
+            });
+        var informationRequestId = await db.RegistrationInformationRequests
+            .Where(request => request.RegistrationApplicationId == applicationId)
+            .Select(request => request.Id)
+            .SingleAsync();
+
+        var resubmissionResponse = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations/resubmit",
+            new ResubmitRegistrationApplicationDto
+            {
+                ApplicationReference = submission.ApplicationReference,
+                TrackingSecret = submission.TrackingSecret,
+                Responses =
+                [
+                    new RegistrationInformationRequestResponseDto
+                    {
+                        InformationRequestId = informationRequestId,
+                        ApplicantResponse = "The renewed permit has been uploaded."
+                    }
+                ]
+            });
+        var resubmitted = await resubmissionResponse.Content
+            .ReadFromJsonAsync<RegistrationApplicationDetailDto>();
+
+        Assert.Equal(HttpStatusCode.OK, resubmissionResponse.StatusCode);
+        Assert.NotNull(resubmitted);
+        Assert.Equal(RegistrationApplicationStatuses.UnderReview, resubmitted!.Status);
+
+        var informationRequest = await db.RegistrationInformationRequests
+            .SingleAsync(request =>
+                request.RegistrationApplicationId == applicationId);
+        var history = await db.RegistrationApplicationStatusHistory
+            .Where(item => item.RegistrationApplicationId == applicationId)
+            .OrderBy(item => item.CreatedAt)
+            .ToListAsync();
+
+        Assert.Equal("RESPONDED", informationRequest.Status);
+        Assert.Equal(
+            "The renewed permit has been uploaded.",
+            informationRequest.ApplicantResponse);
+        Assert.Equal(RegistrationApplicationStatuses.MoreInformationRequired,
+            history[^1].PreviousStatus);
+        Assert.Equal(RegistrationApplicationStatuses.UnderReview,
+            history[^1].NewStatus);
+    }
+
+    [Fact]
     public async Task AnonymousCallerCannotAccessGovernmentReviewQueue()
     {
         var response = await _factory.CreateClient().GetAsync(

@@ -160,4 +160,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<RegistrationInformationRequest>
         RegistrationInformationRequests =>
         Set<RegistrationInformationRequest>();
+
+    public DbSet<RegistrationApplicationDocument>
+        RegistrationApplicationDocuments =>
+        Set<RegistrationApplicationDocument>();
 }

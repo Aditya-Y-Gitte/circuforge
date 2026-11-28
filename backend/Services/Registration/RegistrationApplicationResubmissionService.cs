@@ -17,13 +17,17 @@ public sealed class RegistrationApplicationResubmissionService
 {
     private readonly ApplicationDbContext _db;
     private readonly IDateTimeProvider _clock;
+    private readonly IRegistrationGovernmentNotificationService _notifications;
 
     public RegistrationApplicationResubmissionService(
         ApplicationDbContext db,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IRegistrationGovernmentNotificationService notifications)
     {
-        _db = db;
-        _clock = clock;
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _notifications = notifications
+            ?? throw new ArgumentNullException(nameof(notifications));
     }
 
     public async Task<RegistrationApplicationDetailDto> ResubmitAsync(
@@ -88,6 +92,9 @@ public sealed class RegistrationApplicationResubmissionService
                 NewStatus = RegistrationApplicationStatuses.UnderReview,
                 CreatedAt = now
             });
+        await _notifications.QueueInformationResubmittedAsync(
+            application,
+            cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         return new RegistrationApplicationDetailDto

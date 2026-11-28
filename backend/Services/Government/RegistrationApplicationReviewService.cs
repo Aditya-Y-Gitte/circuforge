@@ -5,6 +5,7 @@ using backend.Models.Audit;
 using backend.Models.Industries;
 using backend.Models.Registration;
 using backend.Services.Infrastructure;
+using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
 using IndustryEntity = backend.Models.Industries.Industry;
 
@@ -21,15 +22,21 @@ public sealed class RegistrationApplicationReviewService
     private readonly ApplicationDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _clock;
+    private readonly IRegistrationGovernmentNotificationService _notifications;
+    private readonly ILogger<RegistrationApplicationReviewService> _logger;
 
     public RegistrationApplicationReviewService(
         ApplicationDbContext db,
         ICurrentUserService currentUser,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IRegistrationGovernmentNotificationService notifications,
+        ILogger<RegistrationApplicationReviewService> logger)
     {
         _db = db;
         _currentUser = currentUser;
         _clock = clock;
+        _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<IReadOnlyList<RegistrationApplicationQueueItemDto>>
@@ -76,7 +83,14 @@ public sealed class RegistrationApplicationReviewService
             now);
         application.ReviewStartedAt = now;
 
+        await _notifications.QueueReviewStartedAsync(
+            application,
+            _currentUser.UserId);
+
         await _db.SaveChangesAsync();
+        _logger.LogInformation(
+            "Government review started for registration application {RegistrationApplicationId}.",
+            application.Id);
         return ToDetail(application);
     }
 

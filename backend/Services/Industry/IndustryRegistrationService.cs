@@ -1,6 +1,7 @@
 using backend.Data;
 using backend.DTOs.Industry;
 using backend.Models.Registration;
+using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
@@ -14,6 +15,8 @@ public class IndustryRegistrationService
     : IIndustryRegistrationService
 {
     private readonly ApplicationDbContext _context;
+    private readonly IRegistrationGovernmentNotificationService _notifications;
+    private readonly ILogger<IndustryRegistrationService> _logger;
 
     /// <summary>
     /// Initializes a new instance of the
@@ -26,11 +29,17 @@ public class IndustryRegistrationService
     /// Thrown when the database context is null.
     /// </exception>
     public IndustryRegistrationService(
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IRegistrationGovernmentNotificationService notifications,
+        ILogger<IndustryRegistrationService> logger)
     {
         _context = context
             ?? throw new ArgumentNullException(
                 nameof(context));
+        _notifications = notifications
+            ?? throw new ArgumentNullException(nameof(notifications));
+        _logger = logger
+            ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -176,7 +185,13 @@ public class IndustryRegistrationService
             await _context.RegistrationApplications
                 .AddAsync(application);
 
+            await _notifications.QueueApplicationSubmittedAsync(application);
+
             await _context.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Registration application {RegistrationApplicationId} was submitted.",
+                application.Id);
         }
         catch (DbUpdateException exception)
         {

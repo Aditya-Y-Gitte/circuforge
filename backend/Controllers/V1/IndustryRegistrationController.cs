@@ -36,7 +36,7 @@ public class IndustryRegistrationController : ControllerBase
     /// </exception>
     public IndustryRegistrationController(
         IIndustryRegistrationService registrationService,
-        IRegistrationApplicationResubmissionService resubmissionService)
+        IRegistrationApplicationResubmissionService resubmissionService,
         IRegistrationApplicationActivationService activationService)
     {
         _registrationService = registrationService
@@ -132,6 +132,8 @@ public class IndustryRegistrationController : ControllerBase
         [FromBody] ResubmitRegistrationApplicationDto request,
         CancellationToken cancellationToken) =>
         Ok(await _resubmissionService.ResubmitAsync(request, cancellationToken));
+
+    /// <summary>
     /// Establishes the approved applicant's first organization-administrator
     /// password. The tracking secret is never accepted in a URL or logged.
     /// </summary>

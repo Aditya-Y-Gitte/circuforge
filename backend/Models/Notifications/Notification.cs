@@ -18,6 +18,7 @@ using backend.Enums;
 /// - Shipment Events
 /// - Compliance Alerts
 /// - Certificate Expiry
+/// - Registration Lifecycle
 /// - User Management
 /// - System Announcements
 ///

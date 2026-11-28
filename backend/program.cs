@@ -188,6 +188,10 @@ builder.Services.AddScoped<
     RegistrationApplicationActivationService>();
 
 builder.Services.AddScoped<
+    IRegistrationGovernmentNotificationService,
+    RegistrationGovernmentNotificationService>();
+
+builder.Services.AddScoped<
     IIndustryDocumentService,
     IndustryDocumentService>();
 

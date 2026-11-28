@@ -20,6 +20,7 @@ public sealed class NotificationService : INotificationService
             "Shipment",
             "Compliance",
             "Certificate",
+            "Registration",
             "UserManagement",
             "System"
         };

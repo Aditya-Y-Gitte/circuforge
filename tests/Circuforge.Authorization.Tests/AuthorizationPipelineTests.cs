@@ -419,6 +419,7 @@ public sealed class TestAuthenticationHandler
     public const string SchemeName = "Test";
     public const string RoleHeader = "X-Test-Role";
     public const string OrganizationHeader = "X-Test-Organization";
+    public const string UserIdHeader = "X-Test-User-Id";
 
     public TestAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -436,9 +437,13 @@ public sealed class TestAuthenticationHandler
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
+        var userId = Request.Headers.TryGetValue(UserIdHeader, out var userIdValue) &&
+            Guid.TryParse(userIdValue.ToString(), out var parsedUserId)
+            ? parsedUserId
+            : Guid.NewGuid();
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Role, role.ToString())
         };
 

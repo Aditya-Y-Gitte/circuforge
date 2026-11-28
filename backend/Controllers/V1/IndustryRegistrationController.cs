@@ -19,6 +19,8 @@ public class IndustryRegistrationController : ControllerBase
 {
     private readonly IIndustryRegistrationService
         _registrationService;
+    private readonly IRegistrationApplicationResubmissionService
+        _resubmissionService;
     private readonly IRegistrationApplicationActivationService _activationService;
 
     /// <summary>
@@ -34,11 +36,14 @@ public class IndustryRegistrationController : ControllerBase
     /// </exception>
     public IndustryRegistrationController(
         IIndustryRegistrationService registrationService,
+        IRegistrationApplicationResubmissionService resubmissionService)
         IRegistrationApplicationActivationService activationService)
     {
         _registrationService = registrationService
             ?? throw new ArgumentNullException(
                 nameof(registrationService));
+        _resubmissionService = resubmissionService
+            ?? throw new ArgumentNullException(nameof(resubmissionService));
         _activationService = activationService
             ?? throw new ArgumentNullException(nameof(activationService));
     }
@@ -116,6 +121,17 @@ public class IndustryRegistrationController : ControllerBase
     }
 
     /// <summary>
+    /// Responds to outstanding information requests and returns the
+    /// application to Government Officer review. Credentials are accepted
+    /// only in the request body.
+    /// </summary>
+    [HttpPost("resubmit")]
+    [AllowAnonymous]
+    [EnableRateLimiting("RegistrationTracking")]
+    public async Task<ActionResult<RegistrationApplicationDetailDto>> ResubmitAsync(
+        [FromBody] ResubmitRegistrationApplicationDto request,
+        CancellationToken cancellationToken) =>
+        Ok(await _resubmissionService.ResubmitAsync(request, cancellationToken));
     /// Establishes the approved applicant's first organization-administrator
     /// password. The tracking secret is never accepted in a URL or logged.
     /// </summary>

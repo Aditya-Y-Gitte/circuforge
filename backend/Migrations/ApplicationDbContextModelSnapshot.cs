@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261124062226_newmigration_auth";
+    public override string LastMigrationId => "20261128115846_AddRegistrationApplicationDataModel";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1731,6 +1731,267 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("NotificationPreferences", "dev");
             });
 
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplication", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ApplicationReference")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("ApprovedIndustryId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CIN")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("CompanyName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("DecisionAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)");
+
+                b.Property<int>("EmployeeCount")
+                    .HasColumnType("integer");
+
+                b.Property<int>("FoundedYear")
+                    .HasColumnType("integer");
+
+                b.Property<string>("GSTIN")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("PrimaryContactDesignation")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<string>("PrimaryContactEmail")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)");
+
+                b.Property<string>("PrimaryContactName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PrimaryContactPhone")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("PrimaryPlantAddress")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<decimal>("PrimaryPlantAnnualCapacity")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("PrimaryPlantCode")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("PrimaryPlantEmployeeCount")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("PrimaryPlantLatitude")
+                    .HasPrecision(10, 7)
+                    .HasColumnType("numeric(10,7)");
+
+                b.Property<decimal?>("PrimaryPlantLongitude")
+                    .HasPrecision(10, 7)
+                    .HasColumnType("numeric(10,7)");
+
+                b.Property<string>("PrimaryPlantName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PrimaryPlantType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("RegisteredAddress")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("ReviewStartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SectorId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("TrackingSecretHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Website")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ApplicationReference")
+                    .IsUnique();
+
+                b.HasIndex("ApprovedIndustryId")
+                    .IsUnique();
+
+                b.HasIndex("CIN");
+
+                b.HasIndex("GSTIN");
+
+                b.HasIndex("SectorId");
+
+                b.HasIndex("TrackingSecretHash")
+                    .IsUnique();
+
+                b.HasIndex("Status", "SectorId");
+
+                b.ToTable("RegistrationApplications", "dev");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationStatusHistory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ApplicantVisibleRemarks")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<Guid?>("ChangedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("NewStatus")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<string>("PreviousStatus")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<Guid>("RegistrationApplicationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ChangedByUserId");
+
+                b.HasIndex("RegistrationApplicationId", "CreatedAt");
+
+                b.ToTable("RegistrationApplicationStatusHistory", "dev");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationInformationRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ApplicantResponse")
+                    .HasMaxLength(10000)
+                    .HasColumnType("character varying(10000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("CreatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("RegistrationApplicationId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("RequestDetails")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<Guid>("RequestedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("RespondedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RequestedByUserId");
+
+                b.HasIndex("RegistrationApplicationId", "Status");
+
+                b.ToTable("RegistrationInformationRequests", "dev");
+            });
+
         modelBuilder.Entity("backend.Models.Transactions.Payment", b =>
             {
                 b.Property<Guid>("Id")
@@ -2545,6 +2806,61 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplication", b =>
+            {
+                b.HasOne("backend.Models.Industries.Industry", "ApprovedIndustry")
+                    .WithMany()
+                    .HasForeignKey("ApprovedIndustryId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("backend.Models.Masters.Sector", "Sector")
+                    .WithMany()
+                    .HasForeignKey("SectorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ApprovedIndustry");
+
+                b.Navigation("Sector");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplicationStatusHistory", b =>
+            {
+                b.HasOne("backend.Models.Identity.User", "ChangedByUser")
+                    .WithMany()
+                    .HasForeignKey("ChangedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("backend.Models.Registration.RegistrationApplication", "RegistrationApplication")
+                    .WithMany("StatusHistory")
+                    .HasForeignKey("RegistrationApplicationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("ChangedByUser");
+
+                b.Navigation("RegistrationApplication");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationInformationRequest", b =>
+            {
+                b.HasOne("backend.Models.Registration.RegistrationApplication", "RegistrationApplication")
+                    .WithMany("InformationRequests")
+                    .HasForeignKey("RegistrationApplicationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("backend.Models.Identity.User", "RequestedByUser")
+                    .WithMany()
+                    .HasForeignKey("RequestedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("RegistrationApplication");
+
+                b.Navigation("RequestedByUser");
+            });
+
         modelBuilder.Entity("backend.Models.Transactions.Payment", b =>
             {
                 b.HasOne("backend.Models.Transactions.Transaction", "Transaction")
@@ -2739,6 +3055,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("backend.Models.Masters.WasteType", b =>
             {
                 b.Navigation("Inventories");
+            });
+
+        modelBuilder.Entity("backend.Models.Registration.RegistrationApplication", b =>
+            {
+                b.Navigation("InformationRequests");
+
+                b.Navigation("StatusHistory");
             });
 
         modelBuilder.Entity("backend.Models.Transactions.Transaction", b =>

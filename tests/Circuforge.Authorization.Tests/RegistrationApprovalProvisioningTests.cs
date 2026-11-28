@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using backend.Data;
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
+using backend.Models.Industries;
 using backend.Models.Registration;
 using backend.Security;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,69 @@ public sealed class RegistrationApprovalProvisioningTests
 
     public RegistrationApprovalProvisioningTests(CircuforgeApplicationFactory factory) =>
         _factory = factory;
+
+    [Fact]
+    public async Task GovernmentCanVerifyFacilityWithoutChangingOperationalStatus()
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync(
+            $"Facility-Verification-{Guid.NewGuid():N}");
+        Guid plantId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var industry = new Industry
+            {
+                Id = Guid.NewGuid(),
+                CompanyName = "Facility Verification Test Industry",
+                RegistrationId = $"IND-{Guid.NewGuid():N}",
+                SectorId = sectorId,
+                Status = "Active",
+                CreatedAt = DateTime.UtcNow,
+                IsDeleted = false
+            };
+            var plant = new Plant
+            {
+                Id = Guid.NewGuid(),
+                IndustryId = industry.Id,
+                Name = "Verification Test Plant",
+                PlantCode = $"PLT-{Guid.NewGuid():N}",
+                PlantType = "Manufacturing Plant",
+                Address = "Test Address",
+                AnnualCapacity = 100,
+                Status = "Active",
+                IsVerified = false,
+                CreatedAt = DateTime.UtcNow,
+                IsDeleted = false
+            };
+            db.Industries.Add(industry);
+            db.Plants.Add(plant);
+            await db.SaveChangesAsync();
+            plantId = plant.Id;
+        }
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeader,
+            AuthRoles.GovernmentOfficer);
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserIdHeader,
+            Guid.NewGuid().ToString());
+
+        var verifyResponse = await client.PostAsJsonAsync(
+            $"/api/v1/government/facilities/{plantId}/verify",
+            new FacilityVerificationDto { Notes = "Site inspection completed." });
+
+        Assert.Equal(HttpStatusCode.OK, verifyResponse.StatusCode);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var plant = await db.Plants.SingleAsync(item => item.Id == plantId);
+            Assert.True(plant.IsVerified);
+            Assert.Equal("Active", plant.Status);
+            Assert.Equal("Site inspection completed.", plant.VerificationNotes);
+            Assert.NotNull(plant.VerifiedAt);
+        }
+    }
 
     [Fact]
     public async Task ApprovalProvisionsTheApplicationExactlyOnceAndRecordsItsAuditTrail()
@@ -69,6 +133,8 @@ public sealed class RegistrationApprovalProvisioningTests
         Assert.True(plant.IsPrimary);
         Assert.Equal(industry.Id, plant.IndustryId);
         Assert.Equal(application.PrimaryPlantCode, plant.PlantCode);
+        Assert.False(plant.IsVerified);
+        Assert.Equal("Active", plant.Status);
         Assert.True(contact.IsPrimary);
         Assert.Equal(industry.Id, contact.IndustryId);
         Assert.Equal(application.PrimaryContactEmail, contact.Email);

@@ -192,6 +192,10 @@ builder.Services.AddScoped<
     RegistrationGovernmentNotificationService>();
 
 builder.Services.AddScoped<
+    IFacilityVerificationService,
+    FacilityVerificationService>();
+
+builder.Services.AddScoped<
     IIndustryDocumentService,
     IndustryDocumentService>();
 

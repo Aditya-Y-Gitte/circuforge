@@ -27,4 +27,8 @@ public class PlantDto
     public bool IsPrimary { get; set; }
     /// <summary>Gets or sets the operational status.</summary>
     public string Status { get; set; } = string.Empty;
+    /// <summary>Gets or sets whether the facility is government verified.</summary>
+    public bool IsVerified { get; set; }
+    /// <summary>Gets or sets the facility verification timestamp.</summary>
+    public DateTime? VerifiedAt { get; set; }
 }

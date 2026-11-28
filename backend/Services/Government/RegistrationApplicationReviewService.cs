@@ -185,6 +185,7 @@ public sealed class RegistrationApplicationReviewService
             Longitude = application.PrimaryPlantLongitude,
             IsPrimary = true,
             Status = "Active",
+            IsVerified = false,
             CreatedAt = now,
             CreatedByUserId = currentUserId,
             IsDeleted = false
@@ -232,6 +233,11 @@ public sealed class RegistrationApplicationReviewService
             EventTimestamp = now,
             CreatedAt = now
         });
+        await _notifications.QueueFacilityVerificationRequestedAsync(
+            plant.Id,
+            industry.CompanyName,
+            plant.Name,
+            currentUserId);
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try

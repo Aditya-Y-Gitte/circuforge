@@ -43,7 +43,9 @@ public class PlantService : IPlantService
                 AnnualCapacity = x.AnnualCapacity,
                 EmployeeCount = x.EmployeeCount,
                 IsPrimary = x.IsPrimary,
-                Status = x.Status
+                Status = x.Status,
+                IsVerified = x.IsVerified,
+                VerifiedAt = x.VerifiedAt
             }).ToListAsync();
     }
 
@@ -75,6 +77,7 @@ public class PlantService : IPlantService
             Longitude = dto.Longitude,
             IsPrimary = dto.IsPrimary,
             Status = "Active",
+            IsVerified = false,
             CreatedAt = now,
             CreatedByUserId = _currentUser.UserId,
             IsDeleted = false
@@ -180,6 +183,8 @@ public class PlantService : IPlantService
         AnnualCapacity = x.AnnualCapacity,
         EmployeeCount = x.EmployeeCount,
         IsPrimary = x.IsPrimary,
-        Status = x.Status
+        Status = x.Status,
+        IsVerified = x.IsVerified,
+        VerifiedAt = x.VerifiedAt
     };
 }

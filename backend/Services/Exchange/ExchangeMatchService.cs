@@ -57,6 +57,7 @@ public class ExchangeMatchService : IExchangeMatchService
                 .AnyAsync(x =>
                     x.Id == request.ListingId &&
                     x.WasteInventory.Plant.IndustryId == industryId &&
+                    x.WasteInventory.Plant.IsVerified &&
                     !x.IsDeleted &&
                     !x.WasteInventory.IsDeleted &&
                     !x.WasteInventory.Plant.IsDeleted);
@@ -71,6 +72,9 @@ public class ExchangeMatchService : IExchangeMatchService
             .AsNoTracking()
             .Where(x =>
                 x.MarketplaceListingId == request.ListingId &&
+                x.MarketplaceListing.WasteInventory.Plant.IsVerified &&
+                x.TargetIndustry.Plants.Any(plant =>
+                    plant.IsVerified && !plant.IsDeleted) &&
                 !x.IsDeleted &&
                 x.Status != "Rejected" &&
                 x.Status != "Expired" &&
@@ -135,6 +139,9 @@ public class ExchangeMatchService : IExchangeMatchService
             .AsNoTracking()
             .Where(x =>
                 !x.IsDeleted &&
+                x.MarketplaceListing.WasteInventory.Plant.IsVerified &&
+                x.TargetIndustry.Plants.Any(plant =>
+                    plant.IsVerified && !plant.IsDeleted) &&
                 x.MarketplaceListing
                     .WasteInventory
                     .WasteTypeId == request.SourceWasteTypeId &&

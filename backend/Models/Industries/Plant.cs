@@ -98,6 +98,18 @@ public class Plant : AuditableEntity
         = "Active";
 
     /// <summary>
+    /// Indicates whether government verification has approved this facility.
+    /// This is independent from the operational <see cref="Status"/>.
+    /// </summary>
+    public bool IsVerified { get; set; }
+
+    public DateTime? VerifiedAt { get; set; }
+
+    public Guid? VerifiedByUserId { get; set; }
+
+    public string? VerificationNotes { get; set; }
+
+    /// <summary>
     /// Plant-specific contacts.
     /// </summary>
     public ICollection<ContactPerson> Contacts

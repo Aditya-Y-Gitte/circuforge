@@ -63,6 +63,7 @@ public class WasteInventoryService : IWasteInventoryService
             .AsNoTracking()
             .Where(x =>
                 x.Plant.IndustryId == industryId &&
+                x.Plant.IsVerified &&
                 !x.IsDeleted &&
                 !x.Plant.IsDeleted);
 
@@ -173,6 +174,7 @@ public class WasteInventoryService : IWasteInventoryService
             .AnyAsync(x =>
                 x.Id == plantId &&
                 x.IndustryId == industryId &&
+                x.IsVerified &&
                 !x.IsDeleted);
 
         if (!plantExists)

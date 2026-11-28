@@ -116,6 +116,7 @@ public class MarketplaceListingService : IMarketplaceListingService
             .FirstOrDefaultAsync(x =>
                 x.Id == dto.WasteInventoryId &&
                 x.Plant.IndustryId == industryId &&
+                x.Plant.IsVerified &&
                 !x.IsDeleted &&
                 !x.Plant.IsDeleted)
             ?? throw new KeyNotFoundException(
@@ -178,6 +179,7 @@ public class MarketplaceListingService : IMarketplaceListingService
             .Where(x =>
                 x.Id == listingId &&
                 !x.IsDeleted &&
+                x.WasteInventory.Plant.IsVerified &&
                 (isOwner ||
                  (x.IsPublished && x.Status == "Published")))
             .Select(x => new MarketplaceListingDetailsDto
@@ -334,6 +336,13 @@ public class MarketplaceListingService : IMarketplaceListingService
 
         var targetStatus = dto.Status.Trim();
 
+        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
+            !listing.WasteInventory.Plant.IsVerified)
+        {
+            throw new InvalidOperationException(
+                "The facility must be government verified before its listings can be published.");
+        }
+
         if (!AllowedStatusTransitions.TryGetValue(
                 listing.Status,
                 out var allowedStatuses) ||
@@ -380,6 +389,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 !x.IsDeleted &&
                 x.IsPublished &&
                 x.Status == "Published" &&
+                x.WasteInventory.Plant.IsVerified &&
                 !x.WasteInventory.IsDeleted);
 
         if (request.WasteTypeId.HasValue)

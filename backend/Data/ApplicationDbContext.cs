@@ -7,6 +7,7 @@ using backend.Models.Industries;
 using backend.Models.Marketplace;
 using backend.Models.Masters;
 using backend.Models.Notifications;
+using backend.Models.Registration;
 using backend.Models.Transactions;
 using backend.Models.Waste;
 using backend.Models.Government;
@@ -145,4 +146,18 @@ public class ApplicationDbContext : DbContext
     /// </summary>
     public DbSet<PasswordResetToken> PasswordResetTokens =>
         Set<PasswordResetToken>();
+
+    /// <summary>
+    /// Gets pre-approval organization registration applications.
+    /// </summary>
+    public DbSet<RegistrationApplication> RegistrationApplications =>
+        Set<RegistrationApplication>();
+
+    public DbSet<RegistrationApplicationStatusHistory>
+        RegistrationApplicationStatusHistory =>
+        Set<RegistrationApplicationStatusHistory>();
+
+    public DbSet<RegistrationInformationRequest>
+        RegistrationInformationRequests =>
+        Set<RegistrationInformationRequest>();
 }

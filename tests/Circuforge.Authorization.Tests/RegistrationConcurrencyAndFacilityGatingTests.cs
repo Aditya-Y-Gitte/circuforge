@@ -170,6 +170,36 @@ public sealed class FacilityGatingTests
         Assert.Equal("Published", listing.Status);
     }
 
+    [Theory]
+    [InlineData("PendingApproval")]
+    [InlineData("Suspended")]
+    public async Task PendingOrSuspendedOrganizationCannotPublishListing(
+        string industryStatus)
+    {
+        var industryId = Guid.NewGuid();
+        var plantId = Guid.NewGuid();
+        var listingId = Guid.NewGuid();
+        await SeedDraftListingAsync(
+            industryId,
+            plantId,
+            listingId,
+            industryStatus);
+
+        var industryAdmin = CreateOrganizationAdministratorClient(industryId);
+        var response = await industryAdmin.PatchAsJsonAsync(
+            $"/api/waste/listings/{listingId}/status",
+            new ChangeMarketplaceListingStatusDto { Status = "Published" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var listing = await db.MarketplaceListings
+            .SingleAsync(item => item.Id == listingId);
+        Assert.False(listing.IsPublished);
+        Assert.Equal("Draft", listing.Status);
+    }
+
     private HttpClient CreateOrganizationAdministratorClient(Guid industryId)
     {
         var client = _factory.CreateClient();
@@ -197,7 +227,8 @@ public sealed class FacilityGatingTests
     private async Task SeedDraftListingAsync(
         Guid industryId,
         Guid plantId,
-        Guid listingId)
+        Guid listingId,
+        string industryStatus = "Active")
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -209,7 +240,7 @@ public sealed class FacilityGatingTests
             Id = industryId,
             CompanyName = "Facility Gate Test Organization",
             RegistrationId = $"IND-{industryId:N}",
-            Status = "Active",
+            Status = industryStatus,
             CreatedAt = now
         });
         db.Plants.Add(new Plant

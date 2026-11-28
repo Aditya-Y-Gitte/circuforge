@@ -90,6 +90,7 @@ public sealed class ExchangeProposalService : IExchangeProposalService
         if (industryId != sellerIndustryId && industryId != buyerIndustryId)
             throw new KeyNotFoundException(
                 "Exchange match was not found for the current industry.");
+        await EnsureActiveIndustriesAsync(sellerIndustryId, buyerIndustryId);
         if (sellerIndustryId == buyerIndustryId)
             throw new InvalidOperationException(
                 "An industry cannot propose an exchange with itself.");
@@ -149,6 +150,9 @@ public sealed class ExchangeProposalService : IExchangeProposalService
              item.BuyerIndustryId == industryId))
             ?? throw new KeyNotFoundException(
                 "Proposal was not found for the current industry.");
+        await EnsureActiveIndustriesAsync(
+            proposal.SellerIndustryId,
+            proposal.BuyerIndustryId);
 
         if (proposal.Status != "Pending")
             throw new InvalidOperationException(
@@ -195,6 +199,31 @@ public sealed class ExchangeProposalService : IExchangeProposalService
         proposal.UpdatedByUserId = _currentUser.UserId;
         await _db.SaveChangesAsync();
         return await GetProposalAsync(proposal.Id, industryId);
+    }
+
+    private async Task EnsureActiveIndustriesAsync(
+        Guid sellerIndustryId,
+        Guid buyerIndustryId)
+    {
+        var industries = await _db.Industries
+            .AsNoTracking()
+            .Where(item =>
+                (item.Id == sellerIndustryId || item.Id == buyerIndustryId) &&
+                !item.IsDeleted)
+            .Select(item => new { item.Id, item.Status })
+            .ToListAsync();
+
+        if (industries.Any(item =>
+            !item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                "The seller and buyer industries must be active before exchanges can begin.");
+        }
+
+        if (industries.Count != 2)
+        {
+            throw new KeyNotFoundException("A participating industry was not found.");
+        }
     }
 
     private async Task<ExchangeProposalDto> GetProposalAsync(

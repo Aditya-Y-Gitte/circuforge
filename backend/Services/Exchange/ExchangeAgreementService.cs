@@ -43,6 +43,9 @@ public sealed class ExchangeAgreementService : IExchangeAgreementService
         if (proposal.Status != "Accepted")
             throw new InvalidOperationException(
                 "An agreement can only be created from an accepted proposal.");
+        await EnsureActiveIndustriesAsync(
+            proposal.SellerIndustryId,
+            proposal.BuyerIndustryId);
         if (proposal.Agreement is not null)
             throw new InvalidOperationException(
                 "An agreement already exists for this proposal.");
@@ -105,6 +108,31 @@ public sealed class ExchangeAgreementService : IExchangeAgreementService
             .FirstOrDefaultAsync()
             ?? throw new KeyNotFoundException(
                 "Agreement was not found for the current industry.");
+    }
+
+    private async Task EnsureActiveIndustriesAsync(
+        Guid sellerIndustryId,
+        Guid buyerIndustryId)
+    {
+        var industries = await _db.Industries
+            .AsNoTracking()
+            .Where(item =>
+                (item.Id == sellerIndustryId || item.Id == buyerIndustryId) &&
+                !item.IsDeleted)
+            .Select(item => new { item.Id, item.Status })
+            .ToListAsync();
+
+        if (industries.Any(item =>
+            !item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                "The seller and buyer industries must be active before an agreement can begin.");
+        }
+
+        if (industries.Count != 2)
+        {
+            throw new KeyNotFoundException("A participating industry was not found.");
+        }
     }
 
     private Guid CurrentIndustryId() =>

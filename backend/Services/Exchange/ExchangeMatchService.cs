@@ -51,6 +51,8 @@ public class ExchangeMatchService : IExchangeMatchService
 
         var industryId = GetCurrentIndustryId();
 
+        await EnsureActiveIndustryAsync(industryId);
+
         var listingBelongsToIndustry =
             await _db.MarketplaceListings
                 .AsNoTracking()
@@ -73,8 +75,10 @@ public class ExchangeMatchService : IExchangeMatchService
             .Where(x =>
                 x.MarketplaceListingId == request.ListingId &&
                 x.MarketplaceListing.WasteInventory.Plant.IsVerified &&
+                x.MarketplaceListing.WasteInventory.Plant.Industry.Status == "Active" &&
                 x.TargetIndustry.Plants.Any(plant =>
-                    plant.IsVerified && !plant.IsDeleted) &&
+                plant.IsVerified && !plant.IsDeleted &&
+                x.TargetIndustry.Status == "Active") &&
                 !x.IsDeleted &&
                 x.Status != "Rejected" &&
                 x.Status != "Expired" &&
@@ -129,6 +133,8 @@ public class ExchangeMatchService : IExchangeMatchService
 
         ValidateCompatibilityRequest(request);
 
+        await EnsureActiveIndustryAsync(GetCurrentIndustryId());
+
         await EnsureWasteTypeExistsAsync(
             request.SourceWasteTypeId);
 
@@ -140,8 +146,10 @@ public class ExchangeMatchService : IExchangeMatchService
             .Where(x =>
                 !x.IsDeleted &&
                 x.MarketplaceListing.WasteInventory.Plant.IsVerified &&
+                x.MarketplaceListing.WasteInventory.Plant.Industry.Status == "Active" &&
                 x.TargetIndustry.Plants.Any(plant =>
-                    plant.IsVerified && !plant.IsDeleted) &&
+                    plant.IsVerified && !plant.IsDeleted &&
+                    x.TargetIndustry.Status == "Active") &&
                 x.MarketplaceListing
                     .WasteInventory
                     .WasteTypeId == request.SourceWasteTypeId &&
@@ -189,6 +197,26 @@ public class ExchangeMatchService : IExchangeMatchService
     /// <summary>
     /// Verifies that the source waste type exists.
     /// </summary>
+    private async Task EnsureActiveIndustryAsync(Guid industryId)
+    {
+        var industry = await _db.Industries
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Id == industryId &&
+                !item.IsDeleted);
+
+        if (industry is null)
+        {
+            throw new KeyNotFoundException("Industry was not found.");
+        }
+
+        if (!industry.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The industry must be active before it can return exchange matches.");
+        }
+    }
+
     private async Task EnsureWasteTypeExistsAsync(
         Guid wasteTypeId)
     {

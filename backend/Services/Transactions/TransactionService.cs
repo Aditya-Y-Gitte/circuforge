@@ -59,6 +59,9 @@ public class TransactionService : ITransactionService
             throw new KeyNotFoundException(
                 "Agreement was not found for the current industry.");
         }
+        await EnsureActiveIndustriesAsync(
+            agreement.ExchangeProposal.SellerIndustryId,
+            agreement.ExchangeProposal.BuyerIndustryId);
         if (agreement.Status != "Active")
             throw new InvalidOperationException(
                 "Transactions can only be created under active agreements.");
@@ -505,6 +508,31 @@ public class TransactionService : ITransactionService
     {
         transaction.UpdatedAt = _clock.UtcNow;
         transaction.UpdatedByUserId = _currentUser.UserId;
+    }
+
+    private async Task EnsureActiveIndustriesAsync(
+        Guid sellerIndustryId,
+        Guid buyerIndustryId)
+    {
+        var industries = await _db.Industries
+            .AsNoTracking()
+            .Where(item =>
+                (item.Id == sellerIndustryId || item.Id == buyerIndustryId) &&
+                !item.IsDeleted)
+            .Select(item => new { item.Id, item.Status })
+            .ToListAsync();
+
+        if (industries.Any(item =>
+            !item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                "The seller and buyer industries must be active before transactions can begin.");
+        }
+
+        if (industries.Count != 2)
+        {
+            throw new KeyNotFoundException("A participating industry was not found.");
+        }
     }
 
     private Guid CurrentIndustryId()

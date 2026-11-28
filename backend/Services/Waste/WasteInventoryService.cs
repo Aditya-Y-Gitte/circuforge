@@ -242,6 +242,8 @@ public sealed class WasteInventoryService
         var industryId =
             GetCurrentIndustryId();
 
+        await EnsureActiveIndustryAsync(industryId);
+
         await EnsurePlantBelongsToIndustryAsync(
             request.PlantId,
             industryId);
@@ -361,6 +363,26 @@ public sealed class WasteInventoryService
         return await GetInventoryByIdAsync(
             inventory.Id,
             industryId);
+    }
+
+    private async Task EnsureActiveIndustryAsync(Guid industryId)
+    {
+        var industry = await _db.Industries
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Id == industryId &&
+                !item.IsDeleted);
+
+        if (industry is null)
+        {
+            throw new KeyNotFoundException("Industry was not found.");
+        }
+
+        if (!industry.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The industry must be active before it can manage waste inventory.");
+        }
     }
 
     /// <summary>

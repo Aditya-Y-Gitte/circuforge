@@ -112,6 +112,8 @@ public class MarketplaceListingService : IMarketplaceListingService
 
         var industryId = GetCurrentIndustryId();
 
+        await EnsureActiveIndustryAsync(industryId);
+
         var inventory = await _db.WasteInventories
             .Include(x => x.Plant)
             .FirstOrDefaultAsync(x =>
@@ -280,6 +282,8 @@ public class MarketplaceListingService : IMarketplaceListingService
 
         var industryId = GetCurrentIndustryId();
 
+        await EnsureActiveIndustryAsync(industryId);
+
         var listing = await _db.MarketplaceListings
             .Include(x => x.WasteInventory)
             .ThenInclude(x => x.Plant)
@@ -417,6 +421,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 !x.IsDeleted &&
                 x.IsPublished &&
                 x.Status == "Published" &&
+                x.WasteInventory.Plant.Industry.Status == "Active" &&
                 x.WasteInventory.Plant.IsVerified &&
                 !x.WasteInventory.IsDeleted);
 
@@ -492,6 +497,26 @@ public class MarketplaceListingService : IMarketplaceListingService
             .Where(x => x.Id == listingId)
             .Select(ListingProjection)
             .SingleAsync();
+    }
+
+    private async Task EnsureActiveIndustryAsync(Guid industryId)
+    {
+        var industry = await _db.Industries
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Id == industryId &&
+                !item.IsDeleted);
+
+        if (industry is null)
+        {
+            throw new KeyNotFoundException("Industry was not found.");
+        }
+
+        if (!industry.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The industry must be active before it can manage marketplace listings.");
+        }
     }
 
     private async Task<bool> HasActiveTransactionAsync(

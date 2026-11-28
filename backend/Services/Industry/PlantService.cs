@@ -65,7 +65,8 @@ public class PlantService : IPlantService
         Validate(dto.Name, dto.PlantType, dto.Address, dto.AnnualCapacity,
             dto.EmployeeCount, dto.Latitude, dto.Longitude);
         Require(dto.PlantCode, nameof(dto.PlantCode));
-        var industryId = await GetExistingIndustryIdAsync();
+        var industry = await GetActiveIndustryAsync();
+        var industryId = industry.Id;
         var location = await GetLocationAsync(dto.LocationId);
         var code = dto.PlantCode.Trim().ToUpperInvariant();
         if (await _db.Plants.AsNoTracking().AnyAsync(x =>

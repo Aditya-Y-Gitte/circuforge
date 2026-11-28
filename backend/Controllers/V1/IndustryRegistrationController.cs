@@ -74,6 +74,7 @@ public class IndustryRegistrationController : ControllerBase
     /// </response>
     [HttpPost]
     [AllowAnonymous]
+    [EnableRateLimiting("RegistrationSubmission")]
     [ProducesResponseType(
         typeof(IndustryRegistrationResponseDto),
         StatusCodes.Status201Created)]

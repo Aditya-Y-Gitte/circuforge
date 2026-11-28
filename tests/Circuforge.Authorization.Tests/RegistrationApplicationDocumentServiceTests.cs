@@ -10,6 +10,9 @@ using backend.Services.Registration;
 using backend.Services.Storage;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Circuforge.Authorization.Tests;
@@ -95,6 +98,75 @@ public sealed class RegistrationApplicationDocumentServiceTests
     }
 
     [Fact]
+    public async Task SpoofedPdfIsRejectedByStorageSignatureValidation()
+    {
+        var root = Path.Combine(
+            Path.GetTempPath(),
+            $"circuforge-file-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var storage = new LocalFileStorageService(
+                new FakeWebHostEnvironment(root),
+                Options.Create(new FileStorageOptions()));
+            var spoofed = new FormFile(
+                new MemoryStream(Encoding.UTF8.GetBytes("not a pdf")),
+                0,
+                9,
+                "File",
+                "permit.pdf")
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = "application/pdf"
+            };
+
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                storage.UploadAsync(
+                    spoofed,
+                    "registration-application-documents"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ValidPdfPassesStorageSignatureValidation()
+    {
+        var root = Path.Combine(
+            Path.GetTempPath(),
+            $"circuforge-file-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var storage = new LocalFileStorageService(
+                new FakeWebHostEnvironment(root),
+                Options.Create(new FileStorageOptions()));
+            var validBytes = Encoding.UTF8.GetBytes("%PDF-1.7\npermit");
+            var valid = new FormFile(
+                new MemoryStream(validBytes),
+                0,
+                validBytes.Length,
+                "File",
+                "permit.pdf")
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = "application/pdf"
+            };
+
+            var stored = await storage.UploadAsync(
+                valid,
+                "registration-application-documents");
+            Assert.Equal(".pdf", stored.Extension);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task TerminalApplicationRejectsFurtherDocumentUpload()
     {
         await using var context = CreateContext();
@@ -173,6 +245,22 @@ public sealed class RegistrationApplicationDocumentServiceTests
             Headers = new HeaderDictionary(),
             ContentType = "application/pdf"
         };
+    }
+
+    private sealed class FakeWebHostEnvironment : IWebHostEnvironment
+    {
+        public FakeWebHostEnvironment(string contentRootPath)
+        {
+            ContentRootPath = contentRootPath;
+            WebRootPath = contentRootPath;
+        }
+
+        public string ApplicationName { get; set; } = "Circuforge.Tests";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; }
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; }
+        public string EnvironmentName { get; set; } = "Development";
     }
 
     private static RegistrationApplicationDocumentService CreateService(

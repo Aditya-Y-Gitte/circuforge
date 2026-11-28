@@ -5,8 +5,11 @@ using backend.DTOs.Industry;
 using backend.DTOs.Notifications;
 using backend.DTOs.Plants;
 using backend.DTOs.Registration;
+using backend.DTOs.Government.Notifications;
+using backend.Enums;
 using backend.Models.Identity;
 using backend.Models.Industries;
+using backend.Models.Notifications;
 using backend.Services.Registration;
 using backend.Security;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,86 @@ public sealed class RegistrationGovernmentNotificationTests
 
     public RegistrationGovernmentNotificationTests(CircuforgeApplicationFactory factory) =>
         _factory = factory;
+
+    [Fact]
+    public async Task GovernmentRouteListsMarksAndDeletesOnlyItsOwnNotifications()
+    {
+        var recipientId = await CreateGovernmentRecipientAsync();
+        var otherRecipientId = await CreateGovernmentRecipientAsync();
+        var now = DateTime.UtcNow;
+        Guid ownedNotificationId;
+        Guid otherNotificationId;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            ownedNotificationId = Guid.NewGuid();
+            otherNotificationId = Guid.NewGuid();
+            db.Notifications.AddRange(
+                new Notification
+                {
+                    Id = ownedNotificationId,
+                    UserId = recipientId,
+                    NotificationNumber = $"NOT-{Guid.NewGuid():N}",
+                    Category = "Registration",
+                    Title = "Owned registration notification",
+                    Message = "This notification belongs to the government recipient.",
+                    Severity = NotificationSeverity.Info,
+                    Priority = "High",
+                    IsRead = false,
+                    IsArchived = false,
+                    Channel = "InApp",
+                    CreatedAt = now,
+                    IsDeleted = false
+                },
+                new Notification
+                {
+                    Id = otherNotificationId,
+                    UserId = otherRecipientId,
+                    NotificationNumber = $"NOT-{Guid.NewGuid():N}",
+                    Category = "Registration",
+                    Title = "Other registration notification",
+                    Message = "This notification belongs to another recipient.",
+                    Severity = NotificationSeverity.Info,
+                    Priority = "Normal",
+                    IsRead = false,
+                    IsArchived = false,
+                    Channel = "InApp",
+                    CreatedAt = now,
+                    IsDeleted = false
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var officer = CreateGovernmentClient(recipientId);
+        var list = await officer.GetFromJsonAsync<NotificationCenterResponseDto>(
+            "/api/government/notifications");
+
+        Assert.NotNull(list);
+        Assert.Contains(list!.Notifications, item => item.Id == ownedNotificationId);
+        Assert.DoesNotContain(list.Notifications, item => item.Id == otherNotificationId);
+
+        var markResponse = await officer.PutAsync(
+            $"/api/government/notifications/{ownedNotificationId}/read",
+            content: null);
+        Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
+
+        var deleteResponse = await officer.DeleteAsync(
+            $"/api/government/notifications/{ownedNotificationId}");
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var owned = await verifyDb.Notifications
+            .SingleAsync(item => item.Id == ownedNotificationId);
+        var other = await verifyDb.Notifications
+            .SingleAsync(item => item.Id == otherNotificationId);
+
+        Assert.True(owned.IsRead);
+        Assert.True(owned.IsDeleted);
+        Assert.False(other.IsRead);
+        Assert.False(other.IsDeleted);
+    }
 
     [Fact]
     public async Task SubmissionAndReviewCreateRegistrationNotificationsForGovernmentInbox()

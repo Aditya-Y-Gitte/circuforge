@@ -1,5 +1,6 @@
 using System.Text.Json;
 using backend.Data;
+using backend.DTOs.Common;
 using backend.DTOs.Registration;
 using backend.Models.Audit;
 using backend.Models.Industries;
@@ -40,16 +41,32 @@ public sealed class RegistrationApplicationReviewService
     }
 
     public async Task<IReadOnlyList<RegistrationApplicationQueueItemDto>>
-        GetQueueAsync()
+        GetQueueAsync(PaginationRequestDto request)
     {
-        return await _db.RegistrationApplications
+        ArgumentNullException.ThrowIfNull(request);
+        var pageNumber = Math.Max(1, request.PageNumber);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var query = _db.RegistrationApplications
             .AsNoTracking()
             .Where(application =>
                 !application.IsDeleted &&
                 application.Status != RegistrationApplicationStatuses.Approved &&
                 application.Status != RegistrationApplicationStatuses.Rejected &&
-                application.Status != RegistrationApplicationStatuses.Withdrawn)
+                application.Status != RegistrationApplicationStatuses.Withdrawn);
+
+        if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+        {
+            var search = $"%{request.SearchTerm.Trim()}%";
+            query = query.Where(application =>
+                EF.Functions.ILike(application.CompanyName, search) ||
+                EF.Functions.ILike(application.ApplicationReference, search));
+        }
+
+        return await query
             .OrderBy(application => application.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .Select(application => new RegistrationApplicationQueueItemDto
             {
                 Id = application.Id,

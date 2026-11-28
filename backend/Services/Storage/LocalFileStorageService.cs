@@ -143,6 +143,49 @@ public class LocalFileStorageService : IFileStorageService
             throw new ArgumentException(
                 "Only PDF, JPG, JPEG, and PNG files are permitted.",
                 nameof(file));
+        ValidateFileSignature(file, extension);
+    }
+
+    private static void ValidateFileSignature(IFormFile file, string extension)
+    {
+        Span<byte> header = stackalloc byte[8];
+        using var stream = file.OpenReadStream();
+        var read = stream.Read(header);
+        if (stream.CanSeek)
+        {
+            stream.Seek(0, SeekOrigin.Begin);
+        }
+
+        var validSignature = extension switch
+        {
+            ".pdf" => read >= 5 &&
+                header[0] == 0x25 &&
+                header[1] == 0x50 &&
+                header[2] == 0x44 &&
+                header[3] == 0x46 &&
+                header[4] == 0x2D,
+            ".jpg" or ".jpeg" => read >= 3 &&
+                header[0] == 0xFF &&
+                header[1] == 0xD8 &&
+                header[2] == 0xFF,
+            ".png" => read >= 8 &&
+                header[0] == 0x89 &&
+                header[1] == 0x50 &&
+                header[2] == 0x4E &&
+                header[3] == 0x47 &&
+                header[4] == 0x0D &&
+                header[5] == 0x0A &&
+                header[6] == 0x1A &&
+                header[7] == 0x0A,
+            _ => false
+        };
+
+        if (!validSignature)
+        {
+            throw new ArgumentException(
+                "The uploaded file content does not match its declared file type.",
+                nameof(file));
+        }
     }
 
     private static void ValidateFolder(string folder)

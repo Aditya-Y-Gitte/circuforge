@@ -1,4 +1,5 @@
 using backend.DTOs.Registration;
+using backend.DTOs.Common;
 
 namespace backend.Services.Government;
 
@@ -7,7 +8,8 @@ namespace backend.Services.Government;
 /// </summary>
 public interface IRegistrationApplicationReviewService
 {
-    Task<IReadOnlyList<RegistrationApplicationQueueItemDto>> GetQueueAsync();
+    Task<IReadOnlyList<RegistrationApplicationQueueItemDto>> GetQueueAsync(
+        PaginationRequestDto request);
     Task<RegistrationApplicationDetailDto> GetDetailAsync(Guid applicationId);
     Task<RegistrationApplicationDetailDto> StartReviewAsync(Guid applicationId);
     Task<RegistrationApplicationDetailDto> RequestInformationAsync(

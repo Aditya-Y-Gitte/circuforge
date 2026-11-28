@@ -1,4 +1,5 @@
 using backend.DTOs.Registration;
+using backend.DTOs.Common;
 using backend.Security;
 using backend.Services.Government;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +25,8 @@ public sealed class RegistrationApplicationReviewController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<RegistrationApplicationQueueItemDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<RegistrationApplicationQueueItemDto>>>
-        GetQueueAsync() => Ok(await _service.GetQueueAsync());
+        GetQueueAsync([FromQuery] PaginationRequestDto request) =>
+            Ok(await _service.GetQueueAsync(request));
 
     [HttpGet("{applicationId:guid}")]
     [ProducesResponseType(typeof(RegistrationApplicationDetailDto), StatusCodes.Status200OK)]

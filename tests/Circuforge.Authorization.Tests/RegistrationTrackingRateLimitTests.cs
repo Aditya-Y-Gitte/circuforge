@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using backend.DTOs.Industry;
+using backend.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Circuforge.Authorization.Tests;
@@ -40,5 +43,35 @@ public sealed class RegistrationTrackingRateLimitTests
             request);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, throttledResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task SubmissionRejectsRequestsOverTheAnonymousLimit()
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Throttled Submission");
+        var client = _factory.CreateClient();
+        var request = RegistrationRequestData.Create(sectorId);
+
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            _ = await client.PostAsJsonAsync("/api/registrations", request);
+        }
+
+        using var beforeScope = _factory.Services.CreateScope();
+        var beforeDb = beforeScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var countBeforeThrottledRequest =
+            await beforeDb.RegistrationApplications.CountAsync();
+
+        var throttled = await client.PostAsJsonAsync(
+            "/api/registrations",
+            request);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+
+        using var afterScope = _factory.Services.CreateScope();
+        var afterDb = afterScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Equal(
+            countBeforeThrottledRequest,
+            await afterDb.RegistrationApplications.CountAsync());
     }
 }

@@ -10,6 +10,7 @@ using backend.Services.Government;
 using backend.Services.Industries;
 using backend.Services.Marketplace;
 using backend.Services.Reports;
+using backend.Services.Registration;
 using backend.Services.Storage;
 using backend.Services.Transactions;
 using backend.Services.Waste;
@@ -173,6 +174,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IIndustryRegistrationService,
     IndustryRegistrationService>();
+
+builder.Services.AddScoped<
+    IRegistrationApplicationActivationService,
+    RegistrationApplicationActivationService>();
 
 builder.Services.AddScoped<
     IIndustryDocumentService,

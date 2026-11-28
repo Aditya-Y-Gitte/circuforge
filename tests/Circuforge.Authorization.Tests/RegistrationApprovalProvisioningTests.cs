@@ -83,6 +83,70 @@ public sealed class RegistrationApprovalProvisioningTests
         }
     }
 
+    [Theory]
+    [InlineData("PendingApproval")]
+    [InlineData("Suspended")]
+    public async Task GovernmentCannotVerifyFacilityForNonActiveIndustry(
+        string industryStatus)
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var industryId = Guid.NewGuid();
+        var plantId = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Industries.Add(new Industry
+            {
+                Id = industryId,
+                CompanyName = "Facility Eligibility Industry",
+                RegistrationId = $"IND-{Guid.NewGuid():N}",
+                GSTIN = $"GSTIN-{Guid.NewGuid():N}",
+                CIN = $"CIN-{Guid.NewGuid():N}",
+                Email = "facility-eligibility@example.test",
+                Phone = "1000000001",
+                RegisteredAddress = "Registered address",
+                FoundedYear = 2020,
+                EmployeeCount = 10,
+                SectorId = sectorId,
+                Status = industryStatus,
+                CreatedAt = DateTime.UtcNow
+            });
+            db.Plants.Add(new Plant
+            {
+                Id = plantId,
+                IndustryId = industryId,
+                Name = "Ineligible Facility",
+                PlantCode = $"PLT-{Guid.NewGuid():N}",
+                PlantType = "Manufacturing",
+                Address = "Facility address",
+                AnnualCapacity = 100,
+                EmployeeCount = 10,
+                Status = "Active",
+                IsVerified = false,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var government = _factory.CreateClient();
+        government.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeader,
+            AuthRoles.GovernmentOfficer);
+        government.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserIdHeader,
+            Guid.NewGuid().ToString());
+        var response = await government.PostAsJsonAsync(
+            $"/api/v1/government/facilities/{plantId}/verify",
+            new FacilityVerificationDto());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var verificationScope = _factory.Services.CreateScope();
+        var verificationDb = verificationScope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        Assert.False((await verificationDb.Plants.SingleAsync(item =>
+            item.Id == plantId)).IsVerified);
+    }
+
     [Fact]
     public async Task ApprovalProvisionsTheApplicationExactlyOnceAndRecordsItsAuditTrail()
     {

@@ -53,6 +53,14 @@ public sealed class FacilityVerificationService : IFacilityVerificationService
                 cancellationToken)
             ?? throw new KeyNotFoundException("Facility was not found.");
 
+        if (!plant.Industry.Status.Equals(
+                "Active",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The facility's industry must be active before verification.");
+        }
+
         var now = _clock.UtcNow;
         var userId = _currentUser.UserId;
         plant.IsVerified = isVerified;

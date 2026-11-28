@@ -245,6 +245,32 @@ public sealed class RegistrationApplicationReviewService
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
+        catch (Exception exception) when (
+            exception is DbUpdateException or ArgumentException)
+        {
+            await transaction.RollbackAsync();
+
+            // A simultaneous request can lose the race to insert the stable
+            // industry idempotency key. PostgreSQL reports that as a
+            // DbUpdateException; EF Core's in-memory provider uses
+            // ArgumentException for the same duplicate-key condition. Only
+            // convert that collision to a successful retry after confirming
+            // the competing request committed this application's approval.
+            _db.ChangeTracker.Clear();
+            var concurrentlyApproved = await _db.RegistrationApplications
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item =>
+                    item.Id == applicationId && !item.IsDeleted);
+
+            if (concurrentlyApproved?.Status ==
+                    RegistrationApplicationStatuses.Approved &&
+                concurrentlyApproved.ApprovedIndustryId.HasValue)
+            {
+                return await GetExistingProvisioningAsync(concurrentlyApproved);
+            }
+
+            throw;
+        }
         catch
         {
             await transaction.RollbackAsync();

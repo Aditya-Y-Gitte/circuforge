@@ -1,0 +1,185 @@
+using backend.Data;
+using backend.DTOs.Plants;
+using backend.Models.Industries;
+using backend.Services.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace backend.Services.Industries;
+
+/// <summary>Provides plant operations scoped to the authenticated industry.</summary>
+public class PlantService : IPlantService
+{
+    private static readonly string[] Statuses = { "Active", "Inactive", "Maintenance", "Closed" };
+    private readonly ApplicationDbContext _db;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IDateTimeProvider _clock;
+
+    /// <summary>Initializes the plant service.</summary>
+    public PlantService(ApplicationDbContext db, ICurrentUserService currentUser,
+        IDateTimeProvider clock)
+    {
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    }
+
+    /// <inheritdoc />
+    public async Task<List<PlantDto>> GetCurrentIndustryPlantsAsync()
+    {
+        var industryId = await GetExistingIndustryIdAsync();
+        return await _db.Plants.AsNoTracking()
+            .Where(x => x.IndustryId == industryId && !x.IsDeleted)
+            .OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Name)
+            .Select(x => new PlantDto
+            {
+                Id = x.Id,
+                IndustryId = x.IndustryId,
+                Name = x.Name,
+                PlantCode = x.PlantCode,
+                PlantType = x.PlantType,
+                Address = x.Address,
+                Latitude = x.Latitude,
+                Longitude = x.Longitude,
+                AnnualCapacity = x.AnnualCapacity,
+                EmployeeCount = x.EmployeeCount,
+                IsPrimary = x.IsPrimary,
+                Status = x.Status
+            }).ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<PlantDto> CreateForCurrentIndustryAsync(CreatePlantDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        Validate(dto.Name, dto.PlantType, dto.Address, dto.AnnualCapacity,
+            dto.EmployeeCount, dto.Latitude, dto.Longitude);
+        Require(dto.PlantCode, nameof(dto.PlantCode));
+        var industryId = await GetExistingIndustryIdAsync();
+        var code = dto.PlantCode.Trim().ToUpperInvariant();
+        if (await _db.Plants.AsNoTracking().AnyAsync(x =>
+            !x.IsDeleted && EF.Functions.ILike(x.PlantCode, code)))
+            throw new InvalidOperationException(
+                "An active plant already exists with this plant code.");
+        var now = _clock.UtcNow;
+        var plant = new Plant
+        {
+            Id = Guid.NewGuid(),
+            IndustryId = industryId,
+            Name = dto.Name.Trim(),
+            PlantCode = code,
+            PlantType = dto.PlantType.Trim(),
+            Address = dto.Address.Trim(),
+            AnnualCapacity = dto.AnnualCapacity,
+            EmployeeCount = dto.EmployeeCount,
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            IsPrimary = dto.IsPrimary,
+            Status = "Active",
+            CreatedAt = now,
+            CreatedByUserId = _currentUser.UserId,
+            IsDeleted = false
+        };
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            if (plant.IsPrimary) await DemoteOtherPrimaries(industryId, null, now);
+            await _db.Plants.AddAsync(plant);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            await tx.RollbackAsync();
+            throw new InvalidOperationException("The plant could not be created.", ex);
+        }
+        return Map(plant);
+    }
+
+    /// <inheritdoc />
+    public async Task<PlantDto> UpdateForCurrentIndustryAsync(Guid id, UpdatePlantDto dto)
+    {
+        if (id == Guid.Empty) throw new ArgumentException("Plant identifier is required.", nameof(id));
+        ArgumentNullException.ThrowIfNull(dto);
+        Validate(dto.Name, dto.PlantType, dto.Address, dto.AnnualCapacity,
+            dto.EmployeeCount, dto.Latitude, dto.Longitude);
+        Require(dto.Status, nameof(dto.Status));
+        var status = Statuses.FirstOrDefault(x => string.Equals(x, dto.Status.Trim(),
+            StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException(
+                "Status must be Active, Inactive, Maintenance, or Closed.", nameof(dto.Status));
+        var industryId = await GetExistingIndustryIdAsync();
+        var plant = await _db.Plants.FirstOrDefaultAsync(x =>
+            x.Id == id && x.IndustryId == industryId && !x.IsDeleted)
+            ?? throw new KeyNotFoundException(
+                $"Plant with ID '{id}' was not found for the current industry.");
+        var now = _clock.UtcNow;
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            if (dto.IsPrimary) await DemoteOtherPrimaries(industryId, id, now);
+            plant.Name = dto.Name.Trim(); plant.PlantType = dto.PlantType.Trim();
+            plant.Address = dto.Address.Trim(); plant.AnnualCapacity = dto.AnnualCapacity;
+            plant.EmployeeCount = dto.EmployeeCount; plant.Latitude = dto.Latitude;
+            plant.Longitude = dto.Longitude; plant.IsPrimary = dto.IsPrimary;
+            plant.Status = status; plant.UpdatedAt = now;
+            plant.UpdatedByUserId = _currentUser.UserId;
+            await _db.SaveChangesAsync(); await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            await tx.RollbackAsync();
+            throw new InvalidOperationException("The plant could not be updated.", ex);
+        }
+        return Map(plant);
+    }
+
+    private async Task<Guid> GetExistingIndustryIdAsync()
+    {
+        if (!_currentUser.IsAuthenticated)
+            throw new UnauthorizedAccessException("The request is not authenticated.");
+        var id = _currentUser.IndustryId is Guid value && value != Guid.Empty ? value :
+            throw new UnauthorizedAccessException(
+                "The current user is not associated with an industry.");
+        if (!await _db.Industries.AsNoTracking().AnyAsync(x => x.Id == id && !x.IsDeleted))
+            throw new KeyNotFoundException($"Industry with ID '{id}' was not found.");
+        return id;
+    }
+
+    private async Task DemoteOtherPrimaries(Guid industryId, Guid? exclude, DateTime now)
+    {
+        var plants = await _db.Plants.Where(x => x.IndustryId == industryId && x.IsPrimary &&
+            !x.IsDeleted && (!exclude.HasValue || x.Id != exclude.Value)).ToListAsync();
+        foreach (var p in plants)
+        {
+            p.IsPrimary = false; p.UpdatedAt = now; p.UpdatedByUserId = _currentUser.UserId;
+        }
+    }
+
+    private static void Validate(string? name, string? type, string? address,
+        decimal capacity, int employees, decimal? latitude, decimal? longitude)
+    {
+        Require(name, nameof(name)); Require(type, nameof(type)); Require(address, nameof(address));
+        if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+        if (employees < 0) throw new ArgumentOutOfRangeException(nameof(employees));
+        if (latitude is < -90 or > 90) throw new ArgumentOutOfRangeException(nameof(latitude));
+        if (longitude is < -180 or > 180) throw new ArgumentOutOfRangeException(nameof(longitude));
+    }
+    private static void Require(string? value, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException($"{name} is required.", name);
+    }
+    private static PlantDto Map(Plant x) => new()
+    {
+        Id = x.Id,
+        IndustryId = x.IndustryId,
+        Name = x.Name,
+        PlantCode = x.PlantCode,
+        PlantType = x.PlantType,
+        Address = x.Address,
+        Latitude = x.Latitude,
+        Longitude = x.Longitude,
+        AnnualCapacity = x.AnnualCapacity,
+        EmployeeCount = x.EmployeeCount,
+        IsPrimary = x.IsPrimary,
+        Status = x.Status
+    };
+}

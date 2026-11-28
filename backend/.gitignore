@@ -1,0 +1,93 @@
+# Uploads
+App_Data/uploads/
+
+# Build results
+bin/
+obj/
+
+*.logs
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio
+.vs/
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Entity Framework
+Migrations/*.Designer.cs
+
+# Publish output
+publish/
+
+# Test results
+TestResults/
+
+# NuGet
+*.nupkg
+.nuget/packages/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+
+# Certificates
+*.pfx
+*.pem
+*.crt
+*.key
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Coverage
+coverage/
+coverage-report/
+
+# Generated files
+wwwroot/lib/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Node modules (if frontend added later)
+node_modules/
+
+# JetBrains
+_ReSharper*/
+*.DotSettings.user
+
+# Azure Functions local settings
+local.settings.json
+
+# Docker overrides
+docker-compose.override.yml
+
+# Keep shared config
+# appsettings.json
+
+# Ignore local secrets
+appsettings.Development.json
+appsettings.Local.json
+
+# User secrets
+secrets.json

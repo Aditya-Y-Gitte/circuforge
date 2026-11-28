@@ -1,0 +1,268 @@
+# Smart & Sustainable Manufacturing Platform - Backend
+
+Backend REST API for the Smart & Sustainable Manufacturing Platform.
+
+The platform enables digital workflows supporting:
+
+- Sustainable Manufacturing
+- Circular Economy Initiatives
+- Industrial Waste Exchange
+- Compliance Management
+- ESG & Sustainability Reporting
+- Government Analytics
+- Industry Collaboration
+- Resource Optimization
+
+---
+
+# Project Status
+
+## Current Phase
+
+Foundation & Backend Infrastructure
+
+### Completed
+
+- ASP.NET Core Web API
+- PostgreSQL Integration
+- Entity Framework Core
+- EF Core Migrations
+- Multi-Schema Environment Support
+- Swagger / OpenAPI
+- Dependency Injection
+- Domain Model Foundation
+
+### Planned
+
+- Authentication & Authorization
+- Industry Management APIs
+- Waste Exchange Marketplace APIs
+- Compliance Management APIs
+- Sustainability Metrics APIs
+- Notification Framework
+- Audit Tracking
+- Government Reporting APIs
+
+---
+
+# Technology Stack
+
+| Component | Technology |
+|------------|------------|
+| Runtime | .NET 11 |
+| Framework | ASP.NET Core Web API |
+| Database | PostgreSQL |
+| ORM | Entity Framework Core |
+| Database Provider | Npgsql |
+| API Documentation | Swagger / OpenAPI |
+
+---
+
+# Quick Start
+
+## Prerequisites
+
+- .NET 11 SDK
+- PostgreSQL 15+
+- Git
+
+---
+
+## Clone Repository
+
+```bash
+git clone https://10.23.240.61/Oct_29_Pune/Oct_29_Smart_and_Sustainable_Manufacturing.git
+cd backend
+```
+
+---
+
+## Restore Packages
+
+```bash
+dotnet restore
+```
+
+---
+
+## Build
+
+```bash
+dotnet build
+```
+
+---
+
+## Run
+
+```bash
+dotnet run
+```
+
+---
+
+# Configuration
+
+Local development secrets must be stored using .NET User Secrets. Do not store PostgreSQL passwords, database connection strings, or JWT signing keys in `appsettings.json` or `appsettings.Development.json`.
+
+The project’s committed `UserSecretsId` identifies the local secrets store. The secret values remain outside the repository and must be configured separately by each developer.
+
+From the repository root, initialize User Secrets if they have not already been initialized:
+
+```powershell
+dotnet user-secrets init `
+    --project .\backend\backend.csproj
+```
+
+Configure the local PostgreSQL connection string:
+
+```powershell
+dotnet user-secrets set `
+    "ConnectionStrings:PostgresConnection" `
+    "Host=localhost;Port=5432;Database=circuforge;Username=postgres;Password=YOUR_LOCAL_POSTGRES_PASSWORD;Include Error Detail=true" `
+    --project .\backend\backend.csproj
+```
+
+Replace the database name, username, and password with the values for your local PostgreSQL installation.
+
+Generate and configure a local JWT signing key:
+
+```powershell
+$keyBytes = New-Object byte[] 64
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+    $rng.GetBytes($keyBytes)
+}
+finally {
+    $rng.Dispose()
+}
+
+$jwtKey = [System.Convert]::ToBase64String($keyBytes)
+
+dotnet user-secrets set `
+    "Jwt:SigningKey" `
+    "$jwtKey" `
+    --project .\backend\backend.csproj
+```
+
+Verify that the required secrets are configured:
+
+```powershell
+dotnet user-secrets list `
+    --project .\backend\backend.csproj
+```
+
+The output should contain these configuration keys:
+
+```text
+ConnectionStrings:PostgresConnection
+Jwt:SigningKey
+```
+
+Do not commit, share, or include the output of `dotnet user-secrets list` in logs, screenshots, documentation, or pull requests.
+
+The application reads the PostgreSQL connection string through ASP.NET Core configuration:
+
+```csharp
+builder.Configuration.GetConnectionString(
+    "PostgresConnection");
+```
+
+When the application runs in the `Development` environment, ASP.NET Core automatically loads the locally configured User Secrets. No secret values need to be added to `appsettings.json`.
+
+For complete setup instructions, refer to:
+
+```text
+docs/setup.md
+```
+
+# Environment Schema Strategy
+
+The application uses environment-specific PostgreSQL schemas.
+
+| Environment | Schema |
+|-------------|---------|
+| Development | dev |
+| Staging | staging |
+| Production | prod |
+
+Schema configuration is managed through application configuration.
+
+For details, refer to:
+
+```text
+docs/database-guidelines.md
+```
+
+---
+
+# API Endpoints
+
+| Endpoint | Description |
+|-----------|-------------|
+| `/` | Service Status |
+| `/swagger` | API Documentation |
+| `/health` | Health Check |
+| `/api/v1/*` | Application APIs |
+
+---
+
+## Local Development
+
+Application:
+
+```text
+http://localhost:5000
+```
+
+Swagger:
+
+```text
+http://localhost:5000/swagger
+```
+
+---
+
+# Core Business Domains
+
+- Industry Management
+- Waste Exchange Marketplace
+- Circular Economy Workflows
+- Sustainability Tracking
+- Compliance Management
+- Government Reporting & Analytics
+- User & Access Management
+- Notifications
+- Audit & Monitoring
+
+---
+
+# Documentation
+
+| Document | Purpose |
+|-----------|---------|
+| `docs/setup.md` | Local setup and environment configuration |
+| `docs/architecture.md` | System architecture and design decisions |
+| `docs/database-guidelines.md` | Database standards, migrations, and schema management |
+| `docs/api-guidelines.md` | API design and REST conventions |
+| `docs/coding-standards.md` | Coding conventions and development standards |
+| `docs/contribution.md` | Contribution workflow and pull request requirements |
+| `docs/branching-strategy.md` | Git branching and release strategy |
+
+---
+
+# Development Workflow
+
+1. Follow setup instructions from `docs/setup.md`
+2. Follow coding standards from `docs/coding-standards.md`
+3. Follow API standards from `docs/api-guidelines.md`
+4. Follow database standards from `docs/database-guidelines.md`
+5. Follow contribution process from `docs/contribution.md`
+6. Follow branching strategy from `docs/branching-strategy.md`
+
+---
+
+# License
+
+This project is developed as part of the Smart & Sustainable Manufacturing Initiative (ILP Training Program).

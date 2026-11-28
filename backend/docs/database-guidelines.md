@@ -1,0 +1,741 @@
+# Database Guidelines
+
+## Purpose
+
+This document defines the database architecture, modeling standards, migration strategy, naming conventions, and maintenance practices for the Smart & Sustainable Manufacturing Platform.
+
+The objective is to ensure a scalable, maintainable, secure, and consistent PostgreSQL database across all environments.
+
+---
+
+# Database Technology
+
+| Component | Technology |
+|------------|------------|
+| Database Engine | PostgreSQL |
+| ORM | Entity Framework Core |
+| Database Provider | Npgsql |
+| Migration Framework | Entity Framework Core Migrations |
+| Design-Time Context Creation | IDesignTimeDbContextFactory |
+| Application Framework | ASP.NET Core |
+
+---
+
+# Database Environment Strategy
+
+The platform uses a single PostgreSQL database with environment-specific schemas.
+
+```text
+Database
+├── dev
+├── staging
+├── prod
+└── public
+```
+
+| Environment | Schema |
+|------------|---------|
+| Development | dev |
+| Staging | staging |
+| Production | prod |
+
+Schema selection must be configuration-driven and must never be hardcoded.
+
+Example:
+
+```json
+{
+  "DatabaseSettings": {
+    "Schema": "dev"
+  }
+}
+```
+
+Each schema maintains its own migration history table.
+
+```text
+dev.__EFMigrationsHistory
+staging.__EFMigrationsHistory
+prod.__EFMigrationsHistory
+```
+
+---
+
+# Design Principles
+
+The database design must be:
+
+- Consistent
+- Maintainable
+- Explicitly version controlled
+- Environment independent
+- Secure by default
+- Performance conscious
+- Easy to understand
+- Evolvable through migrations
+
+---
+
+# Database Architecture
+
+```text
+Controllers
+       ↓
+Services
+       ↓
+Entity Framework Core
+       ↓
+PostgreSQL
+```
+
+Responsibilities:
+
+| Layer | Responsibility |
+|---------|--------------|
+| PostgreSQL | Data storage |
+| Entity Framework Core | Object-relational mapping |
+| EF Core Migrations | Schema versioning |
+| Service Layer | Business logic |
+| Controllers | API endpoints |
+
+---
+
+# Schema Management
+
+Database schemas are selected through configuration.
+
+Example:
+
+```json
+{
+  "DatabaseSettings": {
+    "Schema": "dev"
+  }
+}
+```
+
+Application code must not contain environment-specific schema names.
+
+---
+
+# Entity Framework Standards
+
+## DbContext Responsibilities
+
+DbContext should:
+
+- Define DbSets
+- Configure default schema
+- Apply configurations
+- Configure enum conversions
+
+DbContext should not:
+
+- Contain business logic
+- Contain validation logic
+- Execute application workflows
+- Implement service logic
+
+Example:
+
+```csharp
+modelBuilder.ApplyConfigurationsFromAssembly(
+    typeof(ApplicationDbContext).Assembly);
+```
+
+---
+
+## Entity Configuration Standards
+
+All entities must use dedicated configuration classes.
+
+Structure:
+
+```text
+Data/
+├── Configurations/
+│
+├── UserConfiguration.cs
+├── RoleConfiguration.cs
+├── IndustryConfiguration.cs
+├── PlantConfiguration.cs
+```
+
+Configuration classes must define:
+
+- Relationships
+- Constraints
+- Indexes
+- Length restrictions
+- Delete behaviors
+- Table mappings
+
+Do not place entity-specific configuration directly inside DbContext.
+
+Use:
+
+```csharp
+IEntityTypeConfiguration<TEntity>
+```
+
+---
+
+## Design-Time DbContext
+
+The solution must implement:
+
+```csharp
+IDesignTimeDbContextFactory<ApplicationDbContext>
+```
+
+This ensures EF Core migrations behave consistently across:
+
+- Visual Studio
+- Command Line
+- CI/CD Pipelines
+
+---
+
+# Migration Strategy
+
+Entity Framework Core Migrations are the authoritative mechanism for schema changes.
+
+Every schema change must be represented by a migration.
+
+---
+
+## Migration Commands
+
+Create Migration
+
+```bash
+dotnet ef migrations add <MigrationName>
+```
+
+List Migrations
+
+```bash
+dotnet ef migrations list
+```
+
+Apply Migration
+
+```bash
+dotnet ef database update
+```
+
+Generate SQL Script
+
+```bash
+dotnet ef migrations script
+```
+
+Rollback
+
+```bash
+dotnet ef database update <MigrationName>
+```
+
+---
+
+## Migration Rules
+
+### Always
+
+- Create a migration for every schema change.
+- Keep migrations focused on one logical change.
+- Review generated SQL.
+- Test migrations against the Development schema.
+- Commit migrations to source control.
+
+### Never
+
+- Edit an already applied migration.
+- Delete migration history.
+- Mix unrelated schema changes.
+- Apply migrations directly to Production without review.
+
+---
+
+# Naming Conventions
+
+Consistency is mandatory.
+
+---
+
+## Tables
+
+Use PascalCase plural names.
+
+### Good
+
+```text
+Users
+Roles
+Industries
+Plants
+WasteInventories
+```
+
+### Bad
+
+```text
+user
+tbl_users
+industry_master
+user_table
+```
+
+---
+
+## Columns
+
+Use PascalCase.
+
+### Good
+
+```text
+Id
+IndustryId
+CreatedAt
+UpdatedAt
+Email
+```
+
+### Bad
+
+```text
+industry_id
+created_at
+EMAIL
+```
+
+---
+
+## Foreign Keys
+
+Use:
+
+```text
+<EntityName>Id
+```
+
+Examples:
+
+```text
+IndustryId
+UserId
+PlantId
+RoleId
+```
+
+---
+
+## Junction Tables
+
+Use combined entity names.
+
+Examples:
+
+```text
+UserRoles
+FavoriteListings
+```
+
+---
+
+# Primary Key Standards
+
+All entities must use GUID identifiers.
+
+Example:
+
+```csharp
+public Guid Id { get; set; }
+```
+
+Database type:
+
+```sql
+uuid
+```
+
+---
+
+# Audit Standards
+
+Unless explicitly exempted, entities should contain:
+
+```text
+CreatedAt
+UpdatedAt
+IsDeleted
+```
+
+Optional:
+
+```text
+CreatedByUserId
+UpdatedByUserId
+DeletedAt
+```
+
+Recommended:
+
+```sql
+CreatedAt TIMESTAMPTZ NOT NULL
+UpdatedAt TIMESTAMPTZ NULL
+IsDeleted BOOLEAN NOT NULL
+```
+
+---
+
+# Enum Standards
+
+Application enums must be stored as strings.
+
+Example:
+
+```csharp
+builder.Properties<TransactionStatus>()
+       .HaveConversion<string>();
+```
+
+Database value:
+
+```text
+Completed
+```
+
+Not:
+
+```text
+2
+```
+
+This improves readability and reporting.
+
+---
+
+# Data Type Standards
+
+| Purpose | Type |
+|----------|---------|
+| Identifier | UUID |
+| Short Text | VARCHAR |
+| Long Text | TEXT |
+| Boolean | BOOLEAN |
+| Date | DATE |
+| Timestamp | TIMESTAMPTZ |
+| Decimal Values | NUMERIC |
+| JSON Data | JSONB |
+
+---
+
+## Recommended Lengths
+
+| Field | Length |
+|---------|---------|
+| First Name | 100 |
+| Last Name | 100 |
+| Email | 255 |
+| Phone | 20 |
+| GSTIN | 15 |
+| CIN | 21 |
+| URL | 2048 |
+| Password Hash | 500 |
+
+---
+
+# Constraints
+
+Constraints are mandatory wherever applicable.
+
+---
+
+## Primary Keys
+
+```sql
+PRIMARY KEY
+```
+
+---
+
+## Foreign Keys
+
+```sql
+FOREIGN KEY
+```
+
+---
+
+## Unique Constraints
+
+Business identifiers must be unique.
+
+Examples:
+
+```text
+User.Email
+Role.Name
+Industry.GSTIN
+Industry.CIN
+Industry.RegistrationId
+Plant.PlantCode
+```
+
+Example:
+
+```csharp
+builder.HasIndex(x => x.Email)
+       .IsUnique();
+```
+
+---
+
+## Not Null Constraints
+
+Use whenever a value is mandatory.
+
+Example:
+
+```sql
+Name VARCHAR(100) NOT NULL
+```
+
+---
+
+# Indexing Guidelines
+
+Add indexes for:
+
+- Foreign keys
+- Unique business identifiers
+- Search fields
+- Frequently filtered columns
+- Frequently sorted columns
+
+Examples:
+
+```text
+Email
+GSTIN
+IndustryId
+PlantId
+CreatedAt
+Status
+```
+
+---
+
+## Avoid
+
+Avoid indexes on:
+
+- Very small tables
+- Rarely queried columns
+- Large free-form text columns
+
+---
+
+# Soft Delete Strategy
+
+Entities with historical value should use soft deletion.
+
+Recommended fields:
+
+```sql
+IsDeleted BOOLEAN NOT NULL DEFAULT FALSE
+DeletedAt TIMESTAMPTZ NULL
+```
+
+Soft-deleted records should be excluded from application queries by default.
+
+---
+
+# Seed Data Standards
+
+Seed only reference data.
+
+Allowed examples:
+
+```text
+Roles
+Units
+Waste Categories
+Industry Sectors
+Notification Types
+```
+
+Do not seed:
+
+```text
+Users
+Environment-specific data
+Developer-specific data
+Test accounts
+```
+
+---
+
+# Repository and Query Guidelines
+
+All database access must be asynchronous.
+
+Preferred:
+
+```csharp
+await _context.Users
+    .AsNoTracking()
+    .ToListAsync();
+```
+
+Use:
+
+- Pagination
+- Filtering
+- Projections
+- AsNoTracking for read-only queries
+
+Avoid:
+
+```csharp
+context.Users.ToList();
+```
+
+for large datasets.
+
+---
+
+# Transaction Guidelines
+
+Use database transactions when multiple related operations must either succeed together or fail together.
+
+Example:
+
+```csharp
+await using var transaction =
+    await _context.Database.BeginTransactionAsync();
+
+try
+{
+    await transaction.CommitAsync();
+}
+catch
+{
+    await transaction.RollbackAsync();
+    throw;
+}
+```
+
+---
+
+# Security Guidelines
+
+Never store:
+
+- Plain text passwords
+- API secrets
+- Connection strings
+- Authentication tokens in clear text
+
+Passwords must be stored using approved hashing algorithms.
+
+Approved examples:
+
+```text
+PBKDF2
+Argon2
+ASP.NET Identity Password Hasher
+```
+
+---
+
+# Backup and Recovery
+
+Production environments must support:
+
+- Automated backups
+- Point-in-time recovery
+- Recovery testing
+- Rollback procedures
+- Disaster recovery validation
+
+---
+
+# Common Anti-Patterns
+
+Avoid:
+
+### Table Prefixes
+
+```text
+tbl_users
+tbl_roles
+```
+
+### Generic Column Names
+
+```text
+Value
+Info
+Data
+```
+
+### Missing Constraints
+
+```text
+Storing Id values without FK constraints
+```
+
+### Business Logic in DbContext
+
+```text
+Validation
+Workflows
+Service orchestration
+```
+
+### Editing Applied Migrations
+
+```text
+Modifying an already deployed migration
+```
+
+### Hardcoded Schema Names
+
+```csharp
+modelBuilder.HasDefaultSchema("dev");
+```
+
+Environment-specific configuration must be used instead.
+
+---
+
+# Definition of Done
+
+A database change is complete when:
+
+- Entity updated
+- Entity configuration updated
+- Migration generated
+- Migration reviewed
+- SQL script reviewed
+- Migration tested against Development schema
+- Constraints validated
+- Required indexes created
+- Build succeeds
+- Application starts successfully
+- Documentation updated where necessary
+
+---
+
+# Related Documentation
+
+- README.md
+- docs/setup.md
+- docs/architecture.md
+- docs/contribution.md
+- docs/coding-standards.md
+- docs/api-guidelines.md
+- docs/branching-strategy.md

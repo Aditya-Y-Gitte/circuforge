@@ -1,0 +1,533 @@
+using backend.Data;
+using backend.DTOs.Payments;
+using backend.DTOs.Shipments;
+using backend.DTOs.TransactionDocuments;
+using backend.DTOs.Transactions;
+using backend.Enums;
+using backend.Models.Transactions;
+using backend.Services.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace backend.Services.Transactions;
+
+/// <summary>Provides buyer- and seller-scoped transaction workflows.</summary>
+public class TransactionService : ITransactionService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IDateTimeProvider _clock;
+
+    public TransactionService(ApplicationDbContext db, ICurrentUserService currentUser,
+        IDateTimeProvider clock)
+    {
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    }
+
+    public async Task<TransactionListResponseDto> GetCurrentIndustryTransactionsAsync(
+        TransactionSearchDto request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidatePaging(request.PageNumber, request.PageSize);
+        var industryId = CurrentIndustryId();
+        var query = _db.Transactions.AsNoTracking().Where(x => !x.IsDeleted &&
+            (x.SellerIndustryId == industryId || x.BuyerIndustryId == industryId));
+        if (string.Equals(request.Party, "Buyer", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(x => x.BuyerIndustryId == industryId);
+        else if (string.Equals(request.Party, "Seller", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(x => x.SellerIndustryId == industryId);
+        else if (!string.IsNullOrWhiteSpace(request.Party) &&
+                 !string.Equals(request.Party, "All", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Party must be Buyer, Seller, or All.", nameof(request.Party));
+        if (request.Status.HasValue) query = query.Where(x => x.Status == request.Status);
+        if (request.FromDate.HasValue) query = query.Where(x => x.DeliveryDate >= request.FromDate);
+        if (request.ToDate.HasValue) query = query.Where(x => x.DeliveryDate <= request.ToDate);
+        if (request.FromDate > request.ToDate) throw new ArgumentException("FromDate cannot follow ToDate.");
+        if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+        {
+            var p = $"%{request.SearchTerm.Trim()}%";
+            query = query.Where(x => EF.Functions.ILike(x.TransactionNumber, p) ||
+                EF.Functions.ILike(x.SellerIndustry.CompanyName, p) ||
+                EF.Functions.ILike(x.BuyerIndustry.CompanyName, p));
+        }
+        query = request.SortBy?.Trim().ToLowerInvariant() switch
+        {
+            "amount" => request.SortDescending ? query.OrderByDescending(x => x.TotalAmount) : query.OrderBy(x => x.TotalAmount),
+            "deliverydate" => request.SortDescending ? query.OrderByDescending(x => x.DeliveryDate) : query.OrderBy(x => x.DeliveryDate),
+            "status" => request.SortDescending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
+            _ => query.OrderByDescending(x => x.CreatedAt)
+        };
+        var total = await query.CountAsync();
+        var items = await query.Skip((request.PageNumber - 1) * request.PageSize)
+            .Take(request.PageSize).Select(x => new TransactionDto
+            {
+                Id=x.Id, TransactionNumber=x.TransactionNumber,
+                ExchangeAgreementId=x.ExchangeAgreementId,
+                AgreementNumber=x.ExchangeAgreement.AgreementNumber,
+                SellerIndustryId=x.SellerIndustryId,
+                SellerIndustryName=x.SellerIndustry.CompanyName,
+                BuyerIndustryId=x.BuyerIndustryId,
+                BuyerIndustryName=x.BuyerIndustry.CompanyName,
+                Quantity=x.Quantity, PricePerUnit=x.PricePerUnit,
+                TotalAmount=x.TotalAmount, DeliveryDate=x.DeliveryDate,
+                Status=x.Status, CompletedDate=x.CompletedDate,
+                CurrentUserParty=x.SellerIndustryId==industryId?"Seller":"Buyer"
+            }).ToListAsync();
+        return new TransactionListResponseDto
+        {
+            Items=items, PageNumber=request.PageNumber, PageSize=request.PageSize,
+            TotalRecords=total,
+            TotalPages=total==0?0:(int)Math.Ceiling(total/(double)request.PageSize)
+        };
+    }
+
+    public Task<TransactionDetailsDto> GetVisibleTransactionAsync(Guid transactionId) =>
+        BuildDetailsAsync(transactionId, CurrentIndustryId());
+
+    public async Task<TransactionDetailsDto> RespondAsync(Guid transactionId, RespondToTransactionDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var industryId = CurrentIndustryId();
+        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var action = dto.Action?.Trim();
+        if (string.Equals(action, "Confirm", StringComparison.OrdinalIgnoreCase))
+        {
+            if (transaction.Status != TransactionStatus.Created)
+                throw new InvalidOperationException("Only a Created transaction can be confirmed.");
+            if (transaction.SellerIndustryId != industryId)
+                throw new UnauthorizedAccessException("Only the seller can confirm the transaction.");
+            transaction.Status = TransactionStatus.Confirmed;
+        }
+        else if (string.Equals(action, "Cancel", StringComparison.OrdinalIgnoreCase))
+        {
+            if (transaction.Status is not (TransactionStatus.Created or TransactionStatus.Confirmed))
+                throw new InvalidOperationException("Only Created or Confirmed transactions can be cancelled.");
+            transaction.Status = TransactionStatus.Cancelled;
+        }
+        else throw new ArgumentException("Action must be Confirm or Cancel.", nameof(dto.Action));
+        transaction.Remarks = MergeRemarks(transaction.Remarks, dto.Remarks);
+        Touch(transaction);
+        await _db.SaveChangesAsync();
+        return await BuildDetailsAsync(transactionId, industryId);
+    }
+
+    public async Task<ShipmentDto> UpdateTransportAsync(Guid transactionId,
+        UpdateTransportInformationDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        ValidateTransport(dto);
+        var industryId = CurrentIndustryId();
+        var transaction = await FindVisibleAsync(transactionId, industryId);
+        if (transaction.SellerIndustryId != industryId)
+            throw new UnauthorizedAccessException("Only the seller can update transport information.");
+        if (transaction.Status is TransactionStatus.Completed or TransactionStatus.Cancelled)
+            throw new InvalidOperationException("A terminal transaction cannot be modified.");
+        Shipment shipment;
+        if (dto.ShipmentId.HasValue)
+        {
+            shipment = await _db.Shipments.FirstOrDefaultAsync(x => x.Id == dto.ShipmentId &&
+                x.TransactionId == transactionId && !x.IsDeleted)
+                ?? throw new KeyNotFoundException("Shipment was not found for this transaction.");
+            ValidateShipmentTransition(shipment.Status, dto.Status);
+            shipment.UpdatedAt = _clock.UtcNow;
+            shipment.UpdatedByUserId = _currentUser.UserId;
+        }
+        else
+        {
+            shipment = new Shipment
+            {
+                Id=Guid.NewGuid(), TransactionId=transactionId,
+                ShipmentNumber=CreateNumber("SHP"), CreatedAt=_clock.UtcNow,
+                CreatedByUserId=_currentUser.UserId, IsDeleted=false
+            };
+            await _db.Shipments.AddAsync(shipment);
+        }
+        shipment.TransporterName=dto.TransporterName.Trim();
+        shipment.VehicleNumber=dto.VehicleNumber.Trim();
+        shipment.DriverName=dto.DriverName.Trim();
+        shipment.DriverPhone=dto.DriverPhone.Trim();
+        shipment.Quantity=dto.Quantity;
+        shipment.DispatchDateTime=dto.DispatchDateTime;
+        shipment.EstimatedArrival=dto.EstimatedArrival;
+        shipment.ActualArrival=dto.ActualArrival;
+        shipment.CurrentLocation=Optional(dto.CurrentLocation);
+        shipment.Status=dto.Status;
+        shipment.TrackingUrl=Optional(dto.TrackingUrl);
+        shipment.Remarks=Optional(dto.Remarks);
+        if (dto.Status == ShipmentStatus.Dispatched && transaction.Status == TransactionStatus.Confirmed)
+            transaction.Status = TransactionStatus.Dispatched;
+        else if (dto.Status == ShipmentStatus.InTransit && transaction.Status == TransactionStatus.Dispatched)
+            transaction.Status = TransactionStatus.InTransit;
+        else if (dto.Status == ShipmentStatus.Delivered &&
+                 transaction.Status is TransactionStatus.Dispatched or TransactionStatus.InTransit)
+            transaction.Status = TransactionStatus.Delivered;
+        Touch(transaction);
+        await _db.SaveChangesAsync();
+        return MapShipment(shipment);
+    }
+
+    public async Task<TransactionDetailsDto> CompleteAsync(Guid transactionId,
+        CompleteTransactionDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        var industryId = CurrentIndustryId();
+        var transaction = await FindVisibleAsync(transactionId, industryId);
+        if (transaction.BuyerIndustryId != industryId)
+            throw new UnauthorizedAccessException("Only the buyer can complete the transaction.");
+        if (transaction.Status != TransactionStatus.Delivered)
+            throw new InvalidOperationException("Only a Delivered transaction can be completed.");
+        var shipments = await _db.Shipments.Where(x => x.TransactionId == transactionId && !x.IsDeleted).ToListAsync();
+        if (shipments.Count == 0 || shipments.Any(x => x.Status is not (ShipmentStatus.Delivered or ShipmentStatus.Cancelled)))
+            throw new InvalidOperationException("All active shipments must be delivered or cancelled before completion.");
+        var delivered = shipments.Where(x => x.Status == ShipmentStatus.Delivered).Sum(x => x.Quantity);
+        if (delivered <= 0 || delivered > transaction.Quantity)
+            throw new InvalidOperationException("Delivered shipment quantity is invalid.");
+        var paid = await _db.Payments.AsNoTracking().Where(x => x.TransactionId == transactionId &&
+            !x.IsDeleted && x.Status == PaymentStatus.Paid).SumAsync(x => (decimal?)x.Amount) ?? 0;
+        if (paid < transaction.TotalAmount &&
+            !transaction.PaymentTerms.Contains("delivery", StringComparison.OrdinalIgnoreCase) &&
+            !transaction.PaymentTerms.Contains("net", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Required payment has not been completed.");
+        if (dto.ActualArrival.HasValue)
+            foreach (var shipment in shipments.Where(x => x.Status == ShipmentStatus.Delivered && !x.ActualArrival.HasValue))
+                shipment.ActualArrival = dto.ActualArrival;
+        transaction.Status=TransactionStatus.Completed;
+        transaction.CompletedDate=DateOnly.FromDateTime(_clock.UtcNow);
+        transaction.Remarks=MergeRemarks(transaction.Remarks,dto.Remarks);
+        Touch(transaction);
+        await _db.SaveChangesAsync();
+        return await BuildDetailsAsync(transactionId,industryId);
+    }
+
+    public async Task<PaymentDto> AddPaymentAsync(Guid transactionId, CreatePaymentDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        Require(dto.PaymentReference,nameof(dto.PaymentReference));
+        Require(dto.PaymentMethod,nameof(dto.PaymentMethod));
+        Require(dto.PaymentType,nameof(dto.PaymentType));
+        if(dto.Amount<=0)throw new ArgumentOutOfRangeException(nameof(dto.Amount));
+        var industryId=CurrentIndustryId();
+        var transaction=await FindVisibleAsync(transactionId,industryId);
+        if(transaction.BuyerIndustryId!=industryId)throw new UnauthorizedAccessException("Only the buyer can add payment information.");
+        if(transaction.Status is TransactionStatus.Completed or TransactionStatus.Cancelled)throw new InvalidOperationException("A terminal transaction cannot accept payments.");
+        if(await _db.Payments.AsNoTracking().AnyAsync(x=>!x.IsDeleted&&x.PaymentReference==dto.PaymentReference.Trim()))throw new InvalidOperationException("Payment reference already exists.");
+        var payment=new Payment{Id=Guid.NewGuid(),TransactionId=transactionId,PaymentReference=dto.PaymentReference.Trim(),Amount=dto.Amount,PaymentDate=dto.PaymentDate,PaymentMethod=dto.PaymentMethod.Trim(),PaymentType=dto.PaymentType.Trim(),Status=PaymentStatus.Pending,Remarks=Optional(dto.Remarks),CreatedAt=_clock.UtcNow,CreatedByUserId=_currentUser.UserId,IsDeleted=false};
+        await _db.Payments.AddAsync(payment);await _db.SaveChangesAsync();return MapPayment(payment);
+    }
+
+    private async Task<Transaction> FindVisibleAsync(
+        Guid id,
+        Guid industryId)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Transaction identifier is required.",
+                nameof(id));
+        }
+
+        return await _db.Transactions
+            .FirstOrDefaultAsync(x =>
+                x.Id == id &&
+                !x.IsDeleted &&
+                (x.SellerIndustryId == industryId ||
+                 x.BuyerIndustryId == industryId))
+            ?? throw new KeyNotFoundException(
+                "Transaction was not found for the current industry.");
+    }
+
+    private async Task<TransactionDetailsDto> BuildDetailsAsync(
+        Guid id,
+        Guid industryId)
+    {
+        var transaction = await _db.Transactions
+            .AsNoTracking()
+            .Where(x =>
+                x.Id == id &&
+                !x.IsDeleted &&
+                (x.SellerIndustryId == industryId ||
+                 x.BuyerIndustryId == industryId))
+            .Select(x => new TransactionDetailsDto
+            {
+                Id = x.Id,
+                TransactionNumber = x.TransactionNumber,
+                ExchangeAgreementId = x.ExchangeAgreementId,
+                AgreementNumber = x.ExchangeAgreement.AgreementNumber,
+                SellerIndustryId = x.SellerIndustryId,
+                SellerIndustryName = x.SellerIndustry.CompanyName,
+                BuyerIndustryId = x.BuyerIndustryId,
+                BuyerIndustryName = x.BuyerIndustry.CompanyName,
+                Quantity = x.Quantity,
+                PricePerUnit = x.PricePerUnit,
+                TotalAmount = x.TotalAmount,
+                DeliveryDate = x.DeliveryDate,
+                Status = x.Status,
+                CompletedDate = x.CompletedDate,
+                CurrentUserParty = x.SellerIndustryId == industryId
+                    ? "Seller"
+                    : "Buyer",
+                PaymentTerms = x.PaymentTerms,
+                TransportResponsibility = x.TransportResponsibility,
+                Remarks = x.Remarks
+            })
+            .FirstOrDefaultAsync()
+            ?? throw new KeyNotFoundException(
+                "Transaction was not found for the current industry.");
+
+        transaction.Payments = await _db.Payments
+            .AsNoTracking()
+            .Where(x =>
+                x.TransactionId == id &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.PaymentDate)
+            .Select(x => new PaymentDto
+            {
+                Id = x.Id,
+                PaymentReference = x.PaymentReference,
+                Amount = x.Amount,
+                PaymentDate = x.PaymentDate,
+                PaymentMethod = x.PaymentMethod,
+                PaymentType = x.PaymentType,
+                Status = x.Status,
+                Remarks = x.Remarks
+            })
+            .ToListAsync();
+
+        transaction.Shipments = await _db.Shipments
+            .AsNoTracking()
+            .Where(x =>
+                x.TransactionId == id &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.DispatchDateTime)
+            .Select(x => new ShipmentDto
+            {
+                Id = x.Id,
+                ShipmentNumber = x.ShipmentNumber,
+                TransporterName = x.TransporterName,
+                VehicleNumber = x.VehicleNumber,
+                DriverName = x.DriverName,
+                DriverPhone = x.DriverPhone,
+                Quantity = x.Quantity,
+                DispatchDateTime = x.DispatchDateTime,
+                EstimatedArrival = x.EstimatedArrival,
+                ActualArrival = x.ActualArrival,
+                CurrentLocation = x.CurrentLocation,
+                Status = x.Status,
+                TrackingUrl = x.TrackingUrl,
+                Remarks = x.Remarks
+            })
+            .ToListAsync();
+
+        transaction.Documents = await _db.TransactionDocuments
+            .AsNoTracking()
+            .Where(x =>
+                x.TransactionId == id &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new TransactionDocumentDto
+            {
+                Id = x.Id,
+                DocumentNumber = x.DocumentNumber,
+                DocumentName = x.DocumentName,
+                DocumentType = x.DocumentType,
+                FileUrl = x.FileUrl,
+                FileType = x.FileType,
+                FileSize = x.FileSize,
+                IssueDate = x.IssueDate,
+                ExpiryDate = x.ExpiryDate,
+                Status = x.Status,
+                Remarks = x.Remarks
+            })
+            .ToListAsync();
+
+        transaction.PaidAmount = transaction.Payments
+            .Where(x => x.Status == PaymentStatus.Paid)
+            .Sum(x => x.Amount);
+
+        transaction.OutstandingAmount = Math.Max(
+            0,
+            transaction.TotalAmount - transaction.PaidAmount);
+
+        return transaction;
+    }
+
+    private void Touch(Transaction transaction)
+    {
+        transaction.UpdatedAt = _clock.UtcNow;
+        transaction.UpdatedByUserId = _currentUser.UserId;
+    }
+
+    private Guid CurrentIndustryId()
+    {
+        if (_currentUser.IsAuthenticated &&
+            _currentUser.IndustryId is Guid industryId &&
+            industryId != Guid.Empty)
+        {
+            return industryId;
+        }
+
+        throw new UnauthorizedAccessException(
+            "Current user is not associated with an industry.");
+    }
+
+    private string CreateNumber(string prefix)
+    {
+        return
+            $"{prefix}-{_clock.UtcNow:yyyyMMddHHmmssfff}-" +
+            $"{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+    }
+
+    private static string? Optional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? null
+            : value.Trim();
+    }
+
+    private static string? MergeRemarks(
+        string? existing,
+        string? added)
+    {
+        if (string.IsNullOrWhiteSpace(added))
+        {
+            return existing;
+        }
+
+        return string.IsNullOrWhiteSpace(existing)
+            ? added.Trim()
+            : $"{existing}\n{added.Trim()}";
+    }
+
+    private static void Require(
+        string? value,
+        string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new ArgumentException(
+                $"{propertyName} is required.",
+                propertyName);
+        }
+    }
+
+    private static void ValidatePaging(
+        int pageNumber,
+        int pageSize)
+    {
+        if (pageNumber < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(pageNumber),
+                "Page number must be at least 1.");
+        }
+
+        if (pageSize is < 1 or > 100)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(pageSize),
+                "Page size must be between 1 and 100.");
+        }
+    }
+
+    private static void ValidateTransport(
+        UpdateTransportInformationDto dto)
+    {
+        Require(dto.TransporterName, nameof(dto.TransporterName));
+        Require(dto.VehicleNumber, nameof(dto.VehicleNumber));
+        Require(dto.DriverName, nameof(dto.DriverName));
+        Require(dto.DriverPhone, nameof(dto.DriverPhone));
+
+        if (dto.Quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(dto.Quantity),
+                "Shipment quantity must be greater than zero.");
+        }
+
+        if (dto.EstimatedArrival < dto.DispatchDateTime)
+        {
+            throw new ArgumentException(
+                "Estimated arrival cannot precede dispatch.",
+                nameof(dto.EstimatedArrival));
+        }
+    }
+
+    private static void ValidateShipmentTransition(
+        ShipmentStatus current,
+        ShipmentStatus next)
+    {
+        var valid = current switch
+        {
+            ShipmentStatus.Planned =>
+                next is ShipmentStatus.Planned or
+                    ShipmentStatus.Ready or
+                    ShipmentStatus.Cancelled,
+
+            ShipmentStatus.Ready =>
+                next is ShipmentStatus.Ready or
+                    ShipmentStatus.Dispatched or
+                    ShipmentStatus.Cancelled,
+
+            ShipmentStatus.Dispatched =>
+                next is ShipmentStatus.Dispatched or
+                    ShipmentStatus.InTransit,
+
+            ShipmentStatus.InTransit =>
+                next is ShipmentStatus.InTransit or
+                    ShipmentStatus.Delivered or
+                    ShipmentStatus.Delayed,
+
+            ShipmentStatus.Delayed =>
+                next is ShipmentStatus.Delayed or
+                    ShipmentStatus.InTransit or
+                    ShipmentStatus.Delivered or
+                    ShipmentStatus.Cancelled,
+
+            _ => next == current
+        };
+
+        if (!valid)
+        {
+            throw new InvalidOperationException(
+                $"Shipment transition from {current} to {next} " +
+                "is not allowed.");
+        }
+    }
+
+    private static ShipmentDto MapShipment(Shipment shipment)
+    {
+        return new ShipmentDto
+        {
+            Id = shipment.Id,
+            ShipmentNumber = shipment.ShipmentNumber,
+            TransporterName = shipment.TransporterName,
+            VehicleNumber = shipment.VehicleNumber,
+            DriverName = shipment.DriverName,
+            DriverPhone = shipment.DriverPhone,
+            Quantity = shipment.Quantity,
+            DispatchDateTime = shipment.DispatchDateTime,
+            EstimatedArrival = shipment.EstimatedArrival,
+            ActualArrival = shipment.ActualArrival,
+            CurrentLocation = shipment.CurrentLocation,
+            Status = shipment.Status,
+            TrackingUrl = shipment.TrackingUrl,
+            Remarks = shipment.Remarks
+        };
+    }
+
+    private static PaymentDto MapPayment(Payment payment)
+    {
+        return new PaymentDto
+        {
+            Id = payment.Id,
+            PaymentReference = payment.PaymentReference,
+            Amount = payment.Amount,
+            PaymentDate = payment.PaymentDate,
+            PaymentMethod = payment.PaymentMethod,
+            PaymentType = payment.PaymentType,
+            Status = payment.Status,
+            Remarks = payment.Remarks
+        };
+    }
+}

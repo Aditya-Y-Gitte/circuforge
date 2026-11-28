@@ -1,0 +1,168 @@
+using backend.DTOs.Storage;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+
+namespace backend.Services.Storage;
+
+/// <summary>Stores validated uploads outside the public web root.</summary>
+public class LocalFileStorageService : IFileStorageService
+{
+    private static readonly HashSet<string> AllowedFolders =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "industry-documents", "waste-certificates",
+            "compliance-certificates", "compliance-submissions",
+            "corrective-actions", "transaction-documents",
+            "company-logos"
+        };
+
+    private static readonly Dictionary<string, string[]> AllowedMimeTypes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            [".pdf"] = new[] { "application/pdf" },
+            [".jpg"] = new[] { "image/jpeg" },
+            [".jpeg"] = new[] { "image/jpeg" },
+            [".png"] = new[] { "image/png" }
+        };
+
+    private readonly string _rootPath;
+    private readonly FileStorageOptions _options;
+
+    public LocalFileStorageService(
+        IWebHostEnvironment environment,
+        IOptions<FileStorageOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        _options = options?.Value
+            ?? throw new ArgumentNullException(nameof(options));
+        _rootPath = Path.GetFullPath(Path.Combine(
+            environment.ContentRootPath,
+            _options.RootPath));
+        Directory.CreateDirectory(_rootPath);
+    }
+
+    public async Task<StoredFileDto> UploadAsync(
+        IFormFile file,
+        string folder,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ValidateFolder(folder);
+        ValidateFile(file);
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var relativeDirectory = Path.Combine(
+            folder.ToLowerInvariant(),
+            DateTime.UtcNow.ToString("yyyy"),
+            DateTime.UtcNow.ToString("MM"));
+        var storageKey = Path.Combine(
+            relativeDirectory,
+            $"{Guid.NewGuid():N}{extension}").Replace('\\', '/');
+        var physicalPath = ResolvePhysicalPath(storageKey);
+        Directory.CreateDirectory(Path.GetDirectoryName(physicalPath)!);
+
+        try
+        {
+            await using var output = new FileStream(
+                physicalPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                81920,
+                FileOptions.Asynchronous);
+            await file.CopyToAsync(output, cancellationToken);
+        }
+        catch
+        {
+            if (File.Exists(physicalPath)) File.Delete(physicalPath);
+            throw;
+        }
+
+        return new StoredFileDto
+        {
+            StorageKey = storageKey,
+            OriginalFileName = Path.GetFileName(file.FileName),
+            ContentType = file.ContentType,
+            Extension = extension,
+            FileSize = file.Length
+        };
+    }
+
+    public Task<StoredFileDownloadDto> OpenReadAsync(
+        string storageKey,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var physicalPath = ResolvePhysicalPath(storageKey);
+        if (!File.Exists(physicalPath))
+            throw new KeyNotFoundException("Stored file was not found.");
+        var extension = Path.GetExtension(physicalPath).ToLowerInvariant();
+        var contentType = AllowedMimeTypes.TryGetValue(extension, out var types)
+            ? types[0]
+            : "application/octet-stream";
+        StoredFileDownloadDto result = new()
+        {
+            Content = new FileStream(
+                physicalPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                81920,
+                FileOptions.Asynchronous),
+            ContentType = contentType,
+            DownloadFileName = $"document{extension}"
+        };
+        return Task.FromResult(result);
+    }
+
+    public Task DeleteAsync(
+        string storageKey,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var physicalPath = ResolvePhysicalPath(storageKey);
+        if (File.Exists(physicalPath)) File.Delete(physicalPath);
+        return Task.CompletedTask;
+    }
+
+    private void ValidateFile(IFormFile file)
+    {
+        if (file.Length <= 0)
+            throw new ArgumentException("The uploaded file is empty.", nameof(file));
+        if (file.Length > _options.MaximumFileSizeBytes)
+            throw new ArgumentOutOfRangeException(
+                nameof(file),
+                $"File size cannot exceed {_options.MaximumFileSizeBytes} bytes.");
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!_options.AllowedExtensions.Contains(
+                extension,
+                StringComparer.OrdinalIgnoreCase) ||
+            !AllowedMimeTypes.TryGetValue(extension, out var mimeTypes) ||
+            !mimeTypes.Contains(file.ContentType, StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException(
+                "Only PDF, JPG, JPEG, and PNG files are permitted.",
+                nameof(file));
+    }
+
+    private static void ValidateFolder(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) ||
+            !AllowedFolders.Contains(folder))
+            throw new ArgumentException("Unsupported storage folder.", nameof(folder));
+    }
+
+    private string ResolvePhysicalPath(string storageKey)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey) ||
+            Path.IsPathRooted(storageKey))
+            throw new ArgumentException("Invalid storage key.", nameof(storageKey));
+        var normalizedKey = storageKey.Replace('/', Path.DirectorySeparatorChar);
+        var path = Path.GetFullPath(Path.Combine(_rootPath, normalizedKey));
+        var rootPrefix = _rootPath.TrimEnd(Path.DirectorySeparatorChar) +
+            Path.DirectorySeparatorChar;
+        if (!path.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("Storage path traversal was rejected.");
+        return path;
+    }
+}

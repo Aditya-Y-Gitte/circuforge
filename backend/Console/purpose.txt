@@ -1,0 +1,1 @@
+This folder contains the code to intraction between the Terminal and the Services.

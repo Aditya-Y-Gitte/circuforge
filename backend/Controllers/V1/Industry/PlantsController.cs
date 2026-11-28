@@ -1,0 +1,41 @@
+using backend.DTOs.Plants;
+using backend.Services.Industries;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace backend.Controllers;
+
+/// <summary>Exposes plant operations scoped to the authenticated industry.</summary>
+[ApiController]
+[Route("api/industry/plants")]
+[Authorize]
+public class PlantsController : ControllerBase
+{
+    private readonly IPlantService _service;
+    /// <summary>Initializes the controller.</summary>
+    public PlantsController(IPlantService service) =>
+        _service = service ?? throw new ArgumentNullException(nameof(service));
+
+    /// <summary>Lists plants owned by the current industry.</summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(PlantListResponseDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PlantListResponseDto>> GetPlantsAsync() =>
+        Ok(new PlantListResponseDto { Items = await _service.GetCurrentIndustryPlantsAsync() });
+
+    /// <summary>Creates a plant for the current industry.</summary>
+    [HttpPost]
+    [ProducesResponseType(typeof(PlantDto), StatusCodes.Status201Created)]
+    public async Task<ActionResult<PlantDto>> CreatePlantAsync(
+        [FromBody] CreatePlantDto dto)
+    {
+        var plant = await _service.CreateForCurrentIndustryAsync(dto);
+        return Created($"/api/industry/plants/{plant.Id}", plant);
+    }
+
+    /// <summary>Updates a plant owned by the current industry.</summary>
+    [HttpPut("{plantId:guid}")]
+    [ProducesResponseType(typeof(PlantDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PlantDto>> UpdatePlantAsync(
+        Guid plantId, [FromBody] UpdatePlantDto dto) =>
+        Ok(await _service.UpdateForCurrentIndustryAsync(plantId, dto));
+}

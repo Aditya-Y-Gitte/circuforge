@@ -1,0 +1,586 @@
+# Setup Guide
+
+## Purpose
+
+This guide describes the steps required to set up and run the Smart & Sustainable Manufacturing backend locally.
+
+---
+
+## Prerequisites
+
+Ensure the following software is installed:
+
+| Software | Version |
+|-----------|---------|
+| .NET SDK | 11.x |
+| PostgreSQL | 15+ |
+| Git | Latest |
+| Visual Studio Code / Visual Studio | Latest |
+
+---
+
+## Verify .NET SDK
+
+If multiple .NET versions are installed, ensure .NET 11 is being used.
+
+```powershell
+$env:Path = "C:\dotnet;" + $env:Path
+```
+
+Verify:
+
+```powershell
+dotnet --version
+```
+
+Expected:
+
+```text
+11.0.100
+```
+
+---
+
+## Clone Repository
+
+```powershell
+git clone https://10.23.240.61/Oct_29_Pune/Oct_29_Smart_and_Sustainable_Manufacturing.git
+cd Oct_29_Smart_and_Sustainable_Manufacturing
+```
+
+---
+
+## Configure NuGet Proxy (TCS Network)
+
+### Problem
+
+Package installation may fail with:
+
+```text
+Unable to load the service index for source https://api.nuget.org/v3/index.json
+
+The proxy tunnel request to proxy
+http://gateway.zscalerthree.net:8800/
+
+failed with status code '407'
+```
+
+### Root Cause
+
+NuGet is unable to authenticate through the corporate proxy.
+
+### Resolution
+
+Configure the proxy:
+
+```powershell
+dotnet nuget config set http_proxy http://proxy.tcs.com:8080
+```
+
+Clear NuGet caches:
+
+```powershell
+dotnet nuget locals all --clear
+```
+
+Validate connectivity:
+
+```powershell
+dotnet restore --interactive
+```
+
+Expected:
+
+```text
+Restore complete
+Build succeeded
+```
+
+---
+
+## Install Dependencies
+
+Restore project dependencies:
+
+```powershell
+dotnet restore .\backend\backend.csproj
+```
+
+Verify installed packages:
+
+```powershell
+dotnet list .\backend\backend.csproj package
+```
+
+Expected packages:
+
+```text
+Microsoft.EntityFrameworkCore
+Microsoft.EntityFrameworkCore.Design
+Npgsql.EntityFrameworkCore.PostgreSQL
+Swashbuckle.AspNetCore
+```
+
+---
+
+## Configure Local Secrets
+
+The backend uses .NET User Secrets for sensitive local-development configuration.
+
+Each developer must configure their own local values for:
+
+- `ConnectionStrings:PostgresConnection`
+- `Jwt:SigningKey`
+
+Do not store PostgreSQL passwords, complete database connection strings, JWT signing keys, API keys, or other credentials in:
+
+- `appsettings.json`
+- `appsettings.Development.json`
+- source code
+- committed scripts or documentation
+
+The `UserSecretsId` in `backend.csproj` is safe to commit. It identifies the local secrets store but does not contain any secret values.
+
+### Initialize User Secrets
+
+Run the following command from the repository root:
+
+```powershell
+dotnet user-secrets init `
+    --project .\backend\backend.csproj
+```
+
+If the project already contains a `UserSecretsId`, the command may report that User Secrets have already been initialized. No further initialization is required.
+
+### Configure the PostgreSQL Connection String
+
+Store the complete local PostgreSQL connection string as a User Secret:
+
+```powershell
+dotnet user-secrets set `
+    "ConnectionStrings:PostgresConnection" `
+    "Host=localhost;Port=5432;Database=smart_manufacturing;Username=postgres;Password=YOUR_LOCAL_POSTGRES_PASSWORD;Include Error Detail=true" `
+    --project .\backend\backend.csproj
+```
+
+Replace the following values with your local PostgreSQL configuration:
+
+- `localhost`: PostgreSQL host
+- `5432`: PostgreSQL port
+- `smart_manufacturing`: local database name
+- `postgres`: local database username
+- `YOUR_LOCAL_POSTGRES_PASSWORD`: local PostgreSQL password
+
+`Include Error Detail=true` is useful for local troubleshooting. Do not enable detailed database errors in production because they may expose sensitive database information.
+
+### Generate and Configure the JWT Signing Key
+
+Generate a cryptographically secure 64-byte JWT signing key:
+
+```powershell
+$keyBytes = New-Object byte[] 64
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+    $rng.GetBytes($keyBytes)
+}
+finally {
+    $rng.Dispose()
+}
+
+$jwtKey = [System.Convert]::ToBase64String($keyBytes)
+```
+
+Store the generated key in User Secrets:
+
+```powershell
+dotnet user-secrets set `
+    "Jwt:SigningKey" `
+    "$jwtKey" `
+    --project .\backend\backend.csproj
+```
+
+Do not print, share, or commit the generated signing key.
+
+### Verify Local Secrets
+
+Confirm that the required configuration keys exist:
+
+```powershell
+dotnet user-secrets list `
+    --project .\backend\backend.csproj
+```
+
+The output should contain:
+
+```text
+ConnectionStrings:PostgresConnection
+Jwt:SigningKey
+```
+
+The command displays secret values as well as names. Do not copy its output into logs, screenshots, issues, documentation, commits, or pull requests.
+
+### How the Application Loads Local Secrets
+
+The application reads the PostgreSQL connection string through the standard ASP.NET Core configuration system:
+
+```csharp
+builder.Configuration.GetConnectionString(
+    "PostgresConnection");
+```
+
+When the application runs in the `Development` environment, `WebApplication.CreateBuilder(args)` automatically loads the User Secrets associated with `backend.csproj`.
+
+No code should manually locate or read the User Secrets JSON file.
+
+---
+
+## Create Database Schema
+
+Install EF Core tooling if not already available:
+
+```powershell
+dotnet tool install --global dotnet-ef
+```
+
+Verify installation:
+
+```powershell
+dotnet ef --version
+```
+
+Create a migration:
+
+```powershell
+dotnet ef migrations add InitialCreate `
+    --project .\backend\backend.csproj `
+    --startup-project .\backend\backend.csproj
+```
+
+Apply migration:
+
+```powershell
+dotnet ef database update `
+    --project .\backend\backend.csproj `
+    --startup-project .\backend\backend.csproj
+```
+
+Expected result:
+
+```text
+Database created successfully.
+Tables created successfully.
+```
+
+---
+
+## Run Application
+
+Build the application from the repository root:
+
+```powershell
+dotnet build .\backend\backend.csproj
+```
+
+Set the ASP.NET Core environment to `Development` for the current PowerShell session:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+```
+
+Run the backend:
+
+```powershell
+dotnet run `
+    --project .\backend\backend.csproj
+```
+
+Expected output includes the address on which the backend is listening:
+
+```text
+Now listening on: http://localhost:5000
+```
+
+The actual HTTP or HTTPS port may differ depending on the project launch settings.
+
+---
+
+## Verify Application
+
+### Swagger UI
+
+Open:
+
+```text
+http://localhost:5000/
+```
+
+Expected result:
+
+```text
+Swagger UI loads successfully.
+```
+
+### Health Check
+
+Open:
+
+```text
+http://localhost:5000/health
+```
+
+Expected response:
+
+```text
+Healthy
+```
+
+### Database Connectivity
+
+Use an API operation that accesses the database, or apply the EF Core migrations, to verify database connectivity.
+
+If the connection fails, verify the `ConnectionStrings:PostgresConnection` User Secret and confirm that PostgreSQL is running and accessible.
+
+---
+
+## Project Structure
+
+```text
+backend/
+│
+├── README.md
+│
+├── docs/
+│   ├── architecture.md
+│   ├── setup.md
+│   ├── contribution.md
+│   ├── coding-standards.md
+│   ├── api-guidelines.md
+│   ├── database-guidelines.md
+│   └── branching-strategy.md
+│
+├── Configuration/
+│   ├── DependencyInjection.cs
+│   ├── AuthenticationConfiguration.cs
+│   ├── ApiVersioningConfiguration.cs
+│   └── SwaggerConfiguration.cs
+│
+├── Controllers/
+│   └── V1/
+│
+├── Data/
+│   ├── ApplicationDbContext.cs
+│   └── SeedData.cs
+│
+├── DTO/
+│   ├── Common/
+│   └── Industry/
+│
+├── Middleware/
+│
+├── Migrations/
+│
+├── Models/
+│
+├── Repositories/
+│   └── Interfaces/
+│
+├── Services/
+│   └── Interfaces/
+│
+├── appsettings.json
+├── appsettings.Development.json
+├── Program.cs
+└── backend.csproj
+```
+
+---
+
+## Troubleshooting
+
+### .NET 11 SDK Not Detected
+
+Verify:
+
+```powershell
+dotnet --version
+```
+
+If the output is not .NET 11:
+
+```powershell
+$env:Path = "C:\dotnet;" + $env:Path
+```
+
+Verify again:
+
+```powershell
+dotnet --version
+```
+
+---
+
+### NuGet Package Installation Fails
+
+Reconfigure the proxy:
+
+```powershell
+dotnet nuget config set http_proxy http://proxy.tcs.com:8080
+```
+
+Clear caches:
+
+```powershell
+dotnet nuget locals all --clear
+```
+
+Retry:
+
+```powershell
+dotnet restore --interactive
+```
+
+---
+
+### Entity Framework Tool Not Found
+
+Install:
+
+```powershell
+dotnet tool install --global dotnet-ef
+```
+
+Verify:
+
+```powershell
+dotnet ef --version
+```
+
+---
+
+### Required User Secret Is Not Configured
+
+If application startup reports that the PostgreSQL connection string or JWT signing key is not configured, list the secrets associated with the backend project:
+
+```powershell
+dotnet user-secrets list `
+    --project .\backend\backend.csproj
+```
+
+Confirm that both of these keys exist:
+
+```text
+ConnectionStrings:PostgresConnection
+Jwt:SigningKey
+```
+
+If the PostgreSQL connection string is missing, configure it again:
+
+```powershell
+dotnet user-secrets set `
+    "ConnectionStrings:PostgresConnection" `
+    "Host=localhost;Port=5432;Database=smart_manufacturing;Username=postgres;Password=YOUR_LOCAL_POSTGRES_PASSWORD;Include Error Detail=true" `
+    --project .\backend\backend.csproj
+```
+
+If the JWT signing key is missing, generate and store a new key:
+
+```powershell
+$keyBytes = New-Object byte[] 64
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+    $rng.GetBytes($keyBytes)
+}
+finally {
+    $rng.Dispose()
+}
+
+$jwtKey = [System.Convert]::ToBase64String($keyBytes)
+
+dotnet user-secrets set `
+    "Jwt:SigningKey" `
+    "$jwtKey" `
+    --project .\backend\backend.csproj
+```
+
+Make sure the application runs in the `Development` environment:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+
+dotnet run `
+    --project .\backend\backend.csproj
+```
+
+If User Secrets appear under `dotnet user-secrets list` but the application cannot read them, verify that the command and application reference the same `backend.csproj` and its committed `UserSecretsId`.
+
+---
+
+### PostgreSQL Connection Failure
+
+Verify PostgreSQL is running.
+
+Test connection:
+
+```powershell
+psql -U postgres
+```
+
+Verify database access:
+
+```sql
+SELECT version();
+```
+
+Check configured databases:
+
+```sql
+\l
+```
+
+Verify the `ConnectionStrings:PostgresConnection` User Secret and confirm that the configured PostgreSQL host, port, database, username, and password are correct.
+
+---
+
+### Swagger Page Not Loading
+
+Verify package installation:
+
+```powershell
+dotnet list .\backend\backend.csproj package
+```
+
+Ensure the following package exists:
+
+```text
+Swashbuckle.AspNetCore
+```
+
+Verify `Program.cs` contains:
+
+```csharp
+builder.Services.AddSwaggerGen();
+
+app.UseSwagger();
+app.UseSwaggerUI();
+```
+
+Swagger is configured at the application root in Development. Open the exact HTTP or HTTPS address printed by `dotnet run`.
+
+---
+
+## Additional Documentation
+
+Refer to the following documents for detailed implementation guidelines:
+
+| Document | Purpose |
+|----------|---------|
+| architecture.md | System architecture and design decisions |
+| contribution.md | Contribution workflow and code review requirements |
+| coding-standards.md | Coding standards and development conventions |
+| api-guidelines.md | API design and REST conventions |
+| database-guidelines.md | Database schema, migrations, and PostgreSQL standards |
+| branching-strategy.md | Git workflow and branching model |
+
+---

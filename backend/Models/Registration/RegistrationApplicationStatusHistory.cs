@@ -18,7 +18,7 @@ public sealed class RegistrationApplicationStatusHistory : BaseEntity
 
     /// <summary>
     /// Applicant-visible explanation when a transition needs one. Internal
-    /// officer notes are deliberately stored separately in a later workflow.
+    /// officer notes are deliberately stored separately in the audit trail.
     /// </summary>
     public string? ApplicantVisibleRemarks { get; set; }
 

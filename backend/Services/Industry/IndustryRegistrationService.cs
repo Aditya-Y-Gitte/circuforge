@@ -159,7 +159,16 @@ public class IndustryRegistrationService
             PrimaryContactEmail = contactEmail,
             PrimaryContactPhone = request.ContactPhone.Trim(),
             CreatedAt = currentTime,
-            IsDeleted = false
+            IsDeleted = false,
+            StatusHistory =
+            [
+                new RegistrationApplicationStatusHistory
+                {
+                    Id = Guid.NewGuid(),
+                    NewStatus = RegistrationApplicationStatuses.Submitted,
+                    CreatedAt = currentTime
+                }
+            ]
         };
 
         try

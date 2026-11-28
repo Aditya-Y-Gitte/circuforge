@@ -133,6 +133,10 @@ builder.Services.AddScoped<
     IReportsService,
     ReportsService>();
 
+builder.Services.AddScoped<
+    IRegistrationApplicationReviewService,
+    RegistrationApplicationReviewService>();
+
 // Government Notification Center.
 // Fully qualified names avoid conflicts with the shared
 // current-user notification service.

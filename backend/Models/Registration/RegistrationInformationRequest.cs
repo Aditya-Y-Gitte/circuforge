@@ -5,7 +5,6 @@ namespace backend.Models.Registration;
 
 /// <summary>
 /// A government request for applicant clarification or replacement material.
-/// Workflow endpoints are introduced in a later registration batch.
 /// </summary>
 public sealed class RegistrationInformationRequest : AuditableEntity
 {

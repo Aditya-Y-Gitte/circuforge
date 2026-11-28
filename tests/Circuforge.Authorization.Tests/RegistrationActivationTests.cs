@@ -148,6 +148,48 @@ public sealed class RegistrationActivationTests
         Assert.True(persistedAssignment.IsDeleted);
     }
 
+    [Fact]
+    public async Task ConcurrentRefreshRequestsProduceOneSuccessfulRotation()
+    {
+        var submission = await SubmitAndApproveApplicationAsync();
+        await EnsureOrganizationAdminRoleAsync();
+        var activation = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations/activate",
+            ActivationRequestData.Create(submission, ActivationPassword));
+        Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
+
+        string email;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var application = await db.RegistrationApplications.SingleAsync(item =>
+                item.ApplicationReference == submission.ApplicationReference);
+            email = application.PrimaryContactEmail;
+        }
+
+        var login = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/auth/login",
+            new LoginRequestDto
+            {
+                Email = email,
+                Password = ActivationPassword,
+                Role = AuthRoles.OrganizationAdmin
+            });
+        var session = await login.Content.ReadFromJsonAsync<LoginResponseDto>();
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.NotNull(session);
+
+        var refreshes = await Task.WhenAll(
+            Enumerable.Range(0, 2).Select(_ =>
+                _factory.CreateClient().PostAsJsonAsync(
+                    "/api/auth/refresh",
+                    new RefreshTokenDto { RefreshToken = session!.RefreshToken })));
+
+        Assert.Equal(1, refreshes.Count(response => response.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(1, refreshes.Count(response =>
+            response.StatusCode == HttpStatusCode.Unauthorized));
+    }
+
     private async Task<IndustryRegistrationResponseDto> SubmitAndApproveApplicationAsync()
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");

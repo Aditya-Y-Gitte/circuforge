@@ -269,6 +269,13 @@ public sealed class RegistrationApplicationReviewService
                 return await GetExistingProvisioningAsync(concurrentlyApproved);
             }
 
+            if (exception is DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException(
+                    "The registration application was decided by another request.",
+                    exception);
+            }
+
             throw;
         }
         catch
@@ -299,7 +306,17 @@ public sealed class RegistrationApplicationReviewService
         application.DecisionAt = now;
         AddInternalRemarks(application.Id, request.InternalRemarks, now);
 
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new InvalidOperationException(
+                "The registration application was decided by another request.",
+                exception);
+        }
+
         return ToDetail(application);
     }
 

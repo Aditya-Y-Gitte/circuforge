@@ -720,6 +720,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)");
 
                 b.Property<DateTime?>("RevokedAt")
+                    .IsConcurrencyToken()
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Role")
@@ -1868,6 +1869,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Status")
                     .IsRequired()
+                    .IsConcurrencyToken()
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)");
 

@@ -24,6 +24,7 @@ public sealed class RegistrationApplicationConfiguration
             .IsRequired();
         builder.Property(application => application.Status)
             .HasMaxLength(50)
+            .IsConcurrencyToken()
             .IsRequired();
         builder.Property(application => application.CompanyName)
             .HasMaxLength(200)

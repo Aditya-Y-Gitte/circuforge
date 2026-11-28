@@ -5,6 +5,7 @@ using backend.DTOs.Marketplace;
 using backend.DTOs.Registration;
 using backend.Models.Industries;
 using backend.Models.Marketplace;
+using backend.Models.Registration;
 using backend.Models.Waste;
 using backend.Security;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,43 @@ public sealed class RegistrationConcurrencyTests
         Assert.Equal(1, await db.ContactPersons.CountAsync(item => item.IndustryId == applicationId));
         Assert.Equal(1, await db.AuditLogs.CountAsync(item =>
             item.EntityId == applicationId && item.Action == "ApproveAndProvision"));
+    }
+
+    [Fact]
+    public async Task ParallelApproveAndRejectRequestsProduceOneDecisionAndOneConflict()
+    {
+        var submission = await SubmitPaperApplicationAsync();
+        var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
+        var reviewResponse = await CreateGovernmentOfficerClient().PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/start-review",
+            content: null);
+        Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
+
+        var decisions = await Task.WhenAll(
+            CreateGovernmentOfficerClient().PostAsync(
+                $"/api/v1/government/registration-applications/{applicationId}/approve",
+                content: null),
+            CreateGovernmentOfficerClient().PostAsJsonAsync(
+                $"/api/v1/government/registration-applications/{applicationId}/reject",
+                new RejectRegistrationApplicationDto
+                {
+                    ApplicantVisibleReason = "The competing review rejected the application."
+                }));
+
+        Assert.Equal(1, decisions.Count(response => response.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(1, decisions.Count(response => response.StatusCode == HttpStatusCode.Conflict));
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var application = await db.RegistrationApplications.SingleAsync(item =>
+            item.Id == applicationId);
+        Assert.Contains(
+            application.Status,
+            new[]
+            {
+                RegistrationApplicationStatuses.Approved,
+                RegistrationApplicationStatuses.Rejected
+            });
     }
 
     private HttpClient CreateGovernmentOfficerClient()

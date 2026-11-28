@@ -362,8 +362,22 @@ public sealed class AuthService : IAuthService
             replacement,
             cancellationToken);
 
-        await _context.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Concurrent refresh-token rotation rejected for user {UserId}.",
+                currentToken.UserId);
+
+            throw new UnauthorizedAccessException(
+                "The refresh token is invalid.",
+                exception);
+        }
 
         var accessExpiresAt = utcNow.AddMinutes(
             _jwtOptions.AccessTokenMinutes);

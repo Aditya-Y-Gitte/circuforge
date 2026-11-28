@@ -3,27 +3,20 @@ using backend.DTOs.Industry;
 namespace backend.Services.Industries;
 
 /// <summary>
-/// Defines the temporary industry-registration workflow.
-///
-/// Registration creates an industry together with its primary
-/// plant and primary contact person in a single database
-/// transaction.
-///
-/// This contract should eventually be replaced by the dedicated
-/// registration and approval workflow described in the API backlog.
+/// Defines the public pre-approval registration-application workflow.
 /// </summary>
 public interface IIndustryRegistrationService
 {
     /// <summary>
-    /// Registers a new industry together with its primary plant
-    /// and primary contact person.
+    /// Submits an application without creating an operational industry,
+    /// plant, or contact person.
     /// </summary>
     /// <param name="request">
-    /// Company, primary plant, and primary contact information
-    /// required to complete the registration.
+    /// Company, primary plant, and primary contact information required for
+    /// the application.
     /// </param>
     /// <returns>
-    /// A task representing the asynchronous registration operation.
+    /// The application reference and one-time tracking secret.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// Thrown when the registration request is null.
@@ -41,6 +34,13 @@ public interface IIndustryRegistrationService
     /// industry already uses the GSTIN or CIN, an active plant
     /// already uses the plant code, or registration cannot be saved.
     /// </exception>
-    Task RegisterAsync(
+    Task<IndustryRegistrationResponseDto> RegisterAsync(
         RegisterIndustryRequestDTO request);
+
+    /// <summary>
+    /// Retrieves the limited public status of an application after verifying
+    /// its tracking secret.
+    /// </summary>
+    Task<RegistrationTrackingResponseDto> TrackAsync(
+        RegistrationTrackingRequestDto request);
 }

@@ -1,19 +1,14 @@
 using backend.Data;
 using backend.DTOs.Industry;
-using backend.Models.Industries;
+using backend.Models.Registration;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace backend.Services.Industries;
 
 /// <summary>
-/// Implements the temporary industry-registration workflow.
-///
-/// The service creates an industry, its primary plant, and its
-/// primary contact person in a single database transaction.
-///
-/// Registration records are created with a pending-approval status.
-/// This implementation should eventually be replaced by a dedicated
-/// registration-application and approval workflow.
+/// Implements the public pre-approval registration-application workflow.
 /// </summary>
 public class IndustryRegistrationService
     : IIndustryRegistrationService
@@ -39,7 +34,7 @@ public class IndustryRegistrationService
     }
 
     /// <inheritdoc />
-    public async Task RegisterAsync(
+    public async Task<IndustryRegistrationResponseDto> RegisterAsync(
         RegisterIndustryRequestDTO request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -133,101 +128,101 @@ public class IndustryRegistrationService
                 "An active plant already exists with this plant code.");
         }
 
-        var industryId = Guid.NewGuid();
-        var plantId = Guid.NewGuid();
         var currentTime = DateTime.UtcNow;
-
-        var industry =
-            new backend.Models.Industries.Industry
-            {
-                Id = industryId,
-                CompanyName = companyName,
-                RegistrationId =
-                    CreateRegistrationId(industryId),
-                GSTIN = gstin,
-                CIN = cin,
-                Email = email,
-                Phone = phone,
-                Website =
-                    NormalizeOptional(request.Website),
-                RegisteredAddress =
-                    request.RegisteredAddress.Trim(),
-                FoundedYear = request.FoundedYear,
-                EmployeeCount = request.EmployeeCount,
-                Status = "PendingApproval",
-                SectorId = request.SectorId,
-                LogoUrl =
-                    NormalizeOptional(request.LogoUrl),
-                CreatedAt = currentTime,
-                UpdatedAt = null,
-                IsDeleted = false
-            };
-
-        var plant = new Plant
-        {
-            Id = plantId,
-            IndustryId = industryId,
-            Name = request.PlantName.Trim(),
-            PlantCode = plantCode,
-            PlantType = request.PlantType.Trim(),
-            Address = request.PlantAddress.Trim(),
-            AnnualCapacity = request.AnnualCapacity,
-            EmployeeCount =
-                request.PlantEmployeeCount,
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            IsPrimary = true,
-            Status = "Active",
-            CreatedAt = currentTime,
-            UpdatedAt = null,
-            IsDeleted = false
-        };
-
-        var contact = new ContactPerson
+        var trackingSecret = CreateTrackingSecret();
+        var application = new RegistrationApplication
         {
             Id = Guid.NewGuid(),
-            IndustryId = industryId,
-            PlantId = plantId,
-            FullName = request.ContactName.Trim(),
-            Designation =
-                request.Designation.Trim(),
-            Email = contactEmail,
-            Phone = request.ContactPhone.Trim(),
-            IsPrimary = true,
+            ApplicationReference = CreateApplicationReference(),
+            TrackingSecretHash = HashTrackingSecret(trackingSecret),
+            Status = RegistrationApplicationStatuses.Submitted,
+            CompanyName = companyName,
+            GSTIN = gstin,
+            CIN = cin,
+            Email = email,
+            Phone = phone,
+            Website = NormalizeOptional(request.Website),
+            RegisteredAddress = request.RegisteredAddress.Trim(),
+            FoundedYear = request.FoundedYear,
+            EmployeeCount = request.EmployeeCount,
+            SectorId = request.SectorId,
+            PrimaryPlantName = request.PlantName.Trim(),
+            PrimaryPlantCode = plantCode,
+            PrimaryPlantType = request.PlantType.Trim(),
+            PrimaryPlantAddress = request.PlantAddress.Trim(),
+            PrimaryPlantAnnualCapacity = request.AnnualCapacity,
+            PrimaryPlantEmployeeCount = request.PlantEmployeeCount,
+            PrimaryPlantLatitude = request.Latitude,
+            PrimaryPlantLongitude = request.Longitude,
+            PrimaryContactName = request.ContactName.Trim(),
+            PrimaryContactDesignation = request.Designation.Trim(),
+            PrimaryContactEmail = contactEmail,
+            PrimaryContactPhone = request.ContactPhone.Trim(),
             CreatedAt = currentTime,
-            UpdatedAt = null,
             IsDeleted = false
         };
-
-        await using var transaction =
-            await _context.Database
-                .BeginTransactionAsync();
 
         try
         {
-            await _context.Industries
-                .AddAsync(industry);
-
-            await _context.Plants
-                .AddAsync(plant);
-
-            await _context.ContactPersons
-                .AddAsync(contact);
+            await _context.RegistrationApplications
+                .AddAsync(application);
 
             await _context.SaveChangesAsync();
-
-            await transaction.CommitAsync();
         }
         catch (DbUpdateException exception)
         {
-            await transaction.RollbackAsync();
-
             throw new InvalidOperationException(
-                "The industry registration could not be saved. " +
+                "The registration application could not be saved. " +
                 "Verify that the company, sector, plant, and " +
                 "contact information are valid.",
                 exception);
         }
+
+        return new IndustryRegistrationResponseDto
+        {
+            Success = true,
+            Status = application.Status,
+            ApplicationReference = application.ApplicationReference,
+            TrackingSecret = trackingSecret,
+            Message = "Registration application submitted successfully. Store the tracking secret securely."
+        };
+    }
+
+    /// <inheritdoc />
+    public async Task<RegistrationTrackingResponseDto> TrackAsync(
+        RegistrationTrackingRequestDto request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var reference = request.ApplicationReference?.Trim();
+        if (string.IsNullOrWhiteSpace(reference) ||
+            string.IsNullOrWhiteSpace(request.TrackingSecret))
+        {
+            throw ApplicationNotFound();
+        }
+
+        var application = await _context.RegistrationApplications
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                !item.IsDeleted &&
+                item.ApplicationReference == reference);
+
+        var suppliedHash = HashTrackingSecret(request.TrackingSecret);
+        var expectedHash = application?.TrackingSecretHash ?? new string('0', 64);
+        if (application is null ||
+            !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(expectedHash),
+                Encoding.UTF8.GetBytes(suppliedHash)))
+        {
+            throw ApplicationNotFound();
+        }
+
+        return new RegistrationTrackingResponseDto
+        {
+            ApplicationReference = application.ApplicationReference,
+            Status = application.Status,
+            SubmittedAt = application.CreatedAt
+        };
     }
 
     /// <summary>
@@ -441,21 +436,22 @@ public class IndustryRegistrationService
             : value.Trim();
     }
 
-    /// <summary>
-    /// Generates a unique registration identifier for an industry.
-    /// </summary>
-    /// <param name="industryId">
-    /// Generated industry identifier.
-    /// </param>
-    /// <returns>
-    /// A registration identifier containing the UTC timestamp
-    /// and a portion of the industry identifier.
-    /// </returns>
-    private static string CreateRegistrationId(
-        Guid industryId)
+    private static KeyNotFoundException ApplicationNotFound() =>
+        new("The application could not be found.");
+
+    private static string CreateApplicationReference() =>
+        $"REG-{Guid.NewGuid():N}".ToUpperInvariant();
+
+    private static string CreateTrackingSecret()
     {
-        return
-            $"IND-{DateTime.UtcNow:yyyyMMddHHmmssfff}-" +
-            $"{industryId.ToString("N")[..6].ToUpperInvariant()}";
+        var randomBytes = RandomNumberGenerator.GetBytes(32);
+        return Convert.ToBase64String(randomBytes)
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
     }
+
+    private static string HashTrackingSecret(string trackingSecret) =>
+        Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(trackingSecret)));
 }

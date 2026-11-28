@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using System.Text;
 using backend.Models.Identity;
+using backend.Security;
 using backend.Services.Auth;
 using backend.Services.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 
@@ -72,7 +74,48 @@ public static class AuthenticationConfiguration
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+
+            options.AddPolicy(
+                AuthorizationPolicies.GovernmentAccess,
+                policy => policy.RequireRole(
+                    AuthRoles.GovernmentSuperAdmin,
+                    AuthRoles.GovernmentOfficer,
+                    AuthRoles.SuperAdmin,
+                    AuthRoles.GovernmentUser));
+
+            options.AddPolicy(
+                AuthorizationPolicies.GovernmentSuperAdmin,
+                policy => policy.RequireRole(
+                    AuthRoles.GovernmentSuperAdmin,
+                    AuthRoles.SuperAdmin));
+
+            options.AddPolicy(
+                AuthorizationPolicies.GovernmentOfficer,
+                policy => policy.RequireRole(
+                    AuthRoles.GovernmentSuperAdmin,
+                    AuthRoles.GovernmentOfficer,
+                    AuthRoles.SuperAdmin,
+                    AuthRoles.GovernmentUser));
+
+            options.AddPolicy(
+                AuthorizationPolicies.OrganizationAdmin,
+                policy => policy.RequireRole(
+                    AuthRoles.OrganizationAdmin,
+                    AuthRoles.IndustryAdmin));
+
+            options.AddPolicy(
+                AuthorizationPolicies.OrganizationOperationalAccess,
+                policy => policy.RequireRole(
+                    AuthRoles.OrganizationAdmin,
+                    AuthRoles.OrganizationMember,
+                    AuthRoles.IndustryAdmin,
+                    AuthRoles.PlantUser));
+        });
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IJwtService, JwtService>();

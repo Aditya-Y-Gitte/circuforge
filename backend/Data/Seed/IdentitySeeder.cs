@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace backend.Data.Seed;
 
 /// <summary>
-/// Seeds canonical Circuforge roles and initial platform users.
+/// Seeds Phase 1 and preserved legacy Circuforge roles and initial platform users.
 ///
 /// The operation is idempotent:
 /// existing roles, users, and role assignments are reused.
@@ -14,7 +14,7 @@ namespace backend.Data.Seed;
 public static class IdentitySeeder
 {
     /// <summary>
-    /// Creates platform roles, a Super Admin, and a Government user.
+    /// Creates platform roles, a Government Super Administrator, and a Government Officer.
     /// </summary>
     public static async Task SeedAsync(
         IServiceProvider serviceProvider,
@@ -46,7 +46,7 @@ public static class IdentitySeeder
                 LastName = "Administrator",
                 Email = "admin@circuforge.com",
                 Password = "Admin@123456",
-                RoleName = AuthRoles.SuperAdmin
+                RoleName = AuthRoles.GovernmentSuperAdmin
             },
             cancellationToken);
 
@@ -59,7 +59,7 @@ public static class IdentitySeeder
                 LastName = "Officer",
                 Email = "government@circuforge.com",
                 Password = "Government@123456",
-                RoleName = AuthRoles.GovernmentUser
+                RoleName = AuthRoles.GovernmentOfficer
             },
             cancellationToken);
     }
@@ -71,34 +71,54 @@ public static class IdentitySeeder
         var definitions = new[]
         {
             new RoleDefinition(
+                AuthRoles.GovernmentSuperAdmin,
+                "Government Super Administrator",
+                "Government platform administrator with full Phase 1 access."),
+
+            new RoleDefinition(
+                AuthRoles.GovernmentOfficer,
+                "Government Officer",
+                "Government officer with Phase 1 review and monitoring access."),
+
+            new RoleDefinition(
+                AuthRoles.OrganizationAdmin,
+                "Organization Administrator",
+                "Administrator for an approved participating organization."),
+
+            new RoleDefinition(
+                AuthRoles.OrganizationMember,
+                "Organization Member",
+                "Member with limited organization-level operational access."),
+
+            new RoleDefinition(
                 AuthRoles.SuperAdmin,
-                "Super Administrator",
-                "Platform administrator with full access."),
+                "Legacy Super Administrator",
+                "Legacy role retained for existing assignments; maps to Government Super Administrator access."),
 
             new RoleDefinition(
                 AuthRoles.IndustryAdmin,
-                "Industry Administrator",
-                "Administrator for an approved industry."),
+                "Legacy Industry Administrator",
+                "Legacy role retained for existing assignments; maps to Organization Administrator access."),
 
             new RoleDefinition(
                 AuthRoles.PlantUser,
-                "Plant User",
-                "Operational user associated with an industry."),
+                "Legacy Plant User",
+                "Legacy role retained for existing assignments; maps to Organization Member access."),
 
             new RoleDefinition(
                 AuthRoles.GovernmentUser,
-                "Government User",
-                "Government officer with regulatory access."),
+                "Legacy Government User",
+                "Legacy role retained for existing assignments; maps to Government Officer access."),
 
             new RoleDefinition(
                 AuthRoles.ComplianceOfficer,
-                "Compliance Officer",
-                "Compliance-management user."),
+                "Legacy Compliance Officer",
+                "Legacy role retained without an automatic Phase 1 privilege mapping."),
 
             new RoleDefinition(
                 AuthRoles.Viewer,
-                "Viewer",
-                "Read-only platform user.")
+                "Legacy Viewer",
+                "Legacy role retained without an automatic Phase 1 privilege mapping.")
         };
 
         var utcNow = DateTime.UtcNow;
@@ -130,18 +150,6 @@ public static class IdentitySeeder
                 await dbContext.Roles.AddAsync(
                     role,
                     cancellationToken);
-            }
-            else
-            {
-                role.DisplayName =
-                    definition.DisplayName;
-
-                role.Description =
-                    definition.Description;
-
-                role.IsActive = true;
-                role.IsDeleted = false;
-                role.UpdatedAt = utcNow;
             }
         }
 

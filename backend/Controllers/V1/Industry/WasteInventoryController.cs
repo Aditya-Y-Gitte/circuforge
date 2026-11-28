@@ -1,6 +1,23 @@
 using backend.DTOs.Common;
+using backend.Security;
 using backend.DTOs.WasteInventory;
 using backend.Services.Waste;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-namespace backend.Controllers; [ApiController][Authorize][Route("api/waste/inventory")] public class WasteInventoryController : ControllerBase { private readonly IWasteInventoryService _s; public WasteInventoryController(IWasteInventoryService s) => _s = s; [HttpGet] public async Task<ActionResult<PaginationResponseDto<WasteInventoryDto>>> Get([FromQuery] WasteInventorySearchDto q) => Ok(await _s.GetCurrentIndustryInventoryAsync(q)); }
+namespace backend.Controllers;
+
+[ApiController]
+[Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
+[Route("api/waste/inventory")]
+public class WasteInventoryController : ControllerBase
+{
+    private readonly IWasteInventoryService _service;
+
+    public WasteInventoryController(IWasteInventoryService service) =>
+        _service = service;
+
+    [HttpGet]
+    public async Task<ActionResult<PaginationResponseDto<WasteInventoryDto>>> Get(
+        [FromQuery] WasteInventorySearchDto query) =>
+        Ok(await _service.GetCurrentIndustryInventoryAsync(query));
+}

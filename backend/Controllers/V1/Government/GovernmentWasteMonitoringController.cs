@@ -1,5 +1,7 @@
 
 using backend.DTOs.Government.WasteMonitoring;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.Services.Government;
 namespace backend.Controllers.Government;
@@ -9,6 +11,7 @@ namespace backend.Controllers.Government;
 /// and waste analytics APIs for government users.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
 [Route("api/government/waste-monitoring")]
 public class GovernmentWasteMonitoringController : ControllerBase
 {

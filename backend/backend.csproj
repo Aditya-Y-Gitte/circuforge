@@ -24,4 +24,15 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
   </ItemGroup>
 
+  <!--
+    This project is the repository's monolithic API. Nested source/test trees
+    are not project references and must not be compiled into this assembly.
+  -->
+  <ItemGroup>
+    <Compile Remove="src\**\*.cs;tests\**\*.cs" />
+    <Content Remove="src\**\*;tests\**\*" />
+    <EmbeddedResource Remove="src\**\*;tests\**\*" />
+    <None Remove="src\**\*;tests\**\*" />
+  </ItemGroup>
+
 </Project>

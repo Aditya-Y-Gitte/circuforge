@@ -1,4 +1,5 @@
 using backend.DTOs.IndustryDocuments;
+using backend.Security;
 using backend.Services.Industries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ namespace backend.Controllers;
 
 /// <summary>Exposes secure document operations for the authenticated industry.</summary>
 [ApiController]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
 [Route("api/industry/documents")]
 public class IndustryDocumentsController : ControllerBase
 {

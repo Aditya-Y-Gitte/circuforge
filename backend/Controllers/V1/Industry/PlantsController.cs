@@ -1,4 +1,5 @@
 using backend.DTOs.Plants;
+using backend.Security;
 using backend.Services.Industries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace backend.Controllers;
 /// <summary>Exposes plant operations scoped to the authenticated industry.</summary>
 [ApiController]
 [Route("api/industry/plants")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
 public class PlantsController : ControllerBase
 {
     private readonly IPlantService _service;
@@ -24,6 +25,7 @@ public class PlantsController : ControllerBase
 
     /// <summary>Creates a plant for the current industry.</summary>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
     [ProducesResponseType(typeof(PlantDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<PlantDto>> CreatePlantAsync(
         [FromBody] CreatePlantDto dto)
@@ -34,6 +36,7 @@ public class PlantsController : ControllerBase
 
     /// <summary>Updates a plant owned by the current industry.</summary>
     [HttpPut("{plantId:guid}")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
     [ProducesResponseType(typeof(PlantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<PlantDto>> UpdatePlantAsync(
         Guid plantId, [FromBody] UpdatePlantDto dto) =>

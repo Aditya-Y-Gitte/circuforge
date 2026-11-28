@@ -158,6 +158,9 @@ public static class ConsoleApplication
         RenderSessionHeader(session);
 
         if (session.Role.Equals(
+                AuthRoles.GovernmentSuperAdmin,
+                StringComparison.OrdinalIgnoreCase) ||
+            session.Role.Equals(
                 AuthRoles.SuperAdmin,
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -171,6 +174,9 @@ public static class ConsoleApplication
         }
 
         if (session.Role.Equals(
+                AuthRoles.GovernmentOfficer,
+                StringComparison.OrdinalIgnoreCase) ||
+            session.Role.Equals(
                 AuthRoles.GovernmentUser,
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -368,6 +374,12 @@ public static class ConsoleApplication
         string role)
     {
         return
+            role.Equals(
+                AuthRoles.OrganizationAdmin,
+                StringComparison.OrdinalIgnoreCase) ||
+            role.Equals(
+                AuthRoles.OrganizationMember,
+                StringComparison.OrdinalIgnoreCase) ||
             role.Equals(
                 AuthRoles.IndustryAdmin,
                 StringComparison.OrdinalIgnoreCase) ||

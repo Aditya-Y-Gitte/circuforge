@@ -1,10 +1,13 @@
 using backend.Services.Admin;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs.Admin.IndustryApproval;
 
 namespace backend.Controllers.V1.Admin;
 
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentOfficer)]
 [Route("api/v1/admin/industries")]
 public class IndustryApprovalController
     : ControllerBase

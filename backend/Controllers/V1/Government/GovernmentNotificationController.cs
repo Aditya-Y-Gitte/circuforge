@@ -1,5 +1,7 @@
 
 using backend.DTOs.Government.Notifications;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.Services.Government;
 using backend.Controllers.Government;
@@ -11,6 +13,7 @@ using GovernmentNotificationService =
 /// Provides notification management APIs for government users.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
 [Route("api/government/notifications")]
 public class GovernmentNotificationController : ControllerBase
 {

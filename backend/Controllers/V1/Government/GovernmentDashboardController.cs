@@ -1,6 +1,8 @@
 
 
 using backend.DTOs.Government.Dashboard;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.Services.Government;
 using backend.Controllers.Government;
@@ -9,6 +11,7 @@ using backend.Controllers.Government;
 /// Provides government dashboard analytics and KPI data.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
 [Route("api/government/dashboard")]
 public class GovernmentDashboardController : ControllerBase
 {

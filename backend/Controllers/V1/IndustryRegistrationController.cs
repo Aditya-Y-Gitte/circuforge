@@ -1,3 +1,4 @@
+using backend.DTOs.Common;
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
 using backend.Services.Industries;
@@ -20,6 +21,7 @@ public class IndustryRegistrationController : ControllerBase
         _registrationService;
     private readonly IRegistrationApplicationResubmissionService
         _resubmissionService;
+    private readonly IRegistrationApplicationActivationService _activationService;
 
     /// <summary>
     /// Initializes a new instance of the
@@ -35,12 +37,15 @@ public class IndustryRegistrationController : ControllerBase
     public IndustryRegistrationController(
         IIndustryRegistrationService registrationService,
         IRegistrationApplicationResubmissionService resubmissionService)
+        IRegistrationApplicationActivationService activationService)
     {
         _registrationService = registrationService
             ?? throw new ArgumentNullException(
                 nameof(registrationService));
         _resubmissionService = resubmissionService
             ?? throw new ArgumentNullException(nameof(resubmissionService));
+        _activationService = activationService
+            ?? throw new ArgumentNullException(nameof(activationService));
     }
 
     /// <summary>
@@ -127,4 +132,21 @@ public class IndustryRegistrationController : ControllerBase
         [FromBody] ResubmitRegistrationApplicationDto request,
         CancellationToken cancellationToken) =>
         Ok(await _resubmissionService.ResubmitAsync(request, cancellationToken));
+    /// Establishes the approved applicant's first organization-administrator
+    /// password. The tracking secret is never accepted in a URL or logged.
+    /// </summary>
+    [HttpPost("activate")]
+    [AllowAnonymous]
+    [EnableRateLimiting("RegistrationTracking")]
+    [ProducesResponseType(typeof(OperationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<OperationResultDto>> ActivateAsync(
+        [FromBody] ActivateRegistrationApplicationDto request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _activationService.ActivateAsync(request, cancellationToken));
+    }
 }

@@ -184,6 +184,10 @@ builder.Services.AddScoped<
     IndustryRegistrationService>();
 
 builder.Services.AddScoped<
+    IRegistrationApplicationActivationService,
+    RegistrationApplicationActivationService>();
+
+builder.Services.AddScoped<
     IIndustryDocumentService,
     IndustryDocumentService>();
 

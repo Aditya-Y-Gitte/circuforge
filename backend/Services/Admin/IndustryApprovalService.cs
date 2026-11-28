@@ -1,8 +1,5 @@
 using backend.Data;
 using backend.DTOs.Admin.IndustryApproval;
-using backend.Helpers;
-using backend.Models.Identity;
-using backend.Security;
 using backend.Services.Audit;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,99 +92,9 @@ public class IndustryApprovalService
         };
     }
 
-    public async Task ApproveIndustryAsync(
-        Guid industryId)
-    {
-        var industry =
-            await _db.Industries
-                .FirstOrDefaultAsync(x =>
-                    x.Id == industryId);
-
-        if (industry == null)
-        {
-            throw new Exception(
-                "Industry not found");
-        }
-
-        if (industry.Status !=
-            "PendingApproval")
-        {
-            throw new Exception(
-                "Only pending industries can be approved");
-        }
-
-        var role =
-            await _db.Roles
-                .FirstOrDefaultAsync(x =>
-                    x.Name == AuthRoles.OrganizationAdmin);
-
-        if (role == null)
-        {
-            throw new Exception(
-                "ORGANIZATION_ADMIN role not found");
-        }
-
-        var contact =
-            await _db.ContactPersons
-                .FirstOrDefaultAsync(x =>
-                    x.IndustryId == industry.Id
-                    && x.IsPrimary);
-
-        var existingUser =
-            await _db.Users
-                .FirstOrDefaultAsync(x =>
-                    x.Email == industry.Email);
-
-        if (existingUser != null)
-        {
-            throw new Exception(
-                "User already exists");
-        }
-
-        industry.Status = "Active";
-
-        var user = new User
-        {
-            IndustryId = industry.Id,
-
-            FirstName =
-                contact?.FullName ?? "Admin",
-
-            LastName = "",
-
-            Email = industry.Email,
-
-            PasswordHash =
-                PasswordHelper.HashPassword(
-                    "Circuforge@123"),
-
-            IsActive = true,
-
-            EmailVerified = false
-        };
-
-        _db.Users.Add(user);
-
-        await _db.SaveChangesAsync();
-
-        var userRole = new UserRole
-        {
-            UserId = user.Id,
-            RoleId = role.Id
-        };
-
-        _db.UserRoles.Add(userRole);
-
-        await _db.SaveChangesAsync();
-
-        await _auditService.LogAsync(
-            module: "Industry",
-            action: "Approve",
-            entityName: "Industry",
-            entityId: industry.Id,
-            description:
-                $"Industry {industry.CompanyName} approved");
-    }
+    public Task ApproveIndustryAsync(Guid industryId) =>
+        Task.FromException(new InvalidOperationException(
+            "Direct industry approval has been retired. Approve the registration application instead."));
 
     public async Task RejectIndustryAsync(
         Guid industryId,

@@ -46,18 +46,14 @@ GetIndustryDetails(
     }
 
     [HttpPost("{industryId}/approve")]
-    public async Task<IActionResult>
-    ApproveIndustry(
-        Guid industryId)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    public IActionResult ApproveIndustry(Guid industryId)
     {
-        await _service
-            .ApproveIndustryAsync(
-                industryId);
-
-        return Ok(new
+        return StatusCode(StatusCodes.Status410Gone, new ProblemDetails
         {
-            Message =
-                "Industry approved successfully"
+            Status = StatusCodes.Status410Gone,
+            Title = "Direct industry approval has been retired.",
+            Detail = "Approve the registration application through the government registration-application workflow."
         });
     }
 

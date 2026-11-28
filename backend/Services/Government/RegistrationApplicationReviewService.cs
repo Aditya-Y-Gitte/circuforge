@@ -2,9 +2,11 @@ using System.Text.Json;
 using backend.Data;
 using backend.DTOs.Registration;
 using backend.Models.Audit;
+using backend.Models.Industries;
 using backend.Models.Registration;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using IndustryEntity = backend.Models.Industries.Industry;
 
 namespace backend.Services.Government;
 
@@ -111,6 +113,127 @@ public sealed class RegistrationApplicationReviewService
         return ToDetail(application);
     }
 
+    /// <summary>
+    /// Approves an application and atomically materializes its organization,
+    /// initial plant, and primary contact. The application identifier is also
+    /// used as the industry identifier, making a concurrent duplicate
+    /// provisioning attempt fail at the database primary-key boundary.
+    /// </summary>
+    public async Task<RegistrationApplicationApprovalDto> ApproveAsync(
+        Guid applicationId)
+    {
+        var application = await FindApplicationAsync(applicationId, tracking: true);
+
+        if (application.Status == RegistrationApplicationStatuses.Approved)
+        {
+            return await GetExistingProvisioningAsync(application);
+        }
+
+        if (application.Status != RegistrationApplicationStatuses.UnderReview)
+        {
+            throw new InvalidOperationException(
+                $"Only applications under review can be approved. Current status: {application.Status}.");
+        }
+
+        var now = _clock.UtcNow;
+        var currentUserId = _currentUser.UserId;
+        var industry = new IndustryEntity
+        {
+            // This stable id is the idempotency key for application provisioning.
+            Id = application.Id,
+            CompanyName = application.CompanyName,
+            RegistrationId = $"IND-{application.Id:N}".ToUpperInvariant(),
+            GSTIN = application.GSTIN,
+            CIN = application.CIN,
+            Email = application.Email,
+            Phone = application.Phone,
+            Website = application.Website,
+            RegisteredAddress = application.RegisteredAddress,
+            FoundedYear = application.FoundedYear,
+            EmployeeCount = application.EmployeeCount,
+            Status = "Active",
+            SectorId = application.SectorId,
+            CreatedAt = now,
+            CreatedByUserId = currentUserId,
+            IsDeleted = false
+        };
+        var plant = new Plant
+        {
+            Id = Guid.NewGuid(),
+            IndustryId = industry.Id,
+            Name = application.PrimaryPlantName,
+            PlantCode = application.PrimaryPlantCode,
+            PlantType = application.PrimaryPlantType,
+            Address = application.PrimaryPlantAddress,
+            AnnualCapacity = application.PrimaryPlantAnnualCapacity,
+            EmployeeCount = application.PrimaryPlantEmployeeCount,
+            Latitude = application.PrimaryPlantLatitude,
+            Longitude = application.PrimaryPlantLongitude,
+            IsPrimary = true,
+            Status = "Active",
+            CreatedAt = now,
+            CreatedByUserId = currentUserId,
+            IsDeleted = false
+        };
+        var contact = new ContactPerson
+        {
+            Id = Guid.NewGuid(),
+            IndustryId = industry.Id,
+            FullName = application.PrimaryContactName,
+            Designation = application.PrimaryContactDesignation,
+            Email = application.PrimaryContactEmail,
+            Phone = application.PrimaryContactPhone,
+            IsPrimary = true,
+            CreatedAt = now,
+            CreatedByUserId = currentUserId,
+            IsDeleted = false
+        };
+
+        Transition(
+            application,
+            RegistrationApplicationStatuses.Approved,
+            applicantVisibleRemarks: null,
+            now);
+        application.ApprovedIndustryId = industry.Id;
+        application.DecisionAt = now;
+
+        _db.Industries.Add(industry);
+        _db.Plants.Add(plant);
+        _db.ContactPersons.Add(contact);
+        _db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            UserId = currentUserId,
+            Module = "Registration",
+            Action = "ApproveAndProvision",
+            EntityName = nameof(RegistrationApplication),
+            EntityId = application.Id,
+            Description = "Registration application approved and operational records provisioned.",
+            NewValuesJson = JsonSerializer.Serialize(new
+            {
+                IndustryId = industry.Id,
+                PlantId = plant.Id,
+                ContactPersonId = contact.Id
+            }),
+            EventTimestamp = now,
+            CreatedAt = now
+        });
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return ToApproval(industry, plant, contact, application.Id);
+    }
+
     public async Task<RegistrationApplicationDetailDto> RejectAsync(
         Guid applicationId,
         RejectRegistrationApplicationDto request)
@@ -211,6 +334,37 @@ public sealed class RegistrationApplicationReviewService
         application.UpdatedByUserId = currentUserId;
     }
 
+    private async Task<RegistrationApplicationApprovalDto>
+        GetExistingProvisioningAsync(RegistrationApplication application)
+    {
+        if (!application.ApprovedIndustryId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "The approved registration application has no provisioned industry link.");
+        }
+
+        var industry = await _db.Industries
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Id == application.ApprovedIndustryId.Value && !item.IsDeleted)
+            ?? throw new InvalidOperationException(
+                "The approved registration application references a missing industry.");
+        var plant = await _db.Plants
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.IndustryId == industry.Id && item.IsPrimary && !item.IsDeleted)
+            ?? throw new InvalidOperationException(
+                "The approved registration application references no primary plant.");
+        var contact = await _db.ContactPersons
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.IndustryId == industry.Id && item.IsPrimary && !item.IsDeleted)
+            ?? throw new InvalidOperationException(
+                "The approved registration application references no primary contact.");
+
+        return ToApproval(industry, plant, contact, application.Id);
+    }
+
     private void AddInternalRemarks(
         Guid applicationId,
         string? remarks,
@@ -283,5 +437,18 @@ public sealed class RegistrationApplicationReviewService
         SubmittedAt = application.CreatedAt,
         ReviewStartedAt = application.ReviewStartedAt,
         DecisionAt = application.DecisionAt
+    };
+
+    private static RegistrationApplicationApprovalDto ToApproval(
+        IndustryEntity industry,
+        Plant plant,
+        ContactPerson contact,
+        Guid applicationId) => new()
+    {
+        RegistrationApplicationId = applicationId,
+        IndustryId = industry.Id,
+        PlantId = plant.Id,
+        ContactPersonId = contact.Id,
+        IndustryRegistrationId = industry.RegistrationId
     };
 }

@@ -48,6 +48,12 @@ public sealed class RegistrationApplicationReviewController : ControllerBase
             [FromBody] RequestRegistrationInformationDto request) =>
         Ok(await _service.RequestInformationAsync(applicationId, request));
 
+    [HttpPost("{applicationId:guid}/approve")]
+    [ProducesResponseType(typeof(RegistrationApplicationApprovalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RegistrationApplicationApprovalDto>> ApproveAsync(
+        Guid applicationId) => Ok(await _service.ApproveAsync(applicationId));
+
     [HttpPost("{applicationId:guid}/reject")]
     [ProducesResponseType(typeof(RegistrationApplicationDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

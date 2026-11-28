@@ -69,16 +69,20 @@ public class IndustryRegistrationService
                 .Trim()
                 .ToLowerInvariant();
 
-        var sectorExists = await _context.Sectors
+        var sector = await _context.Sectors
             .AsNoTracking()
-            .AnyAsync(x =>
+            .Where(x =>
                 x.Id == request.SectorId &&
-                !x.IsDeleted);
+                !x.IsDeleted)
+            .Select(x => new { x.Name })
+            .SingleOrDefaultAsync();
 
-        if (!sectorExists)
+        if (sector is null ||
+            !PhaseOneRegistrationSectors.IsSupported(sector.Name))
         {
-            throw new InvalidOperationException(
-                "The selected sector does not exist or is inactive.");
+            throw new ArgumentException(
+                "Phase 1 registration is available only for Paper and Sugar sectors.",
+                nameof(request.SectorId));
         }
 
         var gstinExists = await _context.Industries

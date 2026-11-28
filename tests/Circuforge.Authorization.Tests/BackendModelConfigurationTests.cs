@@ -37,6 +37,17 @@ public sealed class BackendModelConfigurationTests
     }
 
     [Fact]
+    public void Marketplace_listing_version_is_a_store_generated_concurrency_token()
+    {
+        using var db = CreateNpgsqlContext();
+        var version = db.Model.FindEntityType(typeof(MarketplaceListing))!
+            .FindProperty(nameof(MarketplaceListing.Version))!;
+
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal(ValueGenerated.OnAddOrUpdate, version.ValueGenerated);
+    }
+
+    [Fact]
     public void Plant_location_relationship_is_optional()
     {
         using var db = CreateNpgsqlContext();

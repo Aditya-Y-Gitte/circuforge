@@ -122,6 +122,11 @@ public class MarketplaceListing : AuditableEntity
     public int TotalInquiries { get; set; }
 
     /// <summary>
+    /// PostgreSQL transaction identifier used for optimistic concurrency.
+    /// </summary>
+    public uint Version { get; private set; }
+
+    /// <summary>
     /// User favorites.
     /// </summary>
     public ICollection<FavoriteListing> Favorites

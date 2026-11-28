@@ -129,7 +129,7 @@ public class TransactionService : ITransactionService
             IsDeleted = false
         };
         await _db.Transactions.AddAsync(transaction);
-        await _db.SaveChangesAsync();
+        await SaveInventoryChangesAsync();
         return await BuildDetailsAsync(transaction.Id, industryId);
     }
 
@@ -217,7 +217,10 @@ public class TransactionService : ITransactionService
         else throw new ArgumentException("Action must be Confirm or Cancel.", nameof(dto.Action));
         transaction.Remarks = MergeRemarks(transaction.Remarks, dto.Remarks);
         Touch(transaction);
-        await _db.SaveChangesAsync();
+        if (string.Equals(action, "Cancel", StringComparison.OrdinalIgnoreCase))
+            await SaveInventoryChangesAsync();
+        else
+            await _db.SaveChangesAsync();
         return await BuildDetailsAsync(transactionId, industryId);
     }
 
@@ -306,8 +309,22 @@ public class TransactionService : ITransactionService
         transaction.CompletedDate=DateOnly.FromDateTime(_clock.UtcNow);
         transaction.Remarks=MergeRemarks(transaction.Remarks,dto.Remarks);
         Touch(transaction);
-        await _db.SaveChangesAsync();
+        await SaveInventoryChangesAsync();
         return await BuildDetailsAsync(transactionId,industryId);
+    }
+
+    private async Task SaveInventoryChangesAsync()
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new InvalidOperationException(
+                "Inventory or listing availability changed during this operation. Refresh and retry.",
+                exception);
+        }
     }
 
     private async Task ReconcileInventoryReservationAsync(

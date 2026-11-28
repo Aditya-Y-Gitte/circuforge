@@ -11,5 +11,7 @@ public sealed class MarketplaceListingConfiguration
     {
         builder.HasIndex(listing => listing.ListingCode)
             .IsUnique();
+        builder.Property(listing => listing.Version)
+            .IsRowVersion();
     }
 }

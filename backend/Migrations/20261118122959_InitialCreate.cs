@@ -1,4 +1,6 @@
 using System;
+using backend.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,6 +8,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace backend.Migrations;
 
 /// <inheritdoc />
+[DbContext(typeof(ApplicationDbContext))]
+[Migration("20261118122959_InitialCreate")]
 public partial class _20261118122959_InitialCreate : Migration
 {
     /// <inheritdoc />

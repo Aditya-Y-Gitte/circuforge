@@ -1,4 +1,6 @@
 using System;
+using backend.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,6 +8,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace backend.Migrations;
 
 /// <inheritdoc />
+[DbContext(typeof(ApplicationDbContext))]
+[Migration("20261124062226_newmigration_auth")]
 public partial class _20261124062226_newmigration_auth : Migration
 {
     /// <inheritdoc />

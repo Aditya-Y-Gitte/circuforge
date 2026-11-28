@@ -153,10 +153,9 @@ public sealed class RegistrationApplicationActivationService
         }
         else if (roleAssignment.IsDeleted)
         {
-            roleAssignment.IsDeleted = false;
-            roleAssignment.AssignedAt = now;
-            roleAssignment.UpdatedAt = now;
-            reactivatedRoleAssignment = true;
+            throw new InvalidOperationException(
+                "The applicant account is already activated. " +
+                "A removed organization administrator role cannot be restored through activation.");
         }
 
         if (createdUser || createdRoleAssignment || reactivatedRoleAssignment)

@@ -101,6 +101,53 @@ public sealed class RegistrationActivationTests
             user.Email == application.PrimaryContactEmail.ToLower()));
     }
 
+    [Fact]
+    public async Task ActivationReplayDoesNotRestoreRemovedOrganizationAdministratorRole()
+    {
+        var submission = await SubmitAndApproveApplicationAsync();
+        await EnsureOrganizationAdminRoleAsync();
+        var request = ActivationRequestData.Create(submission, ActivationPassword);
+
+        var activation = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations/activate",
+            request);
+        Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
+
+        Guid userId;
+        Guid roleId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var application = await db.RegistrationApplications.SingleAsync(item =>
+                item.ApplicationReference == submission.ApplicationReference);
+            userId = await db.Users
+                .Where(item => item.Email == application.PrimaryContactEmail.ToLower())
+                .Select(item => item.Id)
+                .SingleAsync();
+            roleId = await db.Roles
+                .Where(item => item.Name == AuthRoles.OrganizationAdmin)
+                .Select(item => item.Id)
+                .SingleAsync();
+            var assignment = await db.UserRoles.SingleAsync(item =>
+                item.UserId == userId && item.RoleId == roleId);
+            assignment.IsDeleted = true;
+            assignment.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        }
+
+        var replay = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations/activate",
+            request);
+
+        Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
+        using var verificationScope = _factory.Services.CreateScope();
+        var verificationDb = verificationScope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var persistedAssignment = await verificationDb.UserRoles.SingleAsync(item =>
+            item.UserId == userId && item.RoleId == roleId);
+        Assert.True(persistedAssignment.IsDeleted);
+    }
+
     private async Task<IndustryRegistrationResponseDto> SubmitAndApproveApplicationAsync()
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");

@@ -901,6 +901,8 @@ public sealed class AuthService : IAuthService
     private static bool RequiresIndustry(string role)
     {
         return role is
+            AuthRoles.OrganizationAdmin or
+            AuthRoles.OrganizationMember or
             AuthRoles.IndustryAdmin or
             AuthRoles.PlantUser or
             AuthRoles.ComplianceOfficer or
@@ -911,6 +913,18 @@ public sealed class AuthService : IAuthService
     {
         return role switch
         {
+            AuthRoles.GovernmentSuperAdmin =>
+                "/admin/dashboard",
+
+            AuthRoles.GovernmentOfficer =>
+                "/government/dashboard",
+
+            AuthRoles.OrganizationAdmin =>
+                "/industry/dashboard",
+
+            AuthRoles.OrganizationMember =>
+                "/industry/dashboard",
+
             AuthRoles.SuperAdmin =>
                 "/admin/dashboard",
 

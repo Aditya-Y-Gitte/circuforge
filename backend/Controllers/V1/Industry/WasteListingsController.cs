@@ -1,5 +1,45 @@
 using backend.DTOs.Marketplace;
+using backend.Security;
 using backend.Services.Marketplace;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-namespace backend.Controllers; [ApiController][Authorize][Route("api/waste/listings")] public class WasteListingsController : ControllerBase { private readonly IMarketplaceListingService _s; public WasteListingsController(IMarketplaceListingService s) => _s = s; [HttpPost] public async Task<ActionResult<MarketplaceListingDto>> Create(CreateMarketplaceListingDto d) { var x = await _s.CreateOwnedListingAsync(d); return Created($"/api/waste/listings/{x.Id}", x); } [HttpGet("{listingId:guid}")] public async Task<ActionResult<MarketplaceListingDetailsDto>> Details(Guid listingId) => Ok(await _s.GetVisibleDetailsAsync(listingId)); [HttpPut("{listingId:guid}")] public async Task<ActionResult<MarketplaceListingDto>> Update(Guid listingId, UpdateMarketplaceListingDto d) => Ok(await _s.UpdateOwnedListingAsync(listingId, d)); [HttpPatch("{listingId:guid}/status")] public async Task<ActionResult<ListingStatusResultDto>> Status(Guid listingId, ChangeMarketplaceListingStatusDto d) => Ok(await _s.ChangeOwnedStatusAsync(listingId, d)); }
+namespace backend.Controllers;
+
+[ApiController]
+[Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
+[Route("api/waste/listings")]
+public class WasteListingsController : ControllerBase
+{
+    private readonly IMarketplaceListingService _service;
+
+    public WasteListingsController(IMarketplaceListingService service) =>
+        _service = service;
+
+    [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
+    public async Task<ActionResult<MarketplaceListingDto>> Create(
+        CreateMarketplaceListingDto request)
+    {
+        var listing = await _service.CreateOwnedListingAsync(request);
+        return Created($"/api/waste/listings/{listing.Id}", listing);
+    }
+
+    [HttpGet("{listingId:guid}")]
+    public async Task<ActionResult<MarketplaceListingDetailsDto>> Details(
+        Guid listingId) =>
+        Ok(await _service.GetVisibleDetailsAsync(listingId));
+
+    [HttpPut("{listingId:guid}")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
+    public async Task<ActionResult<MarketplaceListingDto>> Update(
+        Guid listingId,
+        UpdateMarketplaceListingDto request) =>
+        Ok(await _service.UpdateOwnedListingAsync(listingId, request));
+
+    [HttpPatch("{listingId:guid}/status")]
+    [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
+    public async Task<ActionResult<ListingStatusResultDto>> Status(
+        Guid listingId,
+        ChangeMarketplaceListingStatusDto request) =>
+        Ok(await _service.ChangeOwnedStatusAsync(listingId, request));
+}

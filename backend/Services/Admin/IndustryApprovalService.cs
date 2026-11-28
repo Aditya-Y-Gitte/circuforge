@@ -2,6 +2,7 @@ using backend.Data;
 using backend.DTOs.Admin.IndustryApproval;
 using backend.Helpers;
 using backend.Models.Identity;
+using backend.Security;
 using backend.Services.Audit;
 using Microsoft.EntityFrameworkCore;
 
@@ -118,12 +119,12 @@ public class IndustryApprovalService
         var role =
             await _db.Roles
                 .FirstOrDefaultAsync(x =>
-                    x.Name == "INDUSTRY_ADMIN");
+                    x.Name == AuthRoles.OrganizationAdmin);
 
         if (role == null)
         {
             throw new Exception(
-                "INDUSTRY_ADMIN role not found");
+                "ORGANIZATION_ADMIN role not found");
         }
 
         var contact =

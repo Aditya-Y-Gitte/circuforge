@@ -1,5 +1,7 @@
 
 using backend.DTOs.Government.Compliance;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.Services.Government;
 using backend.Controllers.Government;
@@ -9,6 +11,7 @@ using backend.Controllers.Government;
 /// and compliance notice operations for government users.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
 [Route("api/government/compliance")]
 public class GovernmentComplianceController : ControllerBase
 {

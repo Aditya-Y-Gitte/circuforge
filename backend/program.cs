@@ -156,11 +156,11 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<
     ISectorService,
-    SectorService>(); 
+    SectorService>();
 
 builder.Services.AddScoped<
     IAuditService,
-    AuditService>();       
+    AuditService>();
 
 builder.Services.AddScoped<
     IWasteCategoryService,
@@ -403,3 +403,7 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
+
+public partial class Program
+{
+}

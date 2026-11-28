@@ -1,10 +1,13 @@
 using backend.DTOs.Admin.Sector;
 using backend.Services.Admin;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers.V1.Admin;
 
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentSuperAdmin)]
 [Route("api/v1/admin/sectors")]
 public class SectorController : ControllerBase
 {

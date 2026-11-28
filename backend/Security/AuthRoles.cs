@@ -7,6 +7,32 @@ namespace backend.Security;
 public static class AuthRoles
 {
     /// <summary>
+    /// Government super-administrator role for the Phase 1 platform.
+    /// </summary>
+    public const string GovernmentSuperAdmin =
+        "GOVERNMENT_SUPER_ADMIN";
+
+    /// <summary>
+    /// Government officer role for Phase 1 review and monitoring work.
+    /// </summary>
+    public const string GovernmentOfficer =
+        "GOVERNMENT_OFFICER";
+
+    /// <summary>
+    /// Organization administrator role for the Phase 1 platform.
+    /// </summary>
+    public const string OrganizationAdmin =
+        "ORGANIZATION_ADMIN";
+
+    /// <summary>
+    /// Organization member role for limited Phase 1 operational access.
+    /// </summary>
+    public const string OrganizationMember =
+        "ORGANIZATION_MEMBER";
+
+    // Legacy role identifiers remain supported for existing assignments. The
+    // policy configuration explicitly maps only verified equivalents below.
+    /// <summary>
     /// Platform-level administrator role.
     /// </summary>
     public const string SuperAdmin =
@@ -42,17 +68,4 @@ public static class AuthRoles
     public const string Viewer =
         "VIEWER";
 
-    /// <summary>
-    /// Gets all supported role names.
-    /// </summary>
-    public static IReadOnlyCollection<string> All { get; }
-        = new[]
-        {
-            SuperAdmin,
-            IndustryAdmin,
-            PlantUser,
-            GovernmentUser,
-            ComplianceOfficer,
-            Viewer
-        };
 }

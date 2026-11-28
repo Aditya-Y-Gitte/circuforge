@@ -1,5 +1,7 @@
 
 using backend.DTOs.Government.Reports;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.Services.Government;
 using backend.Controllers.Government;
@@ -8,6 +10,7 @@ using backend.Controllers.Government;
 /// Provides government reporting APIs.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
 [Route("api/government/reports")]
 public class GovernmentReportsController : ControllerBase
 {

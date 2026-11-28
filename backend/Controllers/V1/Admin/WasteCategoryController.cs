@@ -1,10 +1,13 @@
 using backend.DTOs.Admin.WasteCategory;
 using backend.Services.Admin;
+using backend.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers.V1.Admin;
 
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.GovernmentSuperAdmin)]
 [Route("api/v1/admin/waste-categories")]
 public class WasteCategoryController
     : ControllerBase

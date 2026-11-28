@@ -1,4 +1,5 @@
 using backend.DTOs.Industry;
+using backend.Security;
 using backend.Services.Industries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace backend.Controllers;
 /// <summary>Exposes authenticated industry-profile operations.</summary>
 [ApiController]
 [Route("api/industry")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
 public class IndustryController : ControllerBase
 {
     private readonly IIndustryService _service;

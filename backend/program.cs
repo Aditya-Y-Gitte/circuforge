@@ -115,6 +115,10 @@ builder.Services.AddScoped<
 // =========================================================
 
 builder.Services.AddScoped<
+    IGovernmentAccessGuard,
+    GovernmentAccessGuard>();
+
+builder.Services.AddScoped<
     IGovernmentDashboardService,
     GovernmentDashboardService>();
 

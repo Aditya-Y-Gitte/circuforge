@@ -123,6 +123,112 @@ public sealed class RegistrationSubmissionTests
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
+    public static TheoryData<string> TerminalApplicationStatuses => new()
+    {
+        RegistrationApplicationStatuses.Rejected,
+        RegistrationApplicationStatuses.Withdrawn
+    };
+
+    [Theory]
+    [MemberData(nameof(TerminalApplicationStatuses))]
+    public async Task TerminalApplicationIdentityCanBeResubmitted(string terminalStatus)
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var request = RegistrationRequestData.Create(paperSectorId);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.RegistrationApplications.Add(new RegistrationApplication
+            {
+                Id = Guid.NewGuid(),
+                ApplicationReference = $"REG-{Guid.NewGuid():N}".ToUpperInvariant(),
+                TrackingSecretHash = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+                Status = terminalStatus,
+                CompanyName = request.CompanyName,
+                GSTIN = request.GSTIN,
+                CIN = request.CIN,
+                Email = request.Email,
+                Phone = request.Phone,
+                RegisteredAddress = request.RegisteredAddress,
+                SectorId = request.SectorId,
+                PrimaryPlantName = request.PlantName,
+                PrimaryPlantCode = request.PlantCode,
+                PrimaryPlantType = request.PlantType,
+                PrimaryPlantAddress = request.PlantAddress,
+                PrimaryContactName = request.ContactName,
+                PrimaryContactDesignation = request.Designation,
+                PrimaryContactEmail = request.ContactEmail,
+                PrimaryContactPhone = request.ContactPhone,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            request);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    public static TheoryData<string> InvalidRegistrationInputs => new()
+    {
+        "GSTIN",
+        "CIN",
+        "CompanyEmail",
+        "CompanyPhone",
+        "Website",
+        "CompanyNameLength",
+        "RegisteredAddressLength",
+        "PlantCode",
+        "PlantNameLength",
+        "ContactEmail",
+        "ContactPhone",
+        "DesignationLength"
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidRegistrationInputs))]
+    public async Task SubmissionRejectsMalformedOrOversizedInput(string invalidField)
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var request = RegistrationRequestData.Create(paperSectorId);
+        ApplyInvalidInput(invalidField, request);
+
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SubmissionNormalizesIdentityAndPhoneFields()
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var request = RegistrationRequestData.Create(paperSectorId);
+        request.GSTIN = request.GSTIN.ToLowerInvariant();
+        request.CIN = request.CIN.ToLowerInvariant();
+        request.Phone = "+91 (98765) 43210";
+        request.ContactPhone = "+91-98765-43210";
+
+        var response = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            request);
+        var submission = await response.Content
+            .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var application = await db.RegistrationApplications.SingleAsync(item =>
+            item.ApplicationReference == submission!.ApplicationReference);
+        Assert.Equal(request.GSTIN.ToUpperInvariant(), application.GSTIN);
+        Assert.Equal(request.CIN.ToUpperInvariant(), application.CIN);
+        Assert.Equal("+919876543210", application.Phone);
+        Assert.Equal("+919876543210", application.PrimaryContactPhone);
+    }
+
     private static void ApplyDuplicateIdentity(
         string identityField,
         RegisterIndustryRequestDTO source,
@@ -146,6 +252,34 @@ public sealed class RegistrationSubmissionTests
                     "Unknown registration identity field.");
         }
     }
+
+    private static void ApplyInvalidInput(
+        string invalidField,
+        RegisterIndustryRequestDTO request)
+    {
+        switch (invalidField)
+        {
+            case "GSTIN": request.GSTIN = "27INVALID"; break;
+            case "CIN": request.CIN = "U123"; break;
+            case "CompanyEmail": request.Email = "not-an-email"; break;
+            case "CompanyPhone": request.Phone = "phone"; break;
+            case "Website": request.Website = "ftp://example.test"; break;
+            case "CompanyNameLength": request.CompanyName = new string('C', 201); break;
+            case "RegisteredAddressLength":
+                request.RegisteredAddress = new string('A', 1001);
+                break;
+            case "PlantCode": request.PlantCode = "invalid plant code!"; break;
+            case "PlantNameLength": request.PlantName = new string('P', 201); break;
+            case "ContactEmail": request.ContactEmail = "not-an-email"; break;
+            case "ContactPhone": request.ContactPhone = "phone"; break;
+            case "DesignationLength": request.Designation = new string('D', 151); break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(invalidField),
+                    invalidField,
+                    "Unknown invalid registration field.");
+        }
+    }
 }
 
 internal static class RegistrationRequestData
@@ -153,8 +287,8 @@ internal static class RegistrationRequestData
     public static RegisterIndustryRequestDTO Create(Guid sectorId) => new()
     {
         CompanyName = $"Registration {Guid.NewGuid():N}",
-        GSTIN = $"GSTIN-{Guid.NewGuid():N}",
-        CIN = $"CIN-{Guid.NewGuid():N}",
+        GSTIN = TestRegistrationIdentityData.CreateGstin(),
+        CIN = TestRegistrationIdentityData.CreateCin(),
         Email = $"{Guid.NewGuid():N}@example.test",
         Phone = "1000000000",
         RegisteredAddress = "Registration address",

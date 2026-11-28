@@ -149,6 +149,8 @@ public sealed class RegistrationApplicationReviewService
                 $"Only applications under review can be approved. Current status: {application.Status}.");
         }
 
+        await EnsureOperationalIdentityAvailableAsync(application);
+
         var now = _clock.UtcNow;
         var currentUserId = _currentUser.UserId;
         var industry = new IndustryEntity
@@ -361,9 +363,41 @@ public sealed class RegistrationApplicationReviewService
         }
 
         return await query.Include(application => application.Sector)
+            .Include(application => application.InformationRequests)
             .SingleOrDefaultAsync(application =>
                 application.Id == applicationId && !application.IsDeleted)
             ?? throw new KeyNotFoundException("Registration application was not found.");
+    }
+
+    private async Task EnsureOperationalIdentityAvailableAsync(
+        RegistrationApplication application)
+    {
+        if (await _db.Industries.AsNoTracking().AnyAsync(industry =>
+                industry.Id != application.Id &&
+                !industry.IsDeleted &&
+                industry.GSTIN == application.GSTIN))
+        {
+            throw new InvalidOperationException(
+                "An operational industry already uses this GSTIN.");
+        }
+
+        if (await _db.Industries.AsNoTracking().AnyAsync(industry =>
+                industry.Id != application.Id &&
+                !industry.IsDeleted &&
+                industry.CIN == application.CIN))
+        {
+            throw new InvalidOperationException(
+                "An operational industry already uses this CIN.");
+        }
+
+        if (await _db.Plants.AsNoTracking().AnyAsync(plant =>
+                plant.IndustryId != application.Id &&
+                !plant.IsDeleted &&
+                plant.PlantCode == application.PrimaryPlantCode))
+        {
+            throw new InvalidOperationException(
+                "An operational plant already uses this plant code.");
+        }
     }
 
     private void Transition(
@@ -499,7 +533,20 @@ public sealed class RegistrationApplicationReviewService
         PrimaryContactPhone = application.PrimaryContactPhone,
         SubmittedAt = application.CreatedAt,
         ReviewStartedAt = application.ReviewStartedAt,
-        DecisionAt = application.DecisionAt
+        DecisionAt = application.DecisionAt,
+        InformationRequests = application.InformationRequests
+            .Where(item => !item.IsDeleted)
+            .OrderBy(item => item.CreatedAt)
+            .Select(item => new RegistrationInformationRequestDto
+            {
+                Id = item.Id,
+                RequestDetails = item.RequestDetails,
+                Status = item.Status,
+                ApplicantResponse = item.ApplicantResponse,
+                RequestedAt = item.CreatedAt,
+                RespondedAt = item.RespondedAt
+            })
+            .ToList()
     };
 
     private static RegistrationApplicationApprovalDto ToApproval(

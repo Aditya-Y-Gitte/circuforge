@@ -357,6 +357,13 @@ public class MarketplaceListingService : IMarketplaceListingService
 
         var targetStatus = dto.Status.Trim();
 
+        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
+            !listing.WasteInventory.Plant.IsVerified)
+        {
+            throw new InvalidOperationException(
+                "The facility must be government verified before its listings can be published.");
+        }
+
         if (!AllowedStatusTransitions.TryGetValue(
                 listing.Status,
                 out var allowedStatuses) ||
@@ -410,6 +417,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 !x.IsDeleted &&
                 x.IsPublished &&
                 x.Status == "Published" &&
+                x.WasteInventory.Plant.IsVerified &&
                 !x.WasteInventory.IsDeleted);
 
         if (request.WasteTypeId.HasValue)

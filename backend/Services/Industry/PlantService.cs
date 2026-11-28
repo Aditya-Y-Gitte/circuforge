@@ -3,7 +3,9 @@ using backend.DTOs.Plants;
 using backend.Models.Industries;
 using backend.Models.Masters;
 using backend.Services.Infrastructure;
+using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
+using IndustryEntity = backend.Models.Industries.Industry;
 
 namespace backend.Services.Industries;
 
@@ -14,14 +16,18 @@ public class PlantService : IPlantService
     private readonly ApplicationDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _clock;
+    private readonly IRegistrationGovernmentNotificationService _notifications;
 
     /// <summary>Initializes the plant service.</summary>
     public PlantService(ApplicationDbContext db, ICurrentUserService currentUser,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IRegistrationGovernmentNotificationService notifications)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _notifications = notifications
+            ?? throw new ArgumentNullException(nameof(notifications));
     }
 
     /// <inheritdoc />
@@ -63,7 +69,7 @@ public class PlantService : IPlantService
         var location = await GetLocationAsync(dto.LocationId);
         var code = dto.PlantCode.Trim().ToUpperInvariant();
         if (await _db.Plants.AsNoTracking().AnyAsync(x =>
-            !x.IsDeleted && EF.Functions.ILike(x.PlantCode, code)))
+            !x.IsDeleted && x.PlantCode.ToUpper() == code))
             throw new InvalidOperationException(
                 "An active plant already exists with this plant code.");
         var now = _clock.UtcNow;
@@ -93,6 +99,11 @@ public class PlantService : IPlantService
         {
             if (plant.IsPrimary) await DemoteOtherPrimaries(industryId, null, now);
             await _db.Plants.AddAsync(plant);
+            await _notifications.QueueFacilityVerificationRequestedAsync(
+                plant.Id,
+                industry.CompanyName,
+                plant.Name,
+                _currentUser.UserId);
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
         }
@@ -164,6 +175,22 @@ public class PlantService : IPlantService
         return await _db.Locations.FirstOrDefaultAsync(x =>
             x.Id == locationId.Value && !x.IsDeleted)
             ?? throw new KeyNotFoundException("Location was not found.");
+    }
+     
+    private async Task<IndustryEntity> GetActiveIndustryAsync()
+    {
+        if (!_currentUser.IsAuthenticated)
+            throw new UnauthorizedAccessException("The request is not authenticated.");
+        var id = _currentUser.IndustryId is Guid value && value != Guid.Empty ? value :
+            throw new UnauthorizedAccessException(
+                "The current user is not associated with an industry.");
+        var industry = await _db.Industries.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == id && !x.IsDeleted)
+            ?? throw new KeyNotFoundException($"Industry with ID '{id}' was not found.");
+        if (!industry.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "The industry must be active before creating a facility.");
+        return industry;
     }
 
     private async Task DemoteOtherPrimaries(Guid industryId, Guid? exclude, DateTime now)

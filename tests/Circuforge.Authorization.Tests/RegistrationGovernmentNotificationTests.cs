@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using backend.Data;
 using backend.DTOs.Industry;
 using backend.DTOs.Notifications;
+using backend.DTOs.Plants;
 using backend.DTOs.Registration;
 using backend.Models.Identity;
+using backend.Models.Industries;
 using backend.Services.Registration;
 using backend.Security;
 using Microsoft.EntityFrameworkCore;
@@ -135,6 +137,123 @@ public sealed class RegistrationGovernmentNotificationTests
             item.Title == "Registration information resubmitted");
     }
 
+    [Fact]
+    public async Task LaterPlantCreationQueuesOneVerificationEventPerGovernmentRecipient()
+    {
+        var firstRecipientId = await CreateGovernmentRecipientAsync();
+        var secondRecipientId = await CreateGovernmentRecipientAsync();
+        var industryId = await CreateIndustryWithPrimaryPlantAsync("Active");
+        List<Guid> eligibleRecipientIds;
+        using (var recipientScope = _factory.Services.CreateScope())
+        {
+            var recipientDb = recipientScope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+            eligibleRecipientIds = await recipientDb.Users
+                .Where(user =>
+                    !user.IsDeleted &&
+                    user.IsActive &&
+                    user.UserRoles.Any(assignment =>
+                        !assignment.IsDeleted &&
+                        assignment.Role.IsActive &&
+                        (assignment.Role.Name == AuthRoles.GovernmentOfficer ||
+                         assignment.Role.Name == AuthRoles.GovernmentSuperAdmin ||
+                         assignment.Role.Name == AuthRoles.GovernmentUser ||
+                         assignment.Role.Name == AuthRoles.SuperAdmin)))
+                .Select(user => user.Id)
+                .ToListAsync();
+        }
+        var industryAdmin = _factory.CreateClient();
+        industryAdmin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeader,
+            AuthRoles.OrganizationAdmin);
+        industryAdmin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.OrganizationHeader,
+            industryId.ToString());
+        var response = await industryAdmin.PostAsJsonAsync(
+            "/api/industry/plants",
+            new CreatePlantDto
+            {
+                Name = "Secondary Recovery Plant",
+                PlantCode = $"PLT-{Guid.NewGuid():N}",
+                PlantType = "Recycling Facility",
+                Address = "Secondary plant address",
+                AnnualCapacity = 500,
+                EmployeeCount = 20
+            });
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.Created,
+            await response.Content.ReadAsStringAsync());
+        var plant = await response.Content.ReadFromJsonAsync<PlantDto>();
+
+        Assert.NotNull(plant);
+        Assert.False(plant!.IsVerified);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notifications = await db.Notifications
+            .Where(item =>
+                item.ReferenceId == plant.Id &&
+                item.ReferenceType == "Plant" &&
+                item.Title == "Facility verification requested")
+            .ToListAsync();
+
+        Assert.Equal(eligibleRecipientIds.Count, notifications.Count);
+        Assert.All(eligibleRecipientIds, recipientId =>
+            Assert.Single(notifications, item => item.UserId == recipientId));
+        Assert.Single(notifications, item => item.UserId == firstRecipientId);
+        Assert.Single(notifications, item => item.UserId == secondRecipientId);
+    }
+
+    [Theory]
+    [InlineData("PendingApproval")]
+    [InlineData("Suspended")]
+    public async Task NonActiveIndustryCannotCreatePlantOrVerificationEvent(
+        string industryStatus)
+    {
+        _ = await CreateGovernmentRecipientAsync();
+        var industryId = await CreateIndustryWithPrimaryPlantAsync(industryStatus);
+        var industryAdmin = _factory.CreateClient();
+        industryAdmin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.RoleHeader,
+            AuthRoles.OrganizationAdmin);
+        industryAdmin.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.OrganizationHeader,
+            industryId.ToString());
+        int notificationCountBefore;
+        using (var beforeScope = _factory.Services.CreateScope())
+        {
+            var beforeDb = beforeScope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+            notificationCountBefore = await beforeDb.Notifications.CountAsync(item =>
+                item.ReferenceType == "Plant" &&
+                item.Title == "Facility verification requested");
+        }
+
+        var response = await industryAdmin.PostAsJsonAsync(
+            "/api/industry/plants",
+            new CreatePlantDto
+            {
+                Name = "Ineligible Secondary Plant",
+                PlantCode = $"PLT-{Guid.NewGuid():N}",
+                PlantType = "Recycling Facility",
+                Address = "Secondary plant address",
+                AnnualCapacity = 500,
+                EmployeeCount = 20
+            });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Equal(1, await db.Plants.CountAsync(item =>
+            item.IndustryId == industryId));
+        Assert.Equal(
+            notificationCountBefore,
+            await db.Notifications.CountAsync(item =>
+                item.ReferenceType == "Plant" &&
+                item.Title == "Facility verification requested"));
+    }
+
     private HttpClient CreateGovernmentClient(Guid userId)
     {
         var client = _factory.CreateClient();
@@ -210,5 +329,47 @@ public sealed class RegistrationGovernmentNotificationTests
         });
         await db.SaveChangesAsync();
         return user.Id;
+    }
+
+    private async Task<Guid> CreateIndustryWithPrimaryPlantAsync(string status)
+    {
+        var sectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var industryId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        db.Industries.Add(new Industry
+        {
+            Id = industryId,
+            CompanyName = "Notification Industry",
+            RegistrationId = $"IND-{Guid.NewGuid():N}",
+            GSTIN = $"27ABCDE{Random.Shared.Next(1000, 9999)}F1Z5",
+            CIN = $"U12345MH2020PLC{Random.Shared.Next(100000, 999999)}",
+            Email = "notification-industry@example.test",
+            Phone = "+919876543210",
+            RegisteredAddress = "Registered address",
+            FoundedYear = 2020,
+            EmployeeCount = 50,
+            Status = status,
+            SectorId = sectorId,
+            CreatedAt = now
+        });
+        db.Plants.Add(new Plant
+        {
+            Id = Guid.NewGuid(),
+            IndustryId = industryId,
+            Name = "Primary Plant",
+            PlantCode = $"PLT-{Guid.NewGuid():N}",
+            PlantType = "Manufacturing",
+            Address = "Primary plant address",
+            AnnualCapacity = 1000,
+            EmployeeCount = 30,
+            IsPrimary = true,
+            Status = "Active",
+            IsVerified = true,
+            CreatedAt = now
+        });
+        await db.SaveChangesAsync();
+        return industryId;
     }
 }

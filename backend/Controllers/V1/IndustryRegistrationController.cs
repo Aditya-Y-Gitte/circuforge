@@ -98,11 +98,12 @@ public class IndustryRegistrationController : ControllerBase
     }
 
     /// <summary>
-    /// Retrieves the limited public status of an application. Both tracking
-    /// values are accepted only in the request body and are not logged.
+    /// Retrieves credential-scoped status, information requests, and
+    /// applicant-visible history. Both tracking values are accepted only in
+    /// the request body and are not logged.
     /// </summary>
     /// <param name="request">Application reference and tracking secret.</param>
-    /// <returns>The application reference, status, and submission time.</returns>
+    /// <returns>The applicant-safe tracking view.</returns>
     [HttpPost("tracking")]
     [AllowAnonymous]
     [EnableRateLimiting("RegistrationTracking")]

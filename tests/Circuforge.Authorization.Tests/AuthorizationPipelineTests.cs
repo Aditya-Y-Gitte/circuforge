@@ -105,7 +105,9 @@ public sealed class AuthorizationPipelineTests
         var response = await CreateRoleClient(AuthRoles.GovernmentOfficer)
             .GetAsync("/api/government/dashboard");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(
+            response.StatusCode == HttpStatusCode.OK,
+            await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -139,6 +141,9 @@ public sealed class AuthorizationPipelineTests
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.RoleHeader, role);
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserIdHeader,
+            Guid.NewGuid().ToString());
 
         if (organizationId.HasValue)
         {
@@ -251,8 +256,8 @@ public sealed class RegistrationScopeTests
         new()
         {
             CompanyName = $"{suffix} Registration {Guid.NewGuid():N}",
-            GSTIN = $"GSTIN-{Guid.NewGuid():N}",
-            CIN = $"CIN-{Guid.NewGuid():N}",
+            GSTIN = TestRegistrationIdentityData.CreateGstin(),
+            CIN = TestRegistrationIdentityData.CreateCin(),
             Email = $"{Guid.NewGuid():N}@example.test",
             Phone = "1000000000",
             RegisteredAddress = "Registration address",

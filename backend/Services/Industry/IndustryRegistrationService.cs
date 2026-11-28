@@ -1,10 +1,13 @@
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.DTOs.Registration;
 using backend.Models.Registration;
 using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace backend.Services.Industries;
 
@@ -14,6 +17,28 @@ namespace backend.Services.Industries;
 public class IndustryRegistrationService
     : IIndustryRegistrationService
 {
+    private static readonly Regex GstinPattern = new(
+        "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    private static readonly Regex CinPattern = new(
+        "^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    private static readonly Regex PhonePattern = new(
+        "^\\+?[1-9][0-9]{7,14}$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    private static readonly Regex PlantCodePattern = new(
+        "^[A-Z0-9][A-Z0-9_-]{0,99}$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
+
+    private static readonly EmailAddressAttribute EmailValidator = new();
+
     private readonly ApplicationDbContext _context;
     private readonly IRegistrationGovernmentNotificationService _notifications;
     private readonly ILogger<IndustryRegistrationService> _logger;
@@ -62,8 +87,7 @@ public class IndustryRegistrationService
         var email =
             request.Email.Trim().ToLowerInvariant();
 
-        var phone =
-            request.Phone.Trim();
+        var phone = NormalizePhone(request.Phone);
 
         var plantCode =
             request.PlantCode.Trim().ToUpperInvariant();
@@ -72,6 +96,8 @@ public class IndustryRegistrationService
             request.ContactEmail
                 .Trim()
                 .ToLowerInvariant();
+
+        var contactPhone = NormalizePhone(request.ContactPhone);
 
         var sector = await _context.Sectors
             .AsNoTracking()
@@ -87,6 +113,48 @@ public class IndustryRegistrationService
             throw new ArgumentException(
                 "Phase 1 registration is available only for Paper and Sugar sectors.",
                 nameof(request.SectorId));
+        }
+
+        var openApplicationWithGstin = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.GSTIN == gstin);
+        if (openApplicationWithGstin)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this GSTIN.");
+        }
+
+        var openApplicationWithCin = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.CIN == cin);
+        if (openApplicationWithCin)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this CIN.");
+        }
+
+        var openApplicationWithPlantCode = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.PrimaryPlantCode == plantCode);
+        if (openApplicationWithPlantCode)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this plant code.");
         }
 
         var gstinExists = await _context.Industries
@@ -166,7 +234,7 @@ public class IndustryRegistrationService
             PrimaryContactName = request.ContactName.Trim(),
             PrimaryContactDesignation = request.Designation.Trim(),
             PrimaryContactEmail = contactEmail,
-            PrimaryContactPhone = request.ContactPhone.Trim(),
+            PrimaryContactPhone = contactPhone,
             CreatedAt = currentTime,
             IsDeleted = false,
             StatusHistory =
@@ -245,7 +313,38 @@ public class IndustryRegistrationService
         {
             ApplicationReference = application.ApplicationReference,
             Status = application.Status,
-            SubmittedAt = application.CreatedAt
+            SubmittedAt = application.CreatedAt,
+            InformationRequests = await _context.RegistrationInformationRequests
+                .AsNoTracking()
+                .Where(item =>
+                    item.RegistrationApplicationId == application.Id &&
+                    !item.IsDeleted)
+                .OrderBy(item => item.CreatedAt)
+                .Select(item => new RegistrationInformationRequestDto
+                {
+                    Id = item.Id,
+                    RequestDetails = item.RequestDetails,
+                    Status = item.Status,
+                    ApplicantResponse = item.ApplicantResponse,
+                    RequestedAt = item.CreatedAt,
+                    RespondedAt = item.RespondedAt
+                })
+                .ToListAsync(),
+            StatusHistory = await _context.RegistrationApplicationStatusHistory
+                .AsNoTracking()
+                .Where(item =>
+                    item.RegistrationApplicationId == application.Id &&
+                    !item.IsDeleted)
+                .OrderBy(item => item.CreatedAt)
+                .Select(item => new RegistrationApplicationHistoryItemDto
+                {
+                    Id = item.Id,
+                    PreviousStatus = item.PreviousStatus,
+                    NewStatus = item.NewStatus,
+                    ApplicantVisibleRemarks = item.ApplicantVisibleRemarks,
+                    ChangedAt = item.CreatedAt
+                })
+                .ToListAsync()
         };
     }
 
@@ -259,29 +358,43 @@ public class IndustryRegistrationService
     private static void ValidateRequest(
         RegisterIndustryRequestDTO request)
     {
-        RequireText(
-            request.CompanyName,
-            nameof(request.CompanyName));
+        ValidateTextLength(request.CompanyName, nameof(request.CompanyName), 200);
 
         RequireText(
             request.GSTIN,
             nameof(request.GSTIN));
 
+        var gstin = request.GSTIN.Trim().ToUpperInvariant();
+        if (!GstinPattern.IsMatch(gstin) || gstin.StartsWith("00", StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "GSTIN must contain a valid 15-character state, PAN, entity, and checksum structure.",
+                nameof(request.GSTIN));
+        }
+
         RequireText(
             request.CIN,
             nameof(request.CIN));
 
-        RequireText(
-            request.Email,
-            nameof(request.Email));
+        var cin = request.CIN.Trim().ToUpperInvariant();
+        if (!CinPattern.IsMatch(cin))
+        {
+            throw new ArgumentException(
+                "CIN must use the 21-character company identification format.",
+                nameof(request.CIN));
+        }
 
-        RequireText(
-            request.Phone,
-            nameof(request.Phone));
+        ValidateEmail(request.Email, nameof(request.Email));
 
-        RequireText(
+        ValidatePhone(request.Phone, nameof(request.Phone));
+
+        ValidateTextLength(
             request.RegisteredAddress,
-            nameof(request.RegisteredAddress));
+            nameof(request.RegisteredAddress),
+            1000);
+
+        ValidateOptionalHttpUrl(request.Website, nameof(request.Website));
+        ValidateOptionalHttpUrl(request.LogoUrl, nameof(request.LogoUrl));
 
         ValidateIdentifier(
             request.SectorId,
@@ -297,21 +410,22 @@ public class IndustryRegistrationService
                 "Company employee count cannot be negative.");
         }
 
-        RequireText(
-            request.PlantName,
-            nameof(request.PlantName));
+        ValidateTextLength(request.PlantName, nameof(request.PlantName), 200);
 
         RequireText(
             request.PlantCode,
             nameof(request.PlantCode));
 
-        RequireText(
-            request.PlantType,
-            nameof(request.PlantType));
+        if (!PlantCodePattern.IsMatch(request.PlantCode.Trim().ToUpperInvariant()))
+        {
+            throw new ArgumentException(
+                "PlantCode may contain only letters, numbers, hyphens, and underscores.",
+                nameof(request.PlantCode));
+        }
 
-        RequireText(
-            request.PlantAddress,
-            nameof(request.PlantAddress));
+        ValidateTextLength(request.PlantType, nameof(request.PlantType), 100);
+
+        ValidateTextLength(request.PlantAddress, nameof(request.PlantAddress), 1000);
 
         if (request.AnnualCapacity <= 0)
         {
@@ -331,21 +445,82 @@ public class IndustryRegistrationService
             request.Latitude,
             request.Longitude);
 
-        RequireText(
-            request.ContactName,
-            nameof(request.ContactName));
+        ValidateTextLength(request.ContactName, nameof(request.ContactName), 200);
 
-        RequireText(
-            request.ContactEmail,
-            nameof(request.ContactEmail));
+        ValidateEmail(request.ContactEmail, nameof(request.ContactEmail));
 
-        RequireText(
-            request.ContactPhone,
-            nameof(request.ContactPhone));
+        ValidatePhone(request.ContactPhone, nameof(request.ContactPhone));
 
-        RequireText(
-            request.Designation,
-            nameof(request.Designation));
+        ValidateTextLength(request.Designation, nameof(request.Designation), 150);
+    }
+
+    private static void ValidateTextLength(
+        string? value,
+        string propertyName,
+        int maximumLength)
+    {
+        RequireText(value, propertyName);
+        if (value!.Trim().Length > maximumLength)
+        {
+            throw new ArgumentException(
+                $"{propertyName} cannot exceed {maximumLength} characters.",
+                propertyName);
+        }
+    }
+
+    private static void ValidateEmail(string? value, string propertyName)
+    {
+        RequireText(value, propertyName);
+        var email = value!.Trim();
+        if (email.Length > 320 || !EmailValidator.IsValid(email))
+        {
+            throw new ArgumentException(
+                $"{propertyName} must be a valid email address.",
+                propertyName);
+        }
+    }
+
+    private static void ValidatePhone(string? value, string propertyName)
+    {
+        RequireText(value, propertyName);
+        if (!PhonePattern.IsMatch(NormalizePhone(value!)))
+        {
+            throw new ArgumentException(
+                $"{propertyName} must contain 8 to 15 digits and may start with +.",
+                propertyName);
+        }
+    }
+
+    private static void ValidateOptionalHttpUrl(string? value, string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var url = value.Trim();
+        if (url.Length > 2048 ||
+            !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException(
+                $"{propertyName} must be an absolute HTTP or HTTPS URL.",
+                propertyName);
+        }
+    }
+
+    private static string NormalizePhone(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value.Trim())
+        {
+            if (character is not (' ' or '-' or '(' or ')'))
+            {
+                builder.Append(character);
+            }
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>

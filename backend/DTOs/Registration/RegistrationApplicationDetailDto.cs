@@ -34,4 +34,6 @@ public sealed class RegistrationApplicationDetailDto
     public DateTime SubmittedAt { get; set; }
     public DateTime? ReviewStartedAt { get; set; }
     public DateTime? DecisionAt { get; set; }
+    public IReadOnlyList<RegistrationInformationRequestDto> InformationRequests
+        { get; set; } = [];
 }

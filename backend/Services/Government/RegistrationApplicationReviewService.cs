@@ -363,6 +363,7 @@ public sealed class RegistrationApplicationReviewService
         }
 
         return await query.Include(application => application.Sector)
+            .Include(application => application.InformationRequests)
             .SingleOrDefaultAsync(application =>
                 application.Id == applicationId && !application.IsDeleted)
             ?? throw new KeyNotFoundException("Registration application was not found.");
@@ -532,7 +533,20 @@ public sealed class RegistrationApplicationReviewService
         PrimaryContactPhone = application.PrimaryContactPhone,
         SubmittedAt = application.CreatedAt,
         ReviewStartedAt = application.ReviewStartedAt,
-        DecisionAt = application.DecisionAt
+        DecisionAt = application.DecisionAt,
+        InformationRequests = application.InformationRequests
+            .Where(item => !item.IsDeleted)
+            .OrderBy(item => item.CreatedAt)
+            .Select(item => new RegistrationInformationRequestDto
+            {
+                Id = item.Id,
+                RequestDetails = item.RequestDetails,
+                Status = item.Status,
+                ApplicantResponse = item.ApplicantResponse,
+                RequestedAt = item.CreatedAt,
+                RespondedAt = item.RespondedAt
+            })
+            .ToList()
     };
 
     private static RegistrationApplicationApprovalDto ToApproval(

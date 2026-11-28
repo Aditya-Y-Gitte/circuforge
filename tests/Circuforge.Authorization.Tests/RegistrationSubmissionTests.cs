@@ -53,7 +53,7 @@ public sealed class RegistrationSubmissionTests
     }
 
     [Fact]
-    public async Task TrackingRequiresSecretAndReturnsOnlyLimitedStatus()
+    public async Task TrackingRequiresSecretAndReturnsOnlyApplicantSafeDetails()
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var client = _factory.CreateClient();

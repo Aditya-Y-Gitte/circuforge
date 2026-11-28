@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.DTOs.Registration;
 using backend.Models.Registration;
 using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
@@ -312,7 +313,38 @@ public class IndustryRegistrationService
         {
             ApplicationReference = application.ApplicationReference,
             Status = application.Status,
-            SubmittedAt = application.CreatedAt
+            SubmittedAt = application.CreatedAt,
+            InformationRequests = await _context.RegistrationInformationRequests
+                .AsNoTracking()
+                .Where(item =>
+                    item.RegistrationApplicationId == application.Id &&
+                    !item.IsDeleted)
+                .OrderBy(item => item.CreatedAt)
+                .Select(item => new RegistrationInformationRequestDto
+                {
+                    Id = item.Id,
+                    RequestDetails = item.RequestDetails,
+                    Status = item.Status,
+                    ApplicantResponse = item.ApplicantResponse,
+                    RequestedAt = item.CreatedAt,
+                    RespondedAt = item.RespondedAt
+                })
+                .ToListAsync(),
+            StatusHistory = await _context.RegistrationApplicationStatusHistory
+                .AsNoTracking()
+                .Where(item =>
+                    item.RegistrationApplicationId == application.Id &&
+                    !item.IsDeleted)
+                .OrderBy(item => item.CreatedAt)
+                .Select(item => new RegistrationApplicationHistoryItemDto
+                {
+                    Id = item.Id,
+                    PreviousStatus = item.PreviousStatus,
+                    NewStatus = item.NewStatus,
+                    ApplicantVisibleRemarks = item.ApplicantVisibleRemarks,
+                    ChangedAt = item.CreatedAt
+                })
+                .ToListAsync()
         };
     }
 

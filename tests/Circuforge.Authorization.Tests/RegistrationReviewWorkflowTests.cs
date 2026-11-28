@@ -167,12 +167,38 @@ public sealed class RegistrationReviewWorkflowTests
             $"/api/v1/government/registration-applications/{applicationId}/information-requests",
             new RequestRegistrationInformationDto
             {
-                ApplicantVisibleMessage = "Please provide a current permit."
+                ApplicantVisibleMessage = "Please provide a current permit.",
+                InternalRemarks = "Confirm the permit with the issuing office."
             });
         var informationRequestId = await db.RegistrationInformationRequests
             .Where(request => request.RegistrationApplicationId == applicationId)
             .Select(request => request.Id)
             .SingleAsync();
+
+        var trackingResponse = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations/tracking",
+            new RegistrationTrackingRequestDto
+            {
+                ApplicationReference = submission.ApplicationReference,
+                TrackingSecret = submission.TrackingSecret
+            });
+        var tracking = await trackingResponse.Content
+            .ReadFromJsonAsync<RegistrationTrackingResponseDto>();
+
+        Assert.Equal(HttpStatusCode.OK, trackingResponse.StatusCode);
+        Assert.NotNull(tracking);
+        var applicantRequest = Assert.Single(tracking!.InformationRequests);
+        Assert.Equal(informationRequestId, applicantRequest.Id);
+        Assert.Equal("Please provide a current permit.", applicantRequest.RequestDetails);
+        Assert.Equal("OPEN", applicantRequest.Status);
+        Assert.Null(applicantRequest.ApplicantResponse);
+        Assert.Contains(
+            tracking.StatusHistory,
+            item =>
+                item.NewStatus == RegistrationApplicationStatuses.MoreInformationRequired &&
+                item.ApplicantVisibleRemarks == "Please provide a current permit.");
+        var trackingJson = await trackingResponse.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Confirm the permit with the issuing office.", trackingJson);
 
         var resubmissionResponse = await _factory.CreateClient().PostAsJsonAsync(
             "/api/registrations/resubmit",
@@ -195,6 +221,21 @@ public sealed class RegistrationReviewWorkflowTests
         Assert.Equal(HttpStatusCode.OK, resubmissionResponse.StatusCode);
         Assert.NotNull(resubmitted);
         Assert.Equal(RegistrationApplicationStatuses.UnderReview, resubmitted!.Status);
+
+        var detailResponse = await officerClient.GetAsync(
+            $"/api/v1/government/registration-applications/{applicationId}");
+        var reviewerDetail = await detailResponse.Content
+            .ReadFromJsonAsync<RegistrationApplicationDetailDto>();
+
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+        Assert.NotNull(reviewerDetail);
+        var reviewedRequest = Assert.Single(reviewerDetail!.InformationRequests);
+        Assert.Equal(informationRequestId, reviewedRequest.Id);
+        Assert.Equal("RESPONDED", reviewedRequest.Status);
+        Assert.Equal(
+            "The renewed permit has been uploaded.",
+            reviewedRequest.ApplicantResponse);
+        Assert.NotNull(reviewedRequest.RespondedAt);
 
         var informationRequest = await db.RegistrationInformationRequests
             .SingleAsync(request =>

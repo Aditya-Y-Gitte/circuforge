@@ -1,0 +1,5 @@
+# Local environment and secret configuration
+.env
+.env.*
+**/appsettings.Local.json
+**/appsettings.*.Local.json

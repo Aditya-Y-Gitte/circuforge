@@ -3,6 +3,7 @@ using backend.DTOs.Common;
 using backend.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace backend.Controllers;
 
@@ -24,6 +25,7 @@ public sealed class AuthController : ControllerBase
     /// <summary>Authenticates a user for a verified selected role.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting("AuthenticationLogin")]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -37,6 +39,7 @@ public sealed class AuthController : ControllerBase
     /// <summary>Rotates a valid refresh token and returns a new token pair.</summary>
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting("AuthenticationRefresh")]
     [ProducesResponseType(typeof(RefreshTokenResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<RefreshTokenResponseDto>> RefreshAsync(
@@ -60,6 +63,7 @@ public sealed class AuthController : ControllerBase
     /// <summary>Begins password recovery without revealing account existence.</summary>
     [AllowAnonymous]
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("AuthenticationRecovery")]
     [ProducesResponseType(typeof(OperationResultDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<OperationResultDto>> ForgotPasswordAsync(
         [FromBody] ForgotPasswordDto dto,
@@ -71,6 +75,7 @@ public sealed class AuthController : ControllerBase
     /// <summary>Resets a password using a secure single-use token.</summary>
     [AllowAnonymous]
     [HttpPost("reset-password")]
+    [EnableRateLimiting("AuthenticationRecovery")]
     [ProducesResponseType(typeof(OperationResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

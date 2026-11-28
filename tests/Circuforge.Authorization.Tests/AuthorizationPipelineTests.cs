@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
+using backend.Controllers;
 using backend.Data;
 using backend.Data.Seed;
 using backend.DTOs.Industry;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -61,6 +63,37 @@ public sealed class AuthorizationPipelineTests
             new StringContent("{}", Encoding.UTF8, "application/json"));
 
         Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public void AuthenticationEndpointsHaveRecoveryAndAbuseRateLimits()
+    {
+        AssertRateLimit<AuthController>(
+            nameof(AuthController.LoginAsync),
+            "AuthenticationLogin");
+        AssertRateLimit<AuthController>(
+            nameof(AuthController.RefreshAsync),
+            "AuthenticationRefresh");
+        AssertRateLimit<AuthController>(
+            nameof(AuthController.ForgotPasswordAsync),
+            "AuthenticationRecovery");
+        AssertRateLimit<AuthController>(
+            nameof(AuthController.ResetPasswordAsync),
+            "AuthenticationRecovery");
+    }
+
+    private static void AssertRateLimit<TController>(
+        string methodName,
+        string policyName)
+    {
+        var method = typeof(TController).GetMethod(methodName);
+        Assert.NotNull(method);
+        var attribute = method!.GetCustomAttributes(
+            typeof(EnableRateLimitingAttribute),
+            inherit: true)
+            .Cast<EnableRateLimitingAttribute>()
+            .Single();
+        Assert.Equal(policyName, attribute.PolicyName);
     }
 
     [Fact]

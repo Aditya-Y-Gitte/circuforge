@@ -40,6 +40,14 @@ public interface IAuthService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Issues a short-lived reset code to an authorized administrator for
+    /// delivery to a user through an independently verified channel.
+    /// </summary>
+    Task<AdministrativePasswordResetDto> IssueAdministrativePasswordResetAsync(
+        Guid targetUserId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Resets a password using an unexpired, unused reset token.
     /// </summary>
     Task<OperationResultDto> ResetPasswordAsync(

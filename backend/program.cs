@@ -22,6 +22,7 @@ using backend.Data.Seed;
 using backend.Models.Identity;
 using Microsoft.AspNetCore.Identity;
 using System.Threading.RateLimiting;
+using backend.Services.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -95,6 +96,17 @@ builder.Services.AddRateLimiter(options =>
                 AutoReplenishment = true
             }));
     options.AddPolicy(
+        "AdministrativePasswordReset",
+        httpContext => RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy(
         "RegistrationSubmission",
         httpContext => RateLimitPartition.GetFixedWindowLimiter(
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -130,7 +142,6 @@ builder.Services.AddRateLimiter(options =>
 // - IJwtService
 // - IPasswordPolicyService
 // - IPasswordHasher<User>
-// - IPasswordResetDeliveryService
 // - ICurrentUserService
 // - IDateTimeProvider
 // - IHttpContextAccessor

@@ -1,5 +1,6 @@
 using backend.DTOs.Auth;
 using backend.DTOs.Common;
+using backend.Security;
 using backend.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,6 +71,27 @@ public sealed class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         return Ok(await _authService.ForgotPasswordAsync(dto, cancellationToken));
+    }
+
+    /// <summary>
+    /// Issues a one-time reset code to an administrator. The administrator
+    /// must hand the code to the user through an independently verified channel.
+    /// </summary>
+    [Authorize(Policy = AuthorizationPolicies.PasswordResetAdministration)]
+    [HttpPost("admin/password-reset/{userId:guid}")]
+    [EnableRateLimiting("AdministrativePasswordReset")]
+    [ProducesResponseType(
+        typeof(AdministrativePasswordResetDto),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<AdministrativePasswordResetDto>>
+        IssueAdministrativePasswordResetAsync(
+            Guid userId,
+            CancellationToken cancellationToken)
+    {
+        return Ok(await _authService.IssueAdministrativePasswordResetAsync(
+            userId,
+            cancellationToken));
     }
 
     /// <summary>Resets a password using a secure single-use token.</summary>

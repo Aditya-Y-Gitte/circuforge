@@ -66,6 +66,27 @@ public sealed class AuthorizationPipelineTests
     }
 
     [Fact]
+    public async Task AnonymousUserCannotIssueAdministrativePasswordReset()
+    {
+        var response = await _factory.CreateClient().PostAsync(
+            $"/api/auth/admin/password-reset/{Guid.NewGuid()}",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task OrganizationMemberCannotIssueAdministrativePasswordReset()
+    {
+        var response = await CreateRoleClient(AuthRoles.OrganizationMember)
+            .PostAsync(
+                $"/api/auth/admin/password-reset/{Guid.NewGuid()}",
+                content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public void AuthenticationEndpointsHaveRecoveryAndAbuseRateLimits()
     {
         AssertRateLimit<AuthController>(
@@ -80,6 +101,9 @@ public sealed class AuthorizationPipelineTests
         AssertRateLimit<AuthController>(
             nameof(AuthController.ResetPasswordAsync),
             "AuthenticationRecovery");
+        AssertRateLimit<AuthController>(
+            nameof(AuthController.IssueAdministrativePasswordResetAsync),
+            "AdministrativePasswordReset");
     }
 
     private static void AssertRateLimit<TController>(

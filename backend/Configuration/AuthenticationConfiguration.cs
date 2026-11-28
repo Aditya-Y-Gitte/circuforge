@@ -109,6 +109,14 @@ public static class AuthenticationConfiguration
                     AuthRoles.IndustryAdmin));
 
             options.AddPolicy(
+                AuthorizationPolicies.PasswordResetAdministration,
+                policy => policy.RequireRole(
+                    AuthRoles.OrganizationAdmin,
+                    AuthRoles.IndustryAdmin,
+                    AuthRoles.GovernmentSuperAdmin,
+                    AuthRoles.SuperAdmin));
+
+            options.AddPolicy(
                 AuthorizationPolicies.OrganizationOperationalAccess,
                 policy => policy.RequireRole(
                     AuthRoles.OrganizationAdmin,
@@ -121,7 +129,6 @@ public static class AuthenticationConfiguration
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IPasswordPolicyService, PasswordPolicyService>();
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-        services.AddScoped<IPasswordResetDeliveryService, UnavailablePasswordResetDeliveryService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 

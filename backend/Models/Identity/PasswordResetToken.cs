@@ -7,8 +7,8 @@ namespace backend.Models.Identity;
 /// </summary>
 /// <remarks>
 /// Only the cryptographic hash of the raw token is persisted.
-/// The raw token is delivered to the user once through the
-/// configured notification channel.
+/// The raw token is returned once to an authorized administrator
+/// for handoff through an independently verified channel.
 /// </remarks>
 public class PasswordResetToken : BaseEntity
 {

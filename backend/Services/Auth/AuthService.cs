@@ -3,6 +3,7 @@ using backend.Configuration;
 using backend.Data;
 using backend.DTOs.Auth;
 using backend.DTOs.Common;
+using backend.Models.Audit;
 using backend.Models.Identity;
 using backend.Security;
 using backend.Services.Infrastructure;
@@ -30,7 +31,6 @@ public sealed class AuthService : IAuthService
     private readonly IJwtService _jwtService;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IPasswordPolicyService _passwordPolicy;
-    private readonly IPasswordResetDeliveryService _resetDelivery;
     private readonly ICurrentUserService _currentUserService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly JwtOptions _jwtOptions;
@@ -45,7 +45,6 @@ public sealed class AuthService : IAuthService
         IJwtService jwtService,
         IPasswordHasher<User> passwordHasher,
         IPasswordPolicyService passwordPolicy,
-        IPasswordResetDeliveryService resetDelivery,
         ICurrentUserService currentUserService,
         IDateTimeProvider dateTimeProvider,
         IOptions<JwtOptions> jwtOptions,
@@ -63,9 +62,6 @@ public sealed class AuthService : IAuthService
 
         _passwordPolicy = passwordPolicy
             ?? throw new ArgumentNullException(nameof(passwordPolicy));
-
-        _resetDelivery = resetDelivery
-            ?? throw new ArgumentNullException(nameof(resetDelivery));
 
         _currentUserService = currentUserService
             ?? throw new ArgumentNullException(nameof(currentUserService));
@@ -441,93 +437,112 @@ public sealed class AuthService : IAuthService
         ArgumentNullException.ThrowIfNull(dto);
         RequireText(dto.Email, nameof(dto.Email));
 
-        const string PublicMessage =
-            "If the account exists, password-reset instructions have been sent.";
+        cancellationToken.ThrowIfCancellationRequested();
+        return Success(
+            "For account security, password-reset codes are issued by your organization administrator. Contact your administrator or platform support.");
+    }
 
-        var normalizedEmail = NormalizeEmail(dto.Email);
+    /// <inheritdoc />
+    public async Task<AdministrativePasswordResetDto>
+        IssueAdministrativePasswordResetAsync(
+            Guid targetUserId,
+            CancellationToken cancellationToken = default)
+    {
+        if (targetUserId == Guid.Empty)
+            throw new ArgumentException(
+                "User identifier is required.",
+                nameof(targetUserId));
+        if (!_currentUserService.IsAuthenticated)
+            throw new UnauthorizedAccessException(
+                "An authenticated administrator is required.");
 
-        var user = await _context.Users
+        var role = _currentUserService.Role;
+        var isPlatformAdministrator =
+            role.Equals(AuthRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase) ||
+            role.Equals(AuthRoles.GovernmentSuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isOrganizationAdministrator =
+            role.Equals(AuthRoles.OrganizationAdmin, StringComparison.OrdinalIgnoreCase) ||
+            role.Equals(AuthRoles.IndustryAdmin, StringComparison.OrdinalIgnoreCase);
+
+        if (!isPlatformAdministrator && !isOrganizationAdministrator)
+            throw new UnauthorizedAccessException(
+                "Only an organization or platform administrator can issue a reset code.");
+
+        if (targetUserId == _currentUserService.UserId)
+            throw new InvalidOperationException(
+                "Administrators cannot issue a reset code for their own account.");
+
+        var target = await _context.Users
             .FirstOrDefaultAsync(
-                existingUser =>
-                    !existingUser.IsDeleted &&
-                    existingUser.IsActive &&
-                    existingUser.Email.ToLower() == normalizedEmail,
-                cancellationToken);
+                user => user.Id == targetUserId &&
+                        !user.IsDeleted &&
+                        user.IsActive,
+                cancellationToken)
+            ?? throw new KeyNotFoundException("User was not found.");
 
-        if (user is null)
+        if (isOrganizationAdministrator &&
+            (!_currentUserService.IndustryId.HasValue ||
+             target.IndustryId != _currentUserService.IndustryId))
         {
-            _logger.LogInformation(
-                "Password recovery requested for an unknown account.");
-
-            return Success(PublicMessage);
+            throw new KeyNotFoundException("User was not found.");
         }
 
         var utcNow = _dateTimeProvider.UtcNow;
-
-        var activeTokens = await _context
-            .Set<PasswordResetToken>()
+        var resetTokens = await _context.PasswordResetTokens
             .Where(token =>
-                token.UserId == user.Id &&
+                token.UserId == target.Id &&
                 !token.IsDeleted &&
                 !token.UsedAt.HasValue &&
                 !token.RevokedAt.HasValue &&
                 token.ExpiresAt > utcNow)
             .ToListAsync(cancellationToken);
-
-        foreach (var token in activeTokens)
+        foreach (var token in resetTokens)
         {
             token.RevokedAt = utcNow;
-            token.RevocationReason = "Replaced";
+            token.RevocationReason = "AdminReissued";
             token.UpdatedAt = utcNow;
         }
 
-        var rawToken = Convert.ToBase64String(
-            RandomNumberGenerator.GetBytes(48));
-
-        var resetToken = new PasswordResetToken
+        var rawToken = Convert.ToHexString(
+            RandomNumberGenerator.GetBytes(32));
+        var expiresAt = utcNow.Add(PasswordResetLifetime);
+        _context.PasswordResetTokens.Add(new PasswordResetToken
         {
             Id = Guid.NewGuid(),
-            UserId = user.Id,
+            UserId = target.Id,
             TokenHash = _jwtService.HashToken(rawToken),
-            ExpiresAt = utcNow.Add(PasswordResetLifetime),
+            ExpiresAt = expiresAt,
             IpAddress = GetRemoteIpAddress(),
             UserAgent = GetUserAgent(),
             CreatedAt = utcNow,
             IsDeleted = false
-        };
-
-        await _context.Set<PasswordResetToken>().AddAsync(
-            resetToken,
-            cancellationToken);
+        });
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            UserId = _currentUserService.UserId,
+            Module = "Authentication",
+            Action = "IssueAdministrativePasswordReset",
+            EntityName = nameof(User),
+            EntityId = target.Id,
+            Description = "An administrator issued a short-lived password-reset code.",
+            EventTimestamp = utcNow,
+            CreatedAt = utcNow,
+            IsSuccess = true
+        });
 
         await _context.SaveChangesAsync(cancellationToken);
+        _logger.LogWarning(
+            "Administrator {AdministratorUserId} issued a password-reset code for user {TargetUserId}.",
+            _currentUserService.UserId,
+            target.Id);
 
-        try
+        return new AdministrativePasswordResetDto
         {
-            await _resetDelivery.SendAsync(
-                user,
-                rawToken,
-                cancellationToken);
-        }
-        catch (Exception exception)
-        {
-            // Return the same public response to prevent account or
-            // infrastructure discovery. Preserve the failure internally.
-            var failureTime = _dateTimeProvider.UtcNow;
-
-            resetToken.RevokedAt = failureTime;
-            resetToken.RevocationReason = "DeliveryFailed";
-            resetToken.UpdatedAt = failureTime;
-
-            await _context.SaveChangesAsync(cancellationToken);
-
-            _logger.LogError(
-                exception,
-                "Password-reset delivery failed for user {UserId}.",
-                user.Id);
-        }
-
-        return Success(PublicMessage);
+            UserId = target.Id,
+            ResetCode = rawToken,
+            ExpiresAt = expiresAt
+        };
     }
 
     /// <inheritdoc />

@@ -1,12 +1,12 @@
 namespace backend.DTOs.Auth;
 
 /// <summary>
-/// Represents a request to begin the password-recovery process.
+/// Represents a request for password-recovery guidance.
 /// </summary>
 /// <remarks>
-/// The public response to this request must remain identical
-/// regardless of whether the supplied email is registered. This
-/// prevents attackers from discovering existing user accounts.
+/// The public response must remain identical regardless of whether
+/// the supplied email is registered. Reset codes are issued only by
+/// authorized administrators; this endpoint never creates a token.
 /// </remarks>
 public class ForgotPasswordDto
 {

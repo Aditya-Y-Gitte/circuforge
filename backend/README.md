@@ -162,6 +162,37 @@ Jwt:SigningKey
 
 Do not commit, share, or include the output of `dotnet user-secrets list` in logs, screenshots, documentation, or pull requests.
 
+## Password recovery without email delivery
+
+The backend does not send password-reset emails or return reset codes from the
+anonymous forgot-password endpoint. The reset screen should tell the user to
+contact their organization administrator or platform support. This response
+is the same for every submitted email address.
+
+An organization administrator can issue a single-use code for an active user
+in the same organization:
+
+```text
+POST /api/auth/admin/password-reset/{userId}
+```
+
+Platform administrators can issue a code for any active user. The endpoint
+returns the raw code once; only its hash is stored. The administrator must
+verify the user's identity through an independently trusted channel and give
+them the code outside the reset UI. The code expires after 30 minutes. The
+user submits the code, their email, and a new password to:
+
+```text
+POST /api/auth/reset-password
+```
+
+The admin UI must show the code only once, warn against sharing it through an
+unverified channel, and never persist it in browser storage, logs, analytics,
+or audit records. If the code is lost or expires, an administrator must issue
+a new one. An administrator cannot issue a code for their own account; they
+must contact a platform administrator. Password reset revokes the user's
+active sessions.
+
 The application reads the PostgreSQL connection string through ASP.NET Core configuration:
 
 ```csharp

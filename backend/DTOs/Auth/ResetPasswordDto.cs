@@ -13,10 +13,11 @@ public class ResetPasswordDto
         = string.Empty;
 
     /// <summary>
-    /// Gets or sets the password-reset token delivered to the user.
+    /// Gets or sets the one-time password-reset code provided to the user
+    /// by an authorized administrator.
     /// </summary>
     /// <remarks>
-    /// The token must be valid, unexpired, unused, and associated
+    /// The code must be valid, unexpired, unused, and associated
     /// with the account identified by the supplied email address.
     /// </remarks>
     public string Token { get; set; }

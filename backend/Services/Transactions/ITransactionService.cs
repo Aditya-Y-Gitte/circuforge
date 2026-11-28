@@ -7,6 +7,9 @@ namespace backend.Services.Transactions;
 /// <summary>Defines transaction operations scoped to the authenticated buyer or seller.</summary>
 public interface ITransactionService
 {
+    Task<TransactionDetailsDto> CreateFromAgreementAsync(
+        Guid agreementId,
+        CreateTransactionFromAgreementDto dto);
     Task<TransactionListResponseDto> GetCurrentIndustryTransactionsAsync(TransactionSearchDto request);
     Task<TransactionDetailsDto> GetVisibleTransactionAsync(Guid transactionId);
     Task<TransactionDetailsDto> RespondAsync(Guid transactionId, RespondToTransactionDto dto);

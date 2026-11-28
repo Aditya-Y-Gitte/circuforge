@@ -21,9 +21,6 @@ public sealed class IndustryRegistryService : IIndustryRegistryService
         _guard.RequireGovernmentUser();
         filter ??= new IndustryRegistryFilterDto();
 
-        if (!string.IsNullOrWhiteSpace(filter.State))
-            throw new ArgumentException("State filtering is unavailable until Plant or Industry is linked to Location.");
-
         var query = _db.Industries.AsNoTracking().Where(x => !x.IsDeleted);
         if (!string.IsNullOrWhiteSpace(filter.SearchText))
         {
@@ -34,6 +31,14 @@ public sealed class IndustryRegistryService : IIndustryRegistryService
         }
         if (!string.IsNullOrWhiteSpace(filter.Sector))
             query = query.Where(x => EF.Functions.ILike(x.Sector.Name, filter.Sector.Trim()));
+        if (!string.IsNullOrWhiteSpace(filter.State))
+        {
+            var state = filter.State.Trim();
+            query = query.Where(x => x.Plants.Any(p =>
+                !p.IsDeleted &&
+                p.Location != null &&
+                EF.Functions.ILike(p.Location.State, state)));
+        }
         if (!string.IsNullOrWhiteSpace(filter.Status))
             query = query.Where(x => EF.Functions.ILike(x.Status, filter.Status.Trim()));
 
@@ -44,7 +49,10 @@ public sealed class IndustryRegistryService : IIndustryRegistryService
             RegistrationId = x.RegistrationId,
             GSTIN = x.GSTIN,
             SectorName = x.Sector.Name,
-            State = "Unspecified",
+            State = x.Plants.Where(p => !p.IsDeleted && p.Location != null)
+                .OrderByDescending(p => p.IsPrimary)
+                .Select(p => p.Location!.State)
+                .FirstOrDefault() ?? "Unspecified",
             PlantCount = x.Plants.Count(p => !p.IsDeleted),
             WasteListingCount = x.Plants.Where(p => !p.IsDeleted)
                 .SelectMany(p => _db.WasteInventories.Where(w => !w.IsDeleted && w.PlantId == p.Id))
@@ -89,7 +97,17 @@ public sealed class IndustryRegistryService : IIndustryRegistryService
                 .GroupBy(x => x.Sector.Name)
                 .Select(g => new IndustrySectorAnalyticsDto { SectorName = g.Key, IndustryCount = g.Count() })
                 .OrderByDescending(x => x.IndustryCount).ToListAsync(),
-            StateAnalytics = new()
+            StateAnalytics = await _db.Plants.AsNoTracking()
+                .Where(p => !p.IsDeleted && !p.Industry.IsDeleted && p.Location != null)
+                .GroupBy(p => p.Location!.State)
+                .Select(g => new IndustryStateAnalyticsDto
+                {
+                    StateName = g.Key,
+                    IndustryCount = g.Select(p => p.IndustryId).Distinct().Count()
+                })
+                .OrderByDescending(x => x.IndustryCount)
+                .ThenBy(x => x.StateName)
+                .ToListAsync()
         };
     }
 
@@ -106,7 +124,10 @@ public sealed class IndustryRegistryService : IIndustryRegistryService
                 RegistrationId = x.RegistrationId,
                 GSTIN = x.GSTIN,
                 SectorName = x.Sector.Name,
-                State = "Unspecified",
+                State = x.Plants.Where(p => !p.IsDeleted && p.Location != null)
+                    .OrderByDescending(p => p.IsPrimary)
+                    .Select(p => p.Location!.State)
+                    .FirstOrDefault() ?? "Unspecified",
                 ContactPerson = x.Contacts.Where(c => !c.IsDeleted && c.IsPrimary).Select(c => c.FullName).FirstOrDefault() ?? "",
                 Email = x.Email,
                 PlantCount = x.Plants.Count(p => !p.IsDeleted),

@@ -1,5 +1,6 @@
 using backend.DTOs.Payments;
 using backend.DTOs.Shipments;
+using backend.DTOs.TransactionDocuments;
 using backend.DTOs.Transactions;
 using backend.Security;
 using backend.Services.Transactions;
@@ -15,8 +16,21 @@ namespace backend.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _service;
+    private readonly ITransactionDocumentService _documents;
 
-    public TransactionsController(ITransactionService service) => _service = service;
+    public TransactionsController(
+        ITransactionService service,
+        ITransactionDocumentService documents)
+    {
+        _service = service ?? throw new ArgumentNullException(nameof(service));
+        _documents = documents ?? throw new ArgumentNullException(nameof(documents));
+    }
+
+    [HttpPost("from-agreement/{agreementId:guid}")]
+    public async Task<ActionResult<TransactionDetailsDto>> CreateFromAgreement(
+        Guid agreementId,
+        [FromBody] CreateTransactionFromAgreementDto dto) =>
+        Ok(await _service.CreateFromAgreementAsync(agreementId, dto));
 
     [HttpGet]
     public async Task<ActionResult<TransactionListResponseDto>> List(
@@ -51,5 +65,36 @@ public class TransactionsController : ControllerBase
     {
         var payment = await _service.AddPaymentAsync(transactionId, dto);
         return Created($"/api/transactions/{transactionId}", payment);
+    }
+
+    [HttpPost("{transactionId:guid}/documents")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<TransactionDocumentDto>> UploadDocument(
+        Guid transactionId,
+        [FromForm] UploadTransactionDocumentDto request,
+        CancellationToken cancellationToken)
+    {
+        var document = await _documents.UploadAsync(
+            transactionId,
+            request,
+            cancellationToken);
+        return CreatedAtAction(
+            nameof(DownloadDocument),
+            new { documentId = document.Id },
+            document);
+    }
+
+    [HttpGet("documents/{documentId:guid}/download")]
+    public async Task<IActionResult> DownloadDocument(
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        var document = await _documents.OpenAsync(
+            documentId,
+            cancellationToken);
+        return File(
+            document.Content,
+            document.ContentType,
+            document.DownloadFileName);
     }
 }

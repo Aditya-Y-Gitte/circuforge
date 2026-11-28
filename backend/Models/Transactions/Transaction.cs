@@ -89,6 +89,11 @@ public class Transaction : AuditableEntity
     public decimal Quantity { get; set; }
 
     /// <summary>
+    /// Indicates that this transaction reserved inventory and listing quantity.
+    /// </summary>
+    public bool InventoryReserved { get; set; }
+
+    /// <summary>
     /// Unit price.
     /// </summary>
     public decimal PricePerUnit { get; set; }

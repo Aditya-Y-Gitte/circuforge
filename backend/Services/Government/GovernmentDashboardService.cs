@@ -65,8 +65,16 @@ public sealed class GovernmentDashboardService : IGovernmentDashboardService
             {
                 MaterialName = x.ExchangeAgreement.ExchangeProposal.ExchangeMatch
                     .MarketplaceListing.WasteInventory.WasteType.Name,
-                SourceState = "Unspecified",
-                DestinationState = "Unspecified",
+                SourceState = x.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.Plant.Location == null
+                    ? "Unspecified"
+                    : x.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                        .MarketplaceListing.WasteInventory.Plant.Location!.State,
+                DestinationState = x.BuyerIndustry.Plants
+                    .Where(p => !p.IsDeleted && p.Location != null)
+                    .OrderByDescending(p => p.IsPrimary)
+                    .Select(p => p.Location!.State)
+                    .FirstOrDefault() ?? "Unspecified",
                 Quantity = x.Quantity,
                 ProgressPercentage = 100m
             }).ToListAsync();
@@ -80,7 +88,11 @@ public sealed class GovernmentDashboardService : IGovernmentDashboardService
                 Id = x.Id,
                 Title = x.Title,
                 IndustryName = x.ComplianceReview.ComplianceSubmission.Industry.CompanyName,
-                State = "Unspecified",
+                State = x.ComplianceReview.ComplianceSubmission.Industry.Plants
+                    .Where(p => !p.IsDeleted && p.Location != null)
+                    .OrderByDescending(p => p.IsPrimary)
+                    .Select(p => p.Location!.State)
+                    .FirstOrDefault() ?? "Unspecified",
                 Priority = x.Severity,
                 Detail = x.Description
             }).ToListAsync();
@@ -96,8 +108,66 @@ public sealed class GovernmentDashboardService : IGovernmentDashboardService
                 ActivityType = x.Module
             }).ToListAsync();
 
-        // State analytics require a Plant/Industry -> Location relationship.
-        response.StateCircularity = new();
+        var stateTotals = new Dictionary<
+            string,
+            (decimal Generated, decimal Exchanged)>(
+                StringComparer.OrdinalIgnoreCase);
+        var generatedByState = await _db.WasteInventories.AsNoTracking()
+            .Where(item =>
+                !item.IsDeleted &&
+                !item.Plant.IsDeleted &&
+                item.Plant.Location != null &&
+                !item.Plant.Location.IsDeleted)
+            .Select(item => new
+            {
+                State = item.Plant.Location!.State,
+                item.Quantity
+            })
+            .ToListAsync();
+        foreach (var item in generatedByState)
+        {
+            var state = item.State.Trim();
+            if (state.Length == 0)
+                continue;
+            var totals = stateTotals.GetValueOrDefault(state);
+            stateTotals[state] = (totals.Generated + item.Quantity, totals.Exchanged);
+        }
+
+        var exchangedByState = await completed
+            .Where(item =>
+                item.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.Plant.Location != null &&
+                !item.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.Plant.Location!.IsDeleted)
+            .Select(item => new
+            {
+                State = item.ExchangeAgreement.ExchangeProposal.ExchangeMatch
+                    .MarketplaceListing.WasteInventory.Plant.Location!.State,
+                item.Quantity
+            })
+            .ToListAsync();
+        foreach (var item in exchangedByState)
+        {
+            var state = item.State.Trim();
+            if (state.Length == 0)
+                continue;
+            var totals = stateTotals.GetValueOrDefault(state);
+            stateTotals[state] = (totals.Generated, totals.Exchanged + item.Quantity);
+        }
+
+        response.StateCircularity = stateTotals
+            .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(item => new StateCircularityDto
+            {
+                StateCode = item.Key.ToUpperInvariant(),
+                StateName = item.Key,
+                CircularityScore = item.Value.Generated <= 0
+                    ? 0m
+                    : Math.Round(
+                        item.Value.Exchanged * 100m / item.Value.Generated,
+                        2)
+            })
+            .ToList();
         return response;
     }
 }

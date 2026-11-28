@@ -10,6 +10,16 @@ public interface IGovernmentAccessGuard
 
 public sealed class GovernmentAccessGuard : IGovernmentAccessGuard
 {
+    private static readonly HashSet<string> AllowedRoles = new(
+        new[]
+        {
+            AuthRoles.GovernmentSuperAdmin,
+            AuthRoles.GovernmentOfficer,
+            AuthRoles.SuperAdmin,
+            AuthRoles.GovernmentUser
+        },
+        StringComparer.OrdinalIgnoreCase);
+
     private readonly ICurrentUserService _currentUser;
 
     public GovernmentAccessGuard(ICurrentUserService currentUser)
@@ -20,7 +30,7 @@ public sealed class GovernmentAccessGuard : IGovernmentAccessGuard
     public Guid RequireGovernmentUser()
     {
         if (!_currentUser.IsAuthenticated ||
-            !string.Equals(_currentUser.Role, AuthRoles.GovernmentUser, StringComparison.OrdinalIgnoreCase))
+            !AllowedRoles.Contains(_currentUser.Role))
         {
             throw new UnauthorizedAccessException("Government-user access is required.");
         }

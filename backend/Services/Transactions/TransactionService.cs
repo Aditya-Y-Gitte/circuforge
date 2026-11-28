@@ -25,6 +25,111 @@ public class TransactionService : ITransactionService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
+    public async Task<TransactionDetailsDto> CreateFromAgreementAsync(
+        Guid agreementId,
+        CreateTransactionFromAgreementDto dto)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        if (agreementId == Guid.Empty)
+            throw new ArgumentException(
+                "Agreement identifier is required.",
+                nameof(agreementId));
+        if (dto.Quantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(dto.Quantity));
+        var industryId = CurrentIndustryId();
+        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        if (dto.DeliveryDate < today)
+            throw new ArgumentException(
+                "Delivery date cannot be in the past.",
+                nameof(dto.DeliveryDate));
+
+        var agreement = await _db.ExchangeAgreements
+            .Include(item => item.ExchangeProposal)
+                .ThenInclude(proposal => proposal.ExchangeMatch)
+                    .ThenInclude(match => match.MarketplaceListing)
+                        .ThenInclude(listing => listing.WasteInventory)
+            .FirstOrDefaultAsync(item =>
+                item.Id == agreementId &&
+                !item.IsDeleted &&
+                !item.ExchangeProposal.IsDeleted)
+            ?? throw new KeyNotFoundException("Agreement was not found.");
+        if (industryId != agreement.ExchangeProposal.SellerIndustryId &&
+            industryId != agreement.ExchangeProposal.BuyerIndustryId)
+        {
+            throw new KeyNotFoundException(
+                "Agreement was not found for the current industry.");
+        }
+        if (agreement.Status != "Active")
+            throw new InvalidOperationException(
+                "Transactions can only be created under active agreements.");
+        if (agreement.ExpiryDate.HasValue && agreement.ExpiryDate.Value < today)
+            throw new InvalidOperationException("The agreement has expired.");
+        if (agreement.ExpiryDate.HasValue &&
+            dto.DeliveryDate > agreement.ExpiryDate.Value)
+            throw new ArgumentException(
+                "Delivery date cannot be after the agreement expiry date.",
+                nameof(dto.DeliveryDate));
+
+        var activeQuantity = await _db.Transactions
+            .Where(item =>
+                item.ExchangeAgreementId == agreementId &&
+                !item.IsDeleted &&
+                item.Status != TransactionStatus.Cancelled)
+            .SumAsync(item => (decimal?)item.Quantity) ?? 0;
+        if (dto.Quantity > agreement.ApprovedQuantity - activeQuantity)
+            throw new InvalidOperationException(
+                "Requested quantity exceeds the agreement's remaining quantity.");
+
+        var listing = agreement.ExchangeProposal.ExchangeMatch.MarketplaceListing;
+        var inventory = listing.WasteInventory;
+        if (listing.IsDeleted || inventory.IsDeleted ||
+            listing.Status is not ("Published" or "Reserved"))
+        {
+            throw new InvalidOperationException(
+                "The listing or its inventory is no longer available.");
+        }
+        if (dto.Quantity > listing.AvailableQuantity - listing.ReservedQuantity ||
+            dto.Quantity > inventory.AvailableQuantity)
+        {
+            throw new InvalidOperationException(
+                "Requested quantity exceeds currently available inventory.");
+        }
+
+        listing.ReservedQuantity += dto.Quantity;
+        inventory.ReservedQuantity += dto.Quantity;
+        inventory.AvailableQuantity -= dto.Quantity;
+        if (listing.AvailableQuantity - listing.ReservedQuantity <= 0)
+            listing.Status = "Reserved";
+        inventory.Status = inventory.AvailableQuantity <= 0
+            ? "OutOfStock"
+            : "Available";
+
+        var proposal = agreement.ExchangeProposal;
+        var transaction = new Transaction
+        {
+            Id = Guid.NewGuid(),
+            ExchangeAgreementId = agreement.Id,
+            TransactionNumber = CreateNumber("TXN"),
+            SellerIndustryId = proposal.SellerIndustryId,
+            BuyerIndustryId = proposal.BuyerIndustryId,
+            Quantity = dto.Quantity,
+            InventoryReserved = true,
+            PricePerUnit = agreement.ApprovedPricePerUnit,
+            TotalAmount = dto.Quantity * agreement.ApprovedPricePerUnit,
+            DeliveryDate = dto.DeliveryDate,
+            PaymentTerms = proposal.PaymentTerms,
+            TransportResponsibility = proposal.TransportResponsibility,
+            Status = TransactionStatus.Created,
+            Remarks = Optional(dto.Remarks),
+            CreatedAt = _clock.UtcNow,
+            CreatedByUserId = _currentUser.UserId,
+            IsDeleted = false
+        };
+        await _db.Transactions.AddAsync(transaction);
+        await _db.SaveChangesAsync();
+        return await BuildDetailsAsync(transaction.Id, industryId);
+    }
+
     public async Task<TransactionListResponseDto> GetCurrentIndustryTransactionsAsync(
         TransactionSearchDto request)
     {
@@ -103,6 +208,7 @@ public class TransactionService : ITransactionService
         {
             if (transaction.Status is not (TransactionStatus.Created or TransactionStatus.Confirmed))
                 throw new InvalidOperationException("Only Created or Confirmed transactions can be cancelled.");
+            await ReconcileInventoryReservationAsync(transaction, 0);
             transaction.Status = TransactionStatus.Cancelled;
         }
         else throw new ArgumentException("Action must be Confirm or Cancel.", nameof(dto.Action));
@@ -183,6 +289,7 @@ public class TransactionService : ITransactionService
         var delivered = shipments.Where(x => x.Status == ShipmentStatus.Delivered).Sum(x => x.Quantity);
         if (delivered <= 0 || delivered > transaction.Quantity)
             throw new InvalidOperationException("Delivered shipment quantity is invalid.");
+        await ReconcileInventoryReservationAsync(transaction, delivered);
         var paid = await _db.Payments.AsNoTracking().Where(x => x.TransactionId == transactionId &&
             !x.IsDeleted && x.Status == PaymentStatus.Paid).SumAsync(x => (decimal?)x.Amount) ?? 0;
         if (paid < transaction.TotalAmount &&
@@ -198,6 +305,48 @@ public class TransactionService : ITransactionService
         Touch(transaction);
         await _db.SaveChangesAsync();
         return await BuildDetailsAsync(transactionId,industryId);
+    }
+
+    private async Task ReconcileInventoryReservationAsync(
+        Transaction transaction,
+        decimal deliveredQuantity)
+    {
+        if (!transaction.InventoryReserved)
+            return;
+
+        var agreement = await _db.ExchangeAgreements
+            .Include(item => item.ExchangeProposal)
+                .ThenInclude(proposal => proposal.ExchangeMatch)
+                    .ThenInclude(match => match.MarketplaceListing)
+                        .ThenInclude(listing => listing.WasteInventory)
+            .FirstOrDefaultAsync(item => item.Id == transaction.ExchangeAgreementId)
+            ?? throw new InvalidOperationException(
+                "Transaction agreement or inventory could not be found.");
+        var listing = agreement.ExchangeProposal.ExchangeMatch.MarketplaceListing;
+        var inventory = listing.WasteInventory;
+        if (listing.ReservedQuantity < transaction.Quantity ||
+            inventory.ReservedQuantity < transaction.Quantity ||
+            deliveredQuantity < 0 ||
+            deliveredQuantity > transaction.Quantity ||
+            inventory.Quantity < deliveredQuantity ||
+            listing.AvailableQuantity < deliveredQuantity)
+        {
+            throw new InvalidOperationException(
+                "Inventory reservation is inconsistent with this transaction.");
+        }
+
+        listing.ReservedQuantity -= transaction.Quantity;
+        listing.AvailableQuantity -= deliveredQuantity;
+        inventory.ReservedQuantity -= transaction.Quantity;
+        inventory.Quantity -= deliveredQuantity;
+        inventory.AvailableQuantity += transaction.Quantity - deliveredQuantity;
+        listing.Status = listing.AvailableQuantity - listing.ReservedQuantity <= 0
+            ? "Sold"
+            : "Published";
+        inventory.Status = inventory.AvailableQuantity <= 0
+            ? "OutOfStock"
+            : "Available";
+        transaction.InventoryReserved = false;
     }
 
     public async Task<PaymentDto> AddPaymentAsync(Guid transactionId, CreatePaymentDto dto)
@@ -331,7 +480,7 @@ public class TransactionService : ITransactionService
                 DocumentNumber = x.DocumentNumber,
                 DocumentName = x.DocumentName,
                 DocumentType = x.DocumentType,
-                FileUrl = x.FileUrl,
+                FileUrl = $"/api/transactions/documents/{x.Id}/download",
                 FileType = x.FileType,
                 FileSize = x.FileSize,
                 IssueDate = x.IssueDate,

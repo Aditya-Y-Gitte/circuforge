@@ -20,6 +20,7 @@ using backend.Data.Seed;
 
 using backend.Models.Identity;
 using Microsoft.AspNetCore.Identity;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +53,25 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 // =========================================================
 
 builder.Services.AddControllers();
+
+// Tracking credentials are accepted by an anonymous endpoint. Partition by
+// remote address and do not queue excess requests so secret guessing cannot
+// consume server capacity.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(
+        "RegistrationTracking",
+        httpContext => RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 // =========================================================
 // Authentication and authorization
@@ -389,6 +409,8 @@ if (app.Environment.IsDevelopment())
 {
     app.UseCors(DevelopmentCorsPolicy);
 }
+
+app.UseRateLimiter();
 
 // Authentication must always execute before authorization.
 app.UseAuthentication();

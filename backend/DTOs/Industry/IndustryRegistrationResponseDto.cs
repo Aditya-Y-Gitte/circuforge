@@ -1,8 +1,9 @@
 namespace backend.DTOs.Industry;
 
 /// <summary>
-/// Represents the response returned after successfully
-/// submitting a temporary industry registration.
+/// Represents the response returned after submitting a registration
+/// application. The tracking secret is returned only at submission time and
+/// is never persisted in plaintext.
 /// </summary>
 public class IndustryRegistrationResponseDto
 {
@@ -16,6 +17,19 @@ public class IndustryRegistrationResponseDto
     /// Gets or sets the current registration status.
     /// </summary>
     public string Status { get; set; }
+        = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the opaque reference used with the tracking secret.
+    /// </summary>
+    public string ApplicationReference { get; set; }
+        = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the one-time tracking secret. Applicants must store it
+    /// securely because the service stores only its hash.
+    /// </summary>
+    public string TrackingSecret { get; set; }
         = string.Empty;
 
     /// <summary>

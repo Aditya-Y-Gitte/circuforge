@@ -30,9 +30,8 @@ public interface IIndustryRegistrationService
     /// or required registration information is invalid.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// Thrown when an active
-    /// industry already uses the GSTIN or CIN, an active plant
-    /// already uses the plant code, or registration cannot be saved.
+    /// Thrown when an open application or active operational record already
+    /// uses the GSTIN, CIN, or plant code, or registration cannot be saved.
     /// </exception>
     Task<IndustryRegistrationResponseDto> RegisterAsync(
         RegisterIndustryRequestDTO request);

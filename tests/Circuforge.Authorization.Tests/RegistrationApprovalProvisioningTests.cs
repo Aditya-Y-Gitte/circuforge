@@ -163,6 +163,40 @@ public sealed class RegistrationApprovalProvisioningTests
         Assert.False(await db.Industries.AnyAsync(item => item.Id == applicationId));
     }
 
+    public static TheoryData<string> OperationalIdentityCases => new()
+    {
+        "GSTIN",
+        "CIN",
+        "PlantCode"
+    };
+
+    [Theory]
+    [MemberData(nameof(OperationalIdentityCases))]
+    public async Task ApprovalRechecksOperationalIdentityBeforeProvisioning(
+        string identityField)
+    {
+        var submission = await SubmitPaperApplicationAsync();
+        var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
+        await SeedOperationalIdentityCollisionAsync(applicationId, identityField);
+        var officer = CreateGovernmentOfficerClient();
+        var review = await officer.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/start-review",
+            content: null);
+
+        var approval = await officer.PostAsync(
+            $"/api/v1/government/registration-applications/{applicationId}/approve",
+            content: null);
+
+        Assert.Equal(HttpStatusCode.OK, review.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, approval.StatusCode);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var application = await db.RegistrationApplications.SingleAsync(item =>
+            item.Id == applicationId);
+        Assert.Equal(RegistrationApplicationStatuses.UnderReview, application.Status);
+        Assert.False(await db.Industries.AnyAsync(item => item.Id == applicationId));
+    }
+
     [Fact]
     public async Task LegacyDirectApprovalRouteIsGone()
     {
@@ -203,5 +237,51 @@ public sealed class RegistrationApprovalProvisioningTests
             .Where(item => item.ApplicationReference == applicationReference)
             .Select(item => item.Id)
             .SingleAsync();
+    }
+
+    private async Task SeedOperationalIdentityCollisionAsync(
+        Guid applicationId,
+        string identityField)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var application = await db.RegistrationApplications.SingleAsync(item =>
+            item.Id == applicationId);
+        var industryId = Guid.NewGuid();
+        db.Industries.Add(new Industry
+        {
+            Id = industryId,
+            CompanyName = "Existing Operational Identity",
+            RegistrationId = $"IND-{industryId:N}",
+            GSTIN = identityField == "GSTIN"
+                ? application.GSTIN
+                : $"GSTIN-{Guid.NewGuid():N}",
+            CIN = identityField == "CIN"
+                ? application.CIN
+                : $"CIN-{Guid.NewGuid():N}",
+            Email = $"existing-{Guid.NewGuid():N}@example.test",
+            Phone = "1000000002",
+            RegisteredAddress = "Existing operational address",
+            SectorId = application.SectorId,
+            Status = "Active",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        if (identityField == "PlantCode")
+        {
+            db.Plants.Add(new Plant
+            {
+                Id = Guid.NewGuid(),
+                IndustryId = industryId,
+                Name = "Existing Operational Plant",
+                PlantCode = application.PrimaryPlantCode,
+                PlantType = "Manufacturing",
+                Address = "Existing plant address",
+                Status = "Active",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await db.SaveChangesAsync();
     }
 }

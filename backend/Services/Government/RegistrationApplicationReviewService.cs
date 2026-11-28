@@ -149,6 +149,8 @@ public sealed class RegistrationApplicationReviewService
                 $"Only applications under review can be approved. Current status: {application.Status}.");
         }
 
+        await EnsureOperationalIdentityAvailableAsync(application);
+
         var now = _clock.UtcNow;
         var currentUserId = _currentUser.UserId;
         var industry = new IndustryEntity
@@ -364,6 +366,37 @@ public sealed class RegistrationApplicationReviewService
             .SingleOrDefaultAsync(application =>
                 application.Id == applicationId && !application.IsDeleted)
             ?? throw new KeyNotFoundException("Registration application was not found.");
+    }
+
+    private async Task EnsureOperationalIdentityAvailableAsync(
+        RegistrationApplication application)
+    {
+        if (await _db.Industries.AsNoTracking().AnyAsync(industry =>
+                industry.Id != application.Id &&
+                !industry.IsDeleted &&
+                industry.GSTIN == application.GSTIN))
+        {
+            throw new InvalidOperationException(
+                "An operational industry already uses this GSTIN.");
+        }
+
+        if (await _db.Industries.AsNoTracking().AnyAsync(industry =>
+                industry.Id != application.Id &&
+                !industry.IsDeleted &&
+                industry.CIN == application.CIN))
+        {
+            throw new InvalidOperationException(
+                "An operational industry already uses this CIN.");
+        }
+
+        if (await _db.Plants.AsNoTracking().AnyAsync(plant =>
+                plant.IndustryId != application.Id &&
+                !plant.IsDeleted &&
+                plant.PlantCode == application.PrimaryPlantCode))
+        {
+            throw new InvalidOperationException(
+                "An operational plant already uses this plant code.");
+        }
     }
 
     private void Transition(

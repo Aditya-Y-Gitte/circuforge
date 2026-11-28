@@ -94,6 +94,58 @@ public sealed class RegistrationSubmissionTests
             "The application could not be found.",
             await invalidResponse.Content.ReadAsStringAsync());
     }
+
+    public static TheoryData<string> OpenApplicationIdentityCases => new()
+    {
+        "GSTIN",
+        "CIN",
+        "PlantCode"
+    };
+
+    [Theory]
+    [MemberData(nameof(OpenApplicationIdentityCases))]
+    public async Task SubmissionRejectsIdentityAlreadyUsedByOpenApplication(
+        string identityField)
+    {
+        var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
+        var original = RegistrationRequestData.Create(paperSectorId);
+        var duplicate = RegistrationRequestData.Create(paperSectorId);
+        ApplyDuplicateIdentity(identityField, original, duplicate);
+
+        var first = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            original);
+        var second = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/registrations",
+            duplicate);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+
+    private static void ApplyDuplicateIdentity(
+        string identityField,
+        RegisterIndustryRequestDTO source,
+        RegisterIndustryRequestDTO target)
+    {
+        switch (identityField)
+        {
+            case "GSTIN":
+                target.GSTIN = source.GSTIN;
+                break;
+            case "CIN":
+                target.CIN = source.CIN;
+                break;
+            case "PlantCode":
+                target.PlantCode = source.PlantCode;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(identityField),
+                    identityField,
+                    "Unknown registration identity field.");
+        }
+    }
 }
 
 internal static class RegistrationRequestData

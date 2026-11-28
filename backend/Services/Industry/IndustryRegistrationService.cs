@@ -89,6 +89,48 @@ public class IndustryRegistrationService
                 nameof(request.SectorId));
         }
 
+        var openApplicationWithGstin = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.GSTIN == gstin);
+        if (openApplicationWithGstin)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this GSTIN.");
+        }
+
+        var openApplicationWithCin = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.CIN == cin);
+        if (openApplicationWithCin)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this CIN.");
+        }
+
+        var openApplicationWithPlantCode = await _context.RegistrationApplications
+            .AsNoTracking()
+            .AnyAsync(application =>
+                !application.IsDeleted &&
+                application.Status != RegistrationApplicationStatuses.Approved &&
+                application.Status != RegistrationApplicationStatuses.Rejected &&
+                application.Status != RegistrationApplicationStatuses.Withdrawn &&
+                application.PrimaryPlantCode == plantCode);
+        if (openApplicationWithPlantCode)
+        {
+            throw new InvalidOperationException(
+                "An open registration application already uses this plant code.");
+        }
+
         var gstinExists = await _context.Industries
             .AsNoTracking()
             .AnyAsync(x =>

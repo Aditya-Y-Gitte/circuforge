@@ -25,9 +25,6 @@ obj/
 # Logs
 *.log
 
-# Entity Framework
-Migrations/*.Designer.cs
-
 # Publish output
 publish/
 

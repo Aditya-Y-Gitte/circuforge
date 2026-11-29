@@ -235,41 +235,41 @@ No code should manually locate or read the User Secrets JSON file.
 
 ---
 
-## Create Database Schema
+## Inspect or Change Database Schema
 
-Install EF Core tooling if not already available:
-
-```powershell
-dotnet tool install --global dotnet-ef
-```
-
-Verify installation:
+The repository already contains its migration history. Use an EF Core CLI version
+that matches the EF Core packages in `backend.csproj` (currently 11.x):
 
 ```powershell
 dotnet ef --version
 ```
 
-Create a migration:
+List the committed migrations without connecting to a database:
 
 ```powershell
-dotnet ef migrations add InitialCreate `
+dotnet ef migrations list --no-connect `
     --project .\backend\backend.csproj `
     --startup-project .\backend\backend.csproj
 ```
 
-Apply migration:
+Do not create a second `InitialCreate` migration. Generate a new migration only
+for a reviewed model/schema change; review the migration source, designer file,
+and model snapshot together:
+
+```powershell
+dotnet ef migrations add <MigrationName> `
+    --project .\backend\backend.csproj `
+    --startup-project .\backend\backend.csproj
+```
+
+Applying a migration changes a database. Run this only for an explicitly
+approved environment after the generated SQL and backup/rollback plan have
+been reviewed:
 
 ```powershell
 dotnet ef database update `
     --project .\backend\backend.csproj `
     --startup-project .\backend\backend.csproj
-```
-
-Expected result:
-
-```text
-Database created successfully.
-Tables created successfully.
 ```
 
 ---
@@ -372,21 +372,31 @@ backend/
 │   ├── ApplicationDbContext.cs
 │   └── SeedData.cs
 │
-├── DTO/
+├── Modules/
+│   ├── Identity/
+│   ├── Registration/
+│   ├── MasterData/
+│   ├── Industry/
+│   ├── Plant/
+│   ├── Waste/
+│   ├── Marketplace/
+│   ├── Exchange/
+│   ├── Transactions/
+│   ├── Compliance/
+│   ├── Government/
+│   ├── Notifications/
+│   └── Audit/
+│
+├── DTOs/
 │   ├── Common/
-│   └── Industry/
+│   └── shared and legacy API contracts
 │
 ├── Middleware/
 │
 ├── Migrations/
 │
-├── Models/
-│
-├── Repositories/
-│   └── Interfaces/
-│
 ├── Services/
-│   └── Interfaces/
+│   └── shared infrastructure and cross-cutting services
 │
 ├── appsettings.json
 ├── appsettings.Development.json

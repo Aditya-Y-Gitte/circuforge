@@ -6,8 +6,16 @@ circular-economy workflows.
 ## Repository layout
 
 - `backend/` - the ASP.NET Core Web API.
+- `backend/Modules/` - logical owners for domain entities, contracts,
+  configurations, and services. Modules remain part of one API and one EF Core
+  model; they are not separately deployed services.
+- `backend/Data/ApplicationDbContext.cs` - the shared EF Core unit of work and
+  model-mapping root.
 - `tests/Circuforge.Authorization.Tests/` - the repository's test project.
 - `Circuforge.sln` - solution containing the API and test projects.
+
+Module ownership and cross-module transaction invariants are recorded in
+[`backend/docs/cross-module-dependency-register.md`](backend/docs/cross-module-dependency-register.md).
 
 ## Prerequisites
 
@@ -36,6 +44,7 @@ running it.
 
 - [Backend setup and configuration](backend/README.md)
 - [Architecture](backend/docs/architecture.md)
+- [Cross-module dependency register](backend/docs/cross-module-dependency-register.md)
 - [Database guidelines](backend/docs/database-guidelines.md)
 - [API guidelines](backend/docs/api-guidelines.md)
 - [Coding standards](backend/docs/coding-standards.md)

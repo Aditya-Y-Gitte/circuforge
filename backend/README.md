@@ -17,31 +17,20 @@ The platform enables digital workflows supporting:
 
 # Project Status
 
-## Current Phase
+## Current architecture
 
-Foundation & Backend Infrastructure
+Circuforge is a modular monolith. `Modules/` contains the logical owners for
+Identity, Registration, Master Data, Industry, Plant, Waste, Marketplace,
+Exchange, Transactions, Compliance, Government, Notifications, and Audit.
+All modules run in this one API and share `ApplicationDbContext`; the folder
+layout does not introduce separate databases, HTTP calls, or distributed
+transactions.
 
-### Completed
-
-- ASP.NET Core Web API
-- PostgreSQL Integration
-- Entity Framework Core
-- EF Core Migrations
-- Multi-Schema Environment Support
-- Swagger / OpenAPI
-- Dependency Injection
-- Domain Model Foundation
-
-### Planned
-
-- Authentication & Authorization
-- Industry Management APIs
-- Waste Exchange Marketplace APIs
-- Compliance Management APIs
-- Sustainability Metrics APIs
-- Notification Framework
-- Audit Tracking
-- Government Reporting APIs
+Controllers retain HTTP endpoint ownership. Cross-module workflows must keep
+their current EF Core save/transaction boundary, especially the Marketplace,
+Exchange, and Transactions reservation chain. See
+[`docs/cross-module-dependency-register.md`](docs/cross-module-dependency-register.md)
+for current ownership and dependencies.
 
 ---
 
@@ -106,6 +95,15 @@ dotnet run
 Local development secrets must be stored using .NET User Secrets. Do not store PostgreSQL passwords, database connection strings, or JWT signing keys in `appsettings.json` or `appsettings.Development.json`.
 
 The project’s committed `UserSecretsId` identifies the local secrets store. The secret values remain outside the repository and must be configured separately by each developer.
+
+## Migrations
+
+Committed EF Core migration source, designer files, and the model snapshot are
+source-controlled together under `Migrations/`. Review the generated files as
+one change. Do not hand-edit an applied migration, regenerate the snapshot as
+part of a folder-only refactor, or apply migrations automatically at API
+startup. Generate and review a migration only when a reviewed model change
+requires one; apply it only to an explicitly approved environment.
 
 From the repository root, initialize User Secrets if they have not already been initialized:
 

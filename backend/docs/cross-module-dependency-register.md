@@ -3,13 +3,14 @@
 ## Status and scope
 
 This is a source-based register of the logical module boundaries currently
-present in the modular-monolith refactor. It records the dependencies that
-exist today; it does not introduce an abstraction, change a route, alter a
+present in the modular-monolith. It records the dependencies that exist today;
+it does not introduce an abstraction, change a route, alter a
 database mapping, or authorize a change in business behaviour.
 
 The register was compiled from `ApplicationDbContext`, entity/configuration
-locations, and the service implementations under `backend/Services` and
-`backend/Modules`. A module label describes **logical ownership**, not a
+locations, and the service implementations under `backend/Modules` (with
+shared infrastructure retained under `backend/Services`). A module label
+describes **logical ownership**, not a
 compile-time boundary: all modules still run in one ASP.NET Core application,
 use the same `ApplicationDbContext`, and participate in the same EF Core
 model.
@@ -118,14 +119,14 @@ is appropriate. Such a design change requires a separately approved proposal.
   `Modules/Registration/Services/RegistrationApplicationReviewService.cs` and
   `RegistrationApplicationActivationService.cs`
 - Marketplace eligibility and transaction guard:
-  `Services/Marketplace/MarketplaceListingService.cs`
+  `Modules/Marketplace/Services/MarketplaceListingService.cs`
 - Exchange chain:
-  `Services/Exchange/ExchangeMatchService.cs`,
+  `Modules/Exchange/Services/ExchangeMatchService.cs`,
   `ExchangeProposalService.cs`, and `ExchangeAgreementService.cs`
 - Transaction reservation and reconciliation:
-  `Services/Transactions/TransactionService.cs`
+  `Modules/Transactions/Services/TransactionService.cs`
 - Government compliance transaction:
-  `Services/Government/ComplianceService.cs`
+  `Modules/Government/Services/ComplianceService.cs`
 
 This register should be revised from the codebase after each structural batch;
 it is intentionally a living record rather than a claim of enforced module

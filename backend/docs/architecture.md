@@ -178,22 +178,27 @@ backend/
 │   └── V1/
 │
 ├── Data/
-│   ├── ApplicationDbContext.cs
-│   ├── ApplicationDbContextFactory.cs
-│   │
-│   └── Configurations/
-│       ├── UserConfiguration.cs
-│       ├── RoleConfiguration.cs
-│       ├── IndustryConfiguration.cs
-│       └── ...
+│   └── ApplicationDbContext.cs      # shared EF Core unit of work/model root
 │
-├── DTOs/
+├── Modules/
+│   ├── Identity/
+│   ├── Registration/
+│   ├── MasterData/
+│   ├── Industry/
+│   ├── Plant/
+│   ├── Waste/
+│   ├── Marketplace/
+│   ├── Exchange/
+│   ├── Transactions/
+│   ├── Compliance/
+│   ├── Government/
+│   ├── Notifications/
+│   └── Audit/
+│       # module-owned entities, contracts, mappings, and services
 │
+├── DTOs/                            # shared and legacy API contracts
+├── Services/                        # shared infrastructure and remaining cross-cutting services
 ├── Middleware/
-│
-├── Models/
-│
-├── Services/
 │
 ├── Migrations/
 │
@@ -206,6 +211,14 @@ backend/
 │
 └── backend.csproj
 ```
+
+`Modules/` is a logical ownership layout, not a runtime boundary. The API
+uses one DI container and one `ApplicationDbContext`. Entity configurations
+are discovered from the backend assembly, while EF Core migrations and the
+model snapshot remain under `Migrations/`. Folder moves must preserve
+namespaces, mappings, DbSet access, route contracts, and transaction
+boundaries. The current ownership map and cross-module invariants are in
+[`cross-module-dependency-register.md`](cross-module-dependency-register.md).
 
 ---
 
@@ -385,27 +398,16 @@ Entity-specific database rules must not be placed directly in DbContext.
 
 ---
 
-## Design-Time Context Factory
+## Design-Time Context Creation
 
-The solution must implement:
+The current solution does not implement an `IDesignTimeDbContextFactory`.
+EF Core tooling creates the context through the startup project, so design-time
+commands require a configured PostgreSQL connection string and a valid JWT
+signing key. Use an EF Core tool version matching the project's EF runtime.
 
-```csharp
-IDesignTimeDbContextFactory<ApplicationDbContext>
-```
-
-Purpose:
-
-- Migration generation
-- CI/CD compatibility
-- Environment consistency
-- Tooling support
-
-Location:
-
-```text
-Data/
-└── ApplicationDbContextFactory.cs
-```
+`migrations list --no-connect` verifies migration discovery only; it does not
+show which migrations an environment has applied and does not validate a live
+database connection.
 
 ---
 
@@ -631,13 +633,14 @@ Always:
 - Create migrations for schema changes
 - Review generated SQL
 - Test migrations against Development schema
-- Commit migrations to source control
+- Commit the migration source, designer file, and model snapshot together
 
 Never:
 
 - Modify applied migrations
 - Delete migration history
 - Mix unrelated changes in a single migration
+- Generate, rewrite, or apply migrations as part of a folder-only refactor
 
 ---
 
@@ -781,12 +784,12 @@ Response
 | API Style | REST |
 | Runtime | .NET 11 |
 | Database | PostgreSQL |
-| Environment Strategy | Multi-Schema PostgreSQL |
-| Schema Selection | Configuration Driven |
+| Environment Strategy | `dev` schema currently implemented |
+| Schema Selection | Fixed by `ApplicationDbContext` |
 | ORM | Entity Framework Core |
 | Migrations | EF Core Migrations |
 | Entity Mapping | IEntityTypeConfiguration |
-| Design-Time Support | IDesignTimeDbContextFactory |
+| Design-Time Support | Startup-project configuration |
 | Authentication | JWT Bearer |
 | Authorization | Role-Based Access Control |
 | Error Handling | Middleware + ProblemDetails |

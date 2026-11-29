@@ -16,7 +16,7 @@ The objective is to ensure a scalable, maintainable, secure, and consistent Post
 | ORM | Entity Framework Core |
 | Database Provider | Npgsql |
 | Migration Framework | Entity Framework Core Migrations |
-| Design-Time Context Creation | IDesignTimeDbContextFactory |
+| Design-Time Context Creation | Startup-project configuration |
 | Application Framework | ASP.NET Core |
 
 ---
@@ -182,17 +182,14 @@ IEntityTypeConfiguration<TEntity>
 
 ## Design-Time DbContext
 
-The solution must implement:
+The current solution does not implement an
+`IDesignTimeDbContextFactory<ApplicationDbContext>`. EF Core tooling creates
+the context through the startup project, so a design-time command needs a
+non-empty PostgreSQL connection string and a valid JWT signing key. Use a CLI
+version matching the EF Core runtime packages in `backend.csproj`.
 
-```csharp
-IDesignTimeDbContextFactory<ApplicationDbContext>
-```
-
-This ensures EF Core migrations behave consistently across:
-
-- Visual Studio
-- Command Line
-- CI/CD Pipelines
+`dotnet ef migrations list --no-connect` validates migration discovery only;
+it does not establish database connectivity or report applied migration status.
 
 ---
 
@@ -246,7 +243,7 @@ dotnet ef database update <MigrationName>
 - Keep migrations focused on one logical change.
 - Review generated SQL.
 - Test migrations against the Development schema.
-- Commit migrations to source control.
+- Commit the migration source, designer file, and model snapshot together.
 
 ### Never
 
@@ -254,6 +251,7 @@ dotnet ef database update <MigrationName>
 - Delete migration history.
 - Mix unrelated schema changes.
 - Apply migrations directly to Production without review.
+- Generate, rewrite, or apply migrations as part of a folder-only refactor.
 
 ---
 

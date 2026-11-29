@@ -23,7 +23,7 @@ database update.
 
 | Logical owner | Data owned in the shared model | Current code evidence | Important consumers/dependencies |
 | --- | --- | --- | --- |
-| Identity | `User`, `Role`, `UserRole`, `RefreshToken`, `PasswordResetToken` | `Modules/Identity/Entities`, `Modules/Identity/Contracts`, `Services/Auth`, `Services/Users`, `Services/Roles` | Registration provisions users and role assignments; Audit records identity operations. |
+| Identity | `User`, `Role`, `UserRole`, `RefreshToken`, `PasswordResetToken` | `Modules/Identity/Entities`, `Modules/Identity/Contracts`, `Modules/Identity/Services`, `Services/Users`, `Services/Roles` | Registration provisions users and role assignments; Audit records identity operations. |
 | Master Data | `Sector`, `WasteCategory`, `WasteType`, `Unit`, `Location` | `Modules/MasterData/Entities`, `Modules/MasterData/Services`, `Modules/MasterData/Contracts`; HTTP endpoints remain under `Controllers/V1/Admin` | Industry uses sector/location, Waste uses waste type/unit, Exchange validates waste type and sector. |
 | Registration | `RegistrationApplication`, status history, information requests, application documents | `Modules/Registration` | Approval provisions Industry, Plant, ContactPerson, and Audit; activation provisions Identity records. |
 | Industry | `Industry`, `ContactPerson`, `IndustryDocument`, `ESGProfile` | `Modules/Industry/Entities`, `Modules/Industry/Services`, `Modules/Industry/Contracts`; HTTP endpoints remain under `Controllers/V1/Industry` | Registration provisions its operational records; Waste, Marketplace, Exchange, Transactions, Compliance, and Government scope or validate work by industry. |

@@ -6,7 +6,7 @@ using backend.Models.Registration;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Moves an applicant's information response back into officer review while

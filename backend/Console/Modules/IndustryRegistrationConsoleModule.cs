@@ -1,7 +1,7 @@
 using backend.ConsoleApp.Prompts;
 using backend.ConsoleApp.Rendering;
 using backend.DTOs.Industry;
-using backend.Services.Industries;
+using backend.Modules.Registration.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace backend.ConsoleApp.Modules;

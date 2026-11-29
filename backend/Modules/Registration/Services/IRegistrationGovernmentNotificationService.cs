@@ -1,6 +1,6 @@
 using backend.Models.Registration;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Queues database-backed government-inbox notifications for registration

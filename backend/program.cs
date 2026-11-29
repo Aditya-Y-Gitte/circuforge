@@ -10,7 +10,7 @@ using backend.Services.Government;
 using backend.Services.Industries;
 using backend.Services.Marketplace;
 using backend.Services.Reports;
-using backend.Services.Registration;
+using backend.Modules.Registration.Services;
 using backend.Services.Storage;
 using backend.Services.Transactions;
 using backend.Services.Waste;

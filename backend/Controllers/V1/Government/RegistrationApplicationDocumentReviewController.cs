@@ -1,6 +1,6 @@
 using backend.DTOs.Registration;
 using backend.Security;
-using backend.Services.Registration;
+using backend.Modules.Registration.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

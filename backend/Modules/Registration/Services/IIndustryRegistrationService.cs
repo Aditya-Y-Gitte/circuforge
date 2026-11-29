@@ -1,6 +1,6 @@
 using backend.DTOs.Industry;
 
-namespace backend.Services.Industries;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Defines the public pre-approval registration-application workflow.

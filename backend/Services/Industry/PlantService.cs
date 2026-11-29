@@ -2,8 +2,8 @@ using backend.Data;
 using backend.DTOs.Plants;
 using backend.Models.Industries;
 using backend.Models.Masters;
+using backend.Modules.Registration.Services;
 using backend.Services.Infrastructure;
-using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
 using IndustryEntity = backend.Models.Industries.Industry;
 

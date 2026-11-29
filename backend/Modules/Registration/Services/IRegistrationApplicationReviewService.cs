@@ -1,7 +1,7 @@
 using backend.DTOs.Registration;
 using backend.DTOs.Common;
 
-namespace backend.Services.Government;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Manages government review of pre-approval registration applications.

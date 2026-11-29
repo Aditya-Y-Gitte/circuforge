@@ -13,7 +13,7 @@ using backend.Services.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Activates the first administrator account after application approval.

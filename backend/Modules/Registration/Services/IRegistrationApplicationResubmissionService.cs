@@ -1,6 +1,6 @@
 using backend.DTOs.Registration;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>Handles applicant resubmission after an information request.</summary>
 public interface IRegistrationApplicationResubmissionService

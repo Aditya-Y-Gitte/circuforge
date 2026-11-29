@@ -6,7 +6,7 @@ using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Adds registration lifecycle events to each active government user's

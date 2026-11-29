@@ -6,11 +6,10 @@ using backend.Models.Audit;
 using backend.Models.Industries;
 using backend.Models.Registration;
 using backend.Services.Infrastructure;
-using backend.Services.Registration;
 using Microsoft.EntityFrameworkCore;
 using IndustryEntity = backend.Models.Industries.Industry;
 
-namespace backend.Services.Government;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Implements the government review lifecycle without provisioning an

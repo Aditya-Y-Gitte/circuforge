@@ -8,7 +8,7 @@ using backend.Services.Infrastructure;
 using backend.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Provides storage and review operations for documents owned by an

@@ -1,7 +1,7 @@
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 public interface IRegistrationApplicationDocumentService
 {

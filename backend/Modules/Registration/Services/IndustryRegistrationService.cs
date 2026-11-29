@@ -2,14 +2,14 @@ using backend.Data;
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
 using backend.Models.Registration;
-using backend.Services.Registration;
+using backend.Modules.Registration;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace backend.Services.Industries;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Implements the public pre-approval registration-application workflow.

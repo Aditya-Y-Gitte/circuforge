@@ -1,7 +1,7 @@
 using backend.DTOs.Common;
 using backend.DTOs.Registration;
 
-namespace backend.Services.Registration;
+namespace backend.Modules.Registration.Services;
 
 /// <summary>
 /// Establishes the first organization-administrator account for an approved

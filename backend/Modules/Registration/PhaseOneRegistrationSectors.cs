@@ -1,4 +1,4 @@
-namespace backend.Services.Industries;
+namespace backend.Modules.Registration;
 
 /// <summary>
 /// Defines the industry sectors accepted by the Phase 1 public-registration

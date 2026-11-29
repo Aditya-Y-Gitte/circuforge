@@ -1,6 +1,6 @@
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
-using backend.Services.Registration;
+using backend.Modules.Registration.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

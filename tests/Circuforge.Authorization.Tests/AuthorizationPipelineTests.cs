@@ -356,6 +356,8 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
     private readonly string _databaseName = Guid.NewGuid().ToString("N");
     private readonly string? _previousSigningKey;
     private readonly string? _previousConnectionString;
+    private readonly string? _previousCorsOrigin;
+    private readonly string? _previousStorageRoot;
 
     public CircuforgeApplicationFactory()
     {
@@ -364,10 +366,20 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
         _previousSigningKey = Environment.GetEnvironmentVariable("Jwt__SigningKey");
         _previousConnectionString = Environment.GetEnvironmentVariable(
             "ConnectionStrings__PostgresConnection");
+        _previousCorsOrigin = Environment.GetEnvironmentVariable(
+            "Cors__AllowedOrigins__0");
+        _previousStorageRoot = Environment.GetEnvironmentVariable(
+            "FileStorage__RootPath");
         Environment.SetEnvironmentVariable("Jwt__SigningKey", TestSigningKey);
         Environment.SetEnvironmentVariable(
             "ConnectionStrings__PostgresConnection",
             TestConnectionString);
+        Environment.SetEnvironmentVariable(
+            "Cors__AllowedOrigins__0",
+            "https://frontend.example.test");
+        Environment.SetEnvironmentVariable(
+            "FileStorage__RootPath",
+            Path.Combine(Path.GetTempPath(), "circuforge-tests", "uploads"));
     }
 
     protected override void Dispose(bool disposing)
@@ -378,6 +390,12 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
             Environment.SetEnvironmentVariable(
                 "ConnectionStrings__PostgresConnection",
                 _previousConnectionString);
+            Environment.SetEnvironmentVariable(
+                "Cors__AllowedOrigins__0",
+                _previousCorsOrigin);
+            Environment.SetEnvironmentVariable(
+                "FileStorage__RootPath",
+                _previousStorageRoot);
         }
 
         base.Dispose(disposing);

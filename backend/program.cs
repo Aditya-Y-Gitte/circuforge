@@ -17,7 +17,10 @@ using backend.Services.Waste;
 using backend.Services.Infrastructure;
 using backend.Services.Roles;
 using backend.Services.Users;
+using backend.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 
 using backend.Data.Seed;
 
@@ -29,6 +32,7 @@ using backend.Services.Auth;
 var builder = WebApplication.CreateBuilder(args);
 
 const string DevelopmentCorsPolicy = "DevelopmentCors";
+const string ProductionCorsPolicy = "ProductionCors";
 
 // =========================================================
 // Database configuration
@@ -364,9 +368,24 @@ builder.Services.AddScoped<
 // File storage
 // =========================================================
 
-builder.Services.Configure<FileStorageOptions>(
-    builder.Configuration.GetSection(
-        FileStorageOptions.SectionName));
+builder.Services
+    .AddOptions<FileStorageOptions>()
+    .Bind(builder.Configuration.GetSection(
+        FileStorageOptions.SectionName))
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.RootPath),
+        "FileStorage:RootPath must be configured.")
+    .Validate(
+        options => options.MaximumFileSizeBytes > 0,
+        "FileStorage:MaximumFileSizeBytes must be greater than zero.")
+    .Validate(
+        options => options.AllowedExtensions is { Length: > 0 },
+        "FileStorage:AllowedExtensions must contain at least one extension.")
+    .Validate(
+        options => builder.Environment.IsDevelopment() ||
+                   Path.IsPathFullyQualified(options.RootPath),
+        "Production FileStorage:RootPath must be an absolute path to a durable shared volume.")
+    .ValidateOnStart();
 
 builder.Services.AddScoped<
     IFileStorageService,
@@ -392,7 +411,10 @@ builder.Services.AddSwaggerGen();
 // Health checks
 // =========================================================
 
-builder.Services.AddHealthChecks();
+builder.Services
+    .AddHealthChecks()
+    .AddCheck<PostgresHealthCheck>("postgresql")
+    .AddCheck<FileStorageHealthCheck>("file-storage");
 
 // =========================================================
 // CORS
@@ -402,19 +424,76 @@ builder.Services.AddHealthChecks();
 // Production must allow only known frontend origins.
 //
 
-builder.Services.AddCors(
-    options =>
-    {
+var corsOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? Array.Empty<string>();
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
         options.AddPolicy(
             DevelopmentCorsPolicy,
-            policy =>
-            {
-                policy
-                    .AllowAnyOrigin()
-                    .AllowAnyHeader()
-                    .AllowAnyMethod();
-            });
-    });
+            policy => policy
+                .AllowAnyOrigin()
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+}
+else
+{
+    var normalizedOrigins = corsOrigins
+        .Where(origin => !string.IsNullOrWhiteSpace(origin))
+        .Select(origin => origin.Trim().TrimEnd('/'))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    if (normalizedOrigins.Length == 0 ||
+        normalizedOrigins.Any(origin =>
+            !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(uri.UserInfo) ||
+            uri.AbsolutePath != "/" ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment)))
+    {
+        throw new InvalidOperationException(
+            "Production CORS requires one or more valid HTTPS origins in Cors:AllowedOrigins.");
+    }
+
+    builder.Services.AddCors(options =>
+        options.AddPolicy(
+            ProductionCorsPolicy,
+            policy => policy
+                .WithOrigins(normalizedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+}
+
+var forwardedProxyAddresses = builder.Configuration
+    .GetSection("ForwardedHeaders:KnownProxies")
+    .Get<string[]>() ?? Array.Empty<string>();
+var knownProxies = new List<IPAddress>();
+foreach (var proxyAddress in forwardedProxyAddresses)
+{
+    if (!IPAddress.TryParse(proxyAddress, out var address))
+    {
+        throw new InvalidOperationException(
+            "ForwardedHeaders:KnownProxies must contain valid IP addresses.");
+    }
+
+    knownProxies.Add(address);
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    foreach (var address in knownProxies)
+    {
+        options.KnownProxies.Add(address);
+    }
+});
 
 var app = builder.Build();
 
@@ -521,12 +600,18 @@ if (app.Environment.IsDevelopment())
 // HTTP middleware pipeline
 // =========================================================
 
-app.UseHttpsRedirection();
+app.UseForwardedHeaders();
 
-if (app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment())
 {
-    app.UseCors(DevelopmentCorsPolicy);
+    app.UseHsts();
 }
+
+app.UseHttpsRedirection();
+app.UseCors(
+    app.Environment.IsDevelopment()
+        ? DevelopmentCorsPolicy
+        : ProductionCorsPolicy);
 
 app.UseRateLimiter();
 

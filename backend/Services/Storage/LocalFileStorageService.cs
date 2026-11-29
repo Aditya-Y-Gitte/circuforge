@@ -5,7 +5,10 @@ using Microsoft.Extensions.Options;
 
 namespace backend.Services.Storage;
 
-/// <summary>Stores validated uploads outside the public web root.</summary>
+/// <summary>
+/// Stores validated uploads outside the public web root. Production deployments
+/// must point this provider at the same durable mounted volume on every instance.
+/// </summary>
 public class LocalFileStorageService : IFileStorageService
 {
     private static readonly HashSet<string> AllowedFolders =
@@ -36,9 +39,14 @@ public class LocalFileStorageService : IFileStorageService
         ArgumentNullException.ThrowIfNull(environment);
         _options = options?.Value
             ?? throw new ArgumentNullException(nameof(options));
-        _rootPath = Path.GetFullPath(Path.Combine(
-            environment.ContentRootPath,
-            _options.RootPath));
+        if (_options.MaximumFileSizeBytes <= 0 ||
+            _options.AllowedExtensions is not { Length: > 0 })
+        {
+            throw new InvalidOperationException(
+                "File storage size and allowed extensions must be configured.");
+        }
+
+        _rootPath = _options.ResolveRootPath(environment.ContentRootPath);
         Directory.CreateDirectory(_rootPath);
     }
 
@@ -52,10 +60,11 @@ public class LocalFileStorageService : IFileStorageService
         ValidateFile(file);
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var now = DateTime.UtcNow;
         var relativeDirectory = Path.Combine(
             folder.ToLowerInvariant(),
-            DateTime.UtcNow.ToString("yyyy"),
-            DateTime.UtcNow.ToString("MM"));
+            now.ToString("yyyy"),
+            now.ToString("MM"));
         var storageKey = Path.Combine(
             relativeDirectory,
             $"{Guid.NewGuid():N}{extension}").Replace('\\', '/');

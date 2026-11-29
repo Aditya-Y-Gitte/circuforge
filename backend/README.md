@@ -162,6 +162,45 @@ Jwt:SigningKey
 
 Do not commit, share, or include the output of `dotnet user-secrets list` in logs, screenshots, documentation, or pull requests.
 
+## Deployment readiness
+
+The filesystem storage implementation supports a durable shared volume without
+requiring a cloud-storage provider. In production, set
+`FileStorage__RootPath` to an absolute path on a persistent volume mounted at
+the same path by every API instance. The API rejects a relative production
+storage path at startup; `/health` checks PostgreSQL connectivity and confirms
+the configured volume is writable. `/api/health` is a liveness endpoint and
+does not validate dependencies.
+
+Production also requires at least one exact HTTPS frontend origin in
+`Cors__AllowedOrigins__0` (additional origins use `__1`, `__2`, and so on).
+Development retains its permissive CORS policy; other environments use only
+the configured origins. Production enables HSTS and HTTPS redirection. When
+TLS terminates at a reverse proxy, configure that proxy and the hosting
+environment to preserve the original HTTPS scheme and trust forwarded headers
+only from known proxy addresses. Configure each trusted proxy IP with
+`ForwardedHeaders__KnownProxies__0` (and subsequent indexed entries when
+needed); forwarded headers from unknown proxies are not trusted.
+
+Before deploying a release:
+
+1. Take and verify a PostgreSQL backup, and confirm the shared file volume is
+   included in the backup and restore plan.
+2. Generate an EF migration script for the release, review the SQL and its
+   rollback implications, and apply it to a staging copy before production.
+   Do not rely on application startup to apply migrations automatically.
+3. During the deployment window, take a fresh backup, apply the reviewed
+   migration, deploy the matching API version, and verify `/health` and the
+   affected workflows.
+4. If deployment fails, redeploy the previous API version. Restore the
+   database and file-volume backups together when the new schema or stored
+   data is incompatible with that version; do not assume an EF migration can
+   be safely reversed.
+5. Store database and JWT secrets in the deployment secret manager. Rotate
+   exposed credentials before deployment, roll the replacement secrets to
+   all instances, restart them, and verify database connectivity and
+   authentication. Never include secret values in release logs.
+
 ## Password recovery without email delivery
 
 The backend does not send password-reset emails or return reset codes from the

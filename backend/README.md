@@ -302,17 +302,17 @@ For complete setup instructions, refer to:
 docs/setup.md
 ```
 
-# Environment Schema Strategy
+# Environment Schema Status
 
-The application uses environment-specific PostgreSQL schemas.
-
-| Environment | Schema |
-|-------------|---------|
-| Development | dev |
-| Staging | staging |
-| Production | prod |
-
-Schema configuration is managed through application configuration.
+The current EF Core model and committed migrations target the `dev` PostgreSQL
+schema. Environment-specific schema selection for staging and production is
+not implemented, despite the intended mapping documented in earlier versions
+of this file. Do not apply these migrations to staging or production until
+schema selection and migration-history handling are implemented and verified
+against a staging database. The generated migration script also leaves the EF
+migration-history table unqualified, so its placement depends on the
+PostgreSQL connection's `search_path`; verify that separately before any
+migration run.
 
 For details, refer to:
 

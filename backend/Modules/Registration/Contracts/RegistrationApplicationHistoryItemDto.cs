@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// An immutable, applicant-visible registration status change.

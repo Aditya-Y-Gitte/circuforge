@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// Applicant credentials and a new document, supplied only as multipart form

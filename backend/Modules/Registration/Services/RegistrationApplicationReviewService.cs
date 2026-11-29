@@ -1,7 +1,7 @@
 using System.Text.Json;
 using backend.Data;
 using backend.DTOs.Common;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Models.Audit;
 using backend.Models.Industries;
 using backend.Models.Registration;

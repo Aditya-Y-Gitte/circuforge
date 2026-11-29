@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// Applicant-safe information-request conversation. Confidential reviewer

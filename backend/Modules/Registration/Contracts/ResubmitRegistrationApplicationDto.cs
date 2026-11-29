@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// Applicant response to outstanding information requests. Credentials are

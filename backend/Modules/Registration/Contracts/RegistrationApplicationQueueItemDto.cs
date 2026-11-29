@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// A government-review queue item for a registration application.

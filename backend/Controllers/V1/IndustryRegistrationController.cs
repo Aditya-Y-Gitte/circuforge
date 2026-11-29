@@ -1,6 +1,6 @@
 using backend.DTOs.Common;
 using backend.DTOs.Industry;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Modules.Registration.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

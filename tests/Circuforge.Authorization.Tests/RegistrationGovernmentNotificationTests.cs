@@ -4,7 +4,7 @@ using backend.Data;
 using backend.DTOs.Industry;
 using backend.DTOs.Notifications;
 using backend.DTOs.Plants;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.DTOs.Government.Notifications;
 using backend.Enums;
 using backend.Models.Identity;

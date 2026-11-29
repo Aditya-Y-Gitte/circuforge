@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using backend.Data;
 using backend.DTOs.Marketplace;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Models.Industries;
 using backend.Models.Marketplace;
 using backend.Models.Registration;

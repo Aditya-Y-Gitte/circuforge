@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>
 /// Separates the rejection explanation visible to an applicant from

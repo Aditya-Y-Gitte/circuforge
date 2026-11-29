@@ -1,4 +1,4 @@
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 
 namespace backend.Modules.Registration.Services;
 

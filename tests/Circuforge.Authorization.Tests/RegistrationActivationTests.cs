@@ -4,7 +4,7 @@ using backend.Data;
 using backend.DTOs.Auth;
 using backend.DTOs.Common;
 using backend.DTOs.Industry;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Models.Identity;
 using backend.Modules.Identity;
 using Microsoft.AspNetCore.Identity;

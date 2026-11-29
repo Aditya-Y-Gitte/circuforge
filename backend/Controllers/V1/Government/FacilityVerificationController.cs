@@ -1,5 +1,5 @@
 using backend.DTOs.Plants;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Security;
 using backend.Services.Government;
 using Microsoft.AspNetCore.Authorization;

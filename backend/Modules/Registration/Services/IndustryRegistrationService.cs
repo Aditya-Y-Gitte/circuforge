@@ -1,6 +1,6 @@
 using backend.Data;
 using backend.DTOs.Industry;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Models.Registration;
 using backend.Modules.Registration;
 using Microsoft.EntityFrameworkCore;

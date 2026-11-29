@@ -1,4 +1,4 @@
-namespace backend.DTOs.Registration;
+namespace backend.Modules.Registration.Contracts;
 
 /// <summary>Safe metadata for a registration-application document.</summary>
 public sealed class RegistrationApplicationDocumentDto

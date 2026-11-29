@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using backend.Data;
-using backend.DTOs.Registration;
+using backend.Modules.Registration.Contracts;
 using backend.Models.Registration;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;

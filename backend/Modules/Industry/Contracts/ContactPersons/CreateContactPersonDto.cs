@@ -1,19 +1,11 @@
 namespace backend.DTOs.ContactPersons;
 
 /// <summary>
-/// Represents contact information for an
-/// industry or plant representative.
-///
-/// Contact persons are used for operational,
-/// compliance, and marketplace communications.
+/// Represents information required to create
+/// a new contact person.
 /// </summary>
-public class ContactPersonDto
+public class CreateContactPersonDto
 {
-    /// <summary>
-    /// Unique identifier of the contact person.
-    /// </summary>
-    public Guid Id { get; set; }
-
     /// <summary>
     /// Parent industry identifier.
     /// </summary>
@@ -21,7 +13,7 @@ public class ContactPersonDto
 
     /// <summary>
     /// Associated plant identifier.
-    /// May be null if the contact is industry-wide.
+    /// May be null.
     /// </summary>
     public Guid? PlantId { get; set; }
 
@@ -46,8 +38,8 @@ public class ContactPersonDto
     public string Phone { get; set; } = string.Empty;
 
     /// <summary>
-    /// Indicates whether this is the primary
-    /// point of contact.
+    /// Indicates whether this person should
+    /// be marked as the primary contact.
     /// </summary>
     public bool IsPrimary { get; set; }
 }

@@ -1,21 +1,13 @@
 namespace backend.DTOs.Industry;
 
 /// <summary>
-/// Represents summary information about an industry
-/// registered within the Circuforge platform.
-///
-/// This DTO is commonly used in listings,
-/// searches, and dropdown selections.
+/// Represents information required to register
+/// a new industry.
 /// </summary>
-public class IndustryDto
+public class CreateIndustryDto
 {
     /// <summary>
-    /// Unique identifier of the industry.
-    /// </summary>
-    public Guid Id { get; set; }
-
-    /// <summary>
-    /// Registered company name.
+    /// Company name.
     /// </summary>
     public string CompanyName { get; set; } = string.Empty;
 
@@ -25,7 +17,7 @@ public class IndustryDto
     public string RegistrationId { get; set; } = string.Empty;
 
     /// <summary>
-    /// GSTIN issued to the organization.
+    /// GSTIN number.
     /// </summary>
     public string GSTIN { get; set; } = string.Empty;
 
@@ -35,27 +27,42 @@ public class IndustryDto
     public string CIN { get; set; } = string.Empty;
 
     /// <summary>
-    /// Official company email address.
+    /// Official email address.
     /// </summary>
     public string Email { get; set; } = string.Empty;
 
     /// <summary>
-    /// Primary contact number.
+    /// Contact phone number.
     /// </summary>
     public string Phone { get; set; } = string.Empty;
 
     /// <summary>
-    /// Industry sector identifier.
+    /// Company website URL.
+    /// </summary>
+    public string? Website { get; set; }
+
+    /// <summary>
+    /// Registered address.
+    /// </summary>
+    public string RegisteredAddress { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Year the company was established.
+    /// </summary>
+    public int FoundedYear { get; set; }
+
+    /// <summary>
+    /// Number of employees.
+    /// </summary>
+    public int EmployeeCount { get; set; }
+
+    /// <summary>
+    /// Associated sector identifier.
     /// </summary>
     public Guid SectorId { get; set; }
 
     /// <summary>
-    /// Industry sector name.
+    /// Company logo URL.
     /// </summary>
-    public string SectorName { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Current registration status.
-    /// </summary>
-    public string Status { get; set; } = string.Empty;
+    public string? LogoUrl { get; set; }
 }

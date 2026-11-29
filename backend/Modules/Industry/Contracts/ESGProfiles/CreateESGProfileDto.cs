@@ -3,16 +3,22 @@ using System.ComponentModel.DataAnnotations;
 namespace backend.DTOs.ESGProfiles;
 
 /// <summary>
-/// DTO used to update an existing ESG profile.
+/// DTO used when creating a new ESG profile for an industry.
 ///
-/// Industry association cannot be changed during update.
-/// Only sustainability metrics and reporting information
-/// can be modified.
+/// Captures sustainability targets and actual achievements
+/// for a given reporting year.
 /// </summary>
-public class UpdateESGProfileDto
+public class CreateESGProfileDto
 {
     /// <summary>
+    /// Identifier of the industry that owns this ESG profile.
+    /// </summary>
+    [Required]
+    public Guid IndustryId { get; set; }
+
+    /// <summary>
     /// Reporting year for ESG metrics.
+    /// Example: 2025.
     /// </summary>
     [Required]
     [Range(2000, 2100)]
@@ -73,8 +79,8 @@ public class UpdateESGProfileDto
     public decimal WaterRecyclingActual { get; set; }
 
     /// <summary>
-    /// Additional comments, sustainability notes,
-    /// audit observations, or improvement actions.
+    /// Optional remarks regarding ESG performance,
+    /// sustainability goals, or improvement initiatives.
     /// </summary>
     [MaxLength(2000)]
     public string? Remarks { get; set; }

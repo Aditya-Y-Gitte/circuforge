@@ -1,16 +1,11 @@
 namespace backend.DTOs.ContactPersons;
 
 /// <summary>
-/// Represents information required to create
-/// a new contact person.
+/// Represents information used to update
+/// an existing contact person.
 /// </summary>
-public class CreateContactPersonDto
+public class UpdateContactPersonDto
 {
-    /// <summary>
-    /// Parent industry identifier.
-    /// </summary>
-    public Guid IndustryId { get; set; }
-
     /// <summary>
     /// Associated plant identifier.
     /// May be null.
@@ -38,8 +33,7 @@ public class CreateContactPersonDto
     public string Phone { get; set; } = string.Empty;
 
     /// <summary>
-    /// Indicates whether this person should
-    /// be marked as the primary contact.
+    /// Indicates whether this is the primary contact.
     /// </summary>
     public bool IsPrimary { get; set; }
 }

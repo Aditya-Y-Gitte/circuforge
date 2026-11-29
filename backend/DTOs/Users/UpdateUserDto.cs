@@ -32,9 +32,4 @@ public class UpdateUserDto
     /// </summary>
     public string? ProfileImageUrl { get; set; }
 
-    /// <summary>
-    /// Indicates whether the account
-    /// should remain active.
-    /// </summary>
-    public bool IsActive { get; set; }
 }

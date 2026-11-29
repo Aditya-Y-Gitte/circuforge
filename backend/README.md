@@ -186,6 +186,24 @@ user submits the code, their email, and a new password to:
 POST /api/auth/reset-password
 ```
 
+Platform and organization administrators can also create accounts through
+`POST /api/v1/admin/users`. The request does not accept an initial password:
+the backend generates an unknown random password, then returns a one-time reset
+code in the creation response. The administrator must hand off that code using
+the same independently verified process described above. Organization
+administrators can only create and manage users in their own organization, and
+can only assign organization-member roles. Platform administrators manage all
+users; only platform administrators can create or modify custom roles, and
+built-in authorization roles cannot be modified. Custom roles do not grant
+permissions unless an authorization policy is explicitly configured for them.
+
+The user administration API supports paginated listing, profile updates,
+activation/deactivation, and role assignment/removal. Deactivation revokes the
+user's active refresh and password-reset tokens. Users must retain at least one
+active role. The UI must treat a creation response's reset code as one-time
+secret data: show it only once and never persist it in browser storage, logs,
+analytics, or audit records.
+
 The admin UI must show the code only once, warn against sharing it through an
 unverified channel, and never persist it in browser storage, logs, analytics,
 or audit records. If the code is lost or expires, an administrator must issue

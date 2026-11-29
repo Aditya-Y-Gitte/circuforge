@@ -15,6 +15,8 @@ using backend.Services.Storage;
 using backend.Services.Transactions;
 using backend.Services.Waste;
 using backend.Services.Infrastructure;
+using backend.Services.Roles;
+using backend.Services.Users;
 using Microsoft.EntityFrameworkCore;
 
 using backend.Data.Seed;
@@ -265,6 +267,14 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IAuditService,
     AuditService>();
+
+builder.Services.AddScoped<
+    IUserService,
+    UserService>();
+
+builder.Services.AddScoped<
+    IRoleService,
+    RoleService>();
 
 builder.Services.AddScoped<
     IWasteCategoryService,

@@ -37,10 +37,7 @@ public class CreateUserDto
     public string? Phone { get; set; }
 
     /// <summary>
-    /// Initial account password.
-    ///
-    /// This value should be hashed before
-    /// being stored in the database.
+    /// Initial role for the new user.
     /// </summary>
-    public string Password { get; set; } = string.Empty;
+    public Guid RoleId { get; set; }
 }

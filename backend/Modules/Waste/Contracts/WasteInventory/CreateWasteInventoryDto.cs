@@ -3,27 +3,33 @@ using System.ComponentModel.DataAnnotations;
 namespace backend.DTOs.WasteInventory;
 
 /// <summary>
-/// DTO used to update an existing waste inventory record.
+/// DTO used to create a new waste inventory record.
 /// </summary>
-public class UpdateWasteInventoryDto
+public class CreateWasteInventoryDto
 {
     /// <summary>
-    /// Total waste quantity.
+    /// Plant owning the inventory.
+    /// </summary>
+    [Required]
+    public Guid PlantId { get; set; }
+
+    /// <summary>
+    /// Waste type being stored.
+    /// </summary>
+    [Required]
+    public Guid WasteTypeId { get; set; }
+
+    /// <summary>
+    /// Unit of measurement.
+    /// </summary>
+    [Required]
+    public Guid UnitId { get; set; }
+
+    /// <summary>
+    /// Total generated waste quantity.
     /// </summary>
     [Range(0.01, double.MaxValue)]
     public decimal Quantity { get; set; }
-
-    /// <summary>
-    /// Reserved quantity.
-    /// </summary>
-    [Range(0, double.MaxValue)]
-    public decimal ReservedQuantity { get; set; }
-
-    /// <summary>
-    /// Available quantity.
-    /// </summary>
-    [Range(0, double.MaxValue)]
-    public decimal AvailableQuantity { get; set; }
 
     /// <summary>
     /// Price per unit.
@@ -34,6 +40,7 @@ public class UpdateWasteInventoryDto
     /// <summary>
     /// Date from which waste becomes available.
     /// </summary>
+    [Required]
     public DateOnly AvailableFrom { get; set; }
 
     /// <summary>
@@ -44,20 +51,13 @@ public class UpdateWasteInventoryDto
     public string Classification { get; set; } = string.Empty;
 
     /// <summary>
-    /// Current inventory status.
-    /// </summary>
-    [Required]
-    [MaxLength(50)]
-    public string Status { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Inventory description.
+    /// Additional notes about inventory.
     /// </summary>
     [MaxLength(2000)]
     public string? Description { get; set; }
 
     /// <summary>
-    /// Storage location information.
+    /// Storage location within the facility.
     /// </summary>
     [MaxLength(500)]
     public string? StorageLocation { get; set; }

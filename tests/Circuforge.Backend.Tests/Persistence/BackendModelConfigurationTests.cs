@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 public sealed class BackendModelConfigurationTests
 {

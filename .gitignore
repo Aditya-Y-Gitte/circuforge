@@ -3,3 +3,8 @@
 .env.*
 **/appsettings.Local.json
 **/appsettings.*.Local.json
+
+# .NET build and test output
+**/bin/
+**/obj/
+TestResults/

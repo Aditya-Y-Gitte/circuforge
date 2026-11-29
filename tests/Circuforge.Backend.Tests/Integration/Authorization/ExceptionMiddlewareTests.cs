@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 public sealed class ExceptionMiddlewareTests
 {

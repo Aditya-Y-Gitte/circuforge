@@ -7,7 +7,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "backend", "backend\backend.
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Circuforge.Authorization.Tests", "tests\Circuforge.Authorization.Tests\Circuforge.Authorization.Tests.csproj", "{39867D25-CC81-46CC-9802-6ABECC704C59}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Circuforge.Backend.Tests", "tests\Circuforge.Backend.Tests\Circuforge.Backend.Tests.csproj", "{39867D25-CC81-46CC-9802-6ABECC704C59}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

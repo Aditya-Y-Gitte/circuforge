@@ -13,7 +13,7 @@ using backend.Services.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 public sealed class TransactionPaymentServiceTests
 {

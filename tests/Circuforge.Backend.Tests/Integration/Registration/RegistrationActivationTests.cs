@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 public sealed class RegistrationActivationTests
     : IClassFixture<CircuforgeApplicationFactory>

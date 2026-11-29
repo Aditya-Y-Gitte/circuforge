@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Xunit;
 
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 public sealed class DeploymentHealthCheckTests
 {

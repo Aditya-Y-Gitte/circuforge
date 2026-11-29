@@ -1,4 +1,4 @@
-namespace Circuforge.Authorization.Tests;
+namespace Circuforge.Backend.Tests;
 
 internal static class TestRegistrationIdentityData
 {

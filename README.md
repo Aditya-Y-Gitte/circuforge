@@ -11,7 +11,7 @@ circular-economy workflows.
   model; they are not separately deployed services.
 - `backend/Data/ApplicationDbContext.cs` - the shared EF Core unit of work and
   model-mapping root.
-- `tests/Circuforge.Authorization.Tests/` - the repository's test project.
+- `tests/Circuforge.Backend.Tests/` - the repository's single test project.
 - `Circuforge.sln` - solution containing the API and test projects.
 
 Module ownership and cross-module transaction invariants are recorded in

@@ -7,7 +7,7 @@ using backend.DTOs.Registration;
 using backend.Models.Audit;
 using backend.Models.Identity;
 using backend.Models.Registration;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Auth;
 using backend.Services.Infrastructure;
 using Microsoft.AspNetCore.Identity;

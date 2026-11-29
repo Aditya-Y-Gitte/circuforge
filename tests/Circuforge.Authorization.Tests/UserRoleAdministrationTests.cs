@@ -5,7 +5,7 @@ using backend.Data;
 using backend.DTOs.Users;
 using backend.Models.Industries;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Auth;
 using backend.Services.Infrastructure;
 using backend.Services.Roles;

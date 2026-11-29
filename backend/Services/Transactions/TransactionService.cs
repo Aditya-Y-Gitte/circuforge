@@ -620,10 +620,10 @@ public class TransactionService : ITransactionService
 
     private bool IsOrganizationAdministrator() =>
         _currentUser.Role.Equals(
-            backend.Security.AuthRoles.OrganizationAdmin,
+            backend.Modules.Identity.AuthRoles.OrganizationAdmin,
             StringComparison.OrdinalIgnoreCase) ||
         _currentUser.Role.Equals(
-            backend.Security.AuthRoles.IndustryAdmin,
+            backend.Modules.Identity.AuthRoles.IndustryAdmin,
             StringComparison.OrdinalIgnoreCase);
 
     private static bool IsPaymentReferenceConflict(

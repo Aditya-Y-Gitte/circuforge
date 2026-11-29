@@ -1,4 +1,4 @@
-namespace backend.Security;
+namespace backend.Modules.Identity;
 
 /// <summary>
 /// Defines canonical system-role names used for authentication,

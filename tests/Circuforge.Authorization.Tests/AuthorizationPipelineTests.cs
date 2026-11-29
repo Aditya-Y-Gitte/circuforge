@@ -9,7 +9,7 @@ using backend.Data.Seed;
 using backend.DTOs.Industry;
 using backend.Models.Identity;
 using backend.Models.Industries;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;

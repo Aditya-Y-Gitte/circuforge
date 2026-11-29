@@ -5,7 +5,7 @@ using backend.DTOs.Auth;
 using backend.DTOs.Common;
 using backend.Models.Audit;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

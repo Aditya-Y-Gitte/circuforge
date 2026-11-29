@@ -3,7 +3,7 @@ using backend.ConsoleApp.Modules;
 using backend.ConsoleApp.Prompts;
 using backend.ConsoleApp.Rendering;
 using backend.DTOs.Auth;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

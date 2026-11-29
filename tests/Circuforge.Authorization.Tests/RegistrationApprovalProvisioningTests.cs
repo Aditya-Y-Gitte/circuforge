@@ -5,7 +5,7 @@ using backend.DTOs.Industry;
 using backend.DTOs.Registration;
 using backend.Models.Industries;
 using backend.Models.Registration;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

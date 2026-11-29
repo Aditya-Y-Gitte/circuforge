@@ -3,7 +3,7 @@ using System.Text;
 using backend.Configuration;
 using backend.Data;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Auth;
 using backend.Services.Infrastructure;
 using Microsoft.AspNetCore.Http;

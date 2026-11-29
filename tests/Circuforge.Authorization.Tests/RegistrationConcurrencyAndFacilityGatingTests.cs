@@ -7,7 +7,7 @@ using backend.Models.Industries;
 using backend.Models.Marketplace;
 using backend.Models.Registration;
 using backend.Models.Waste;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

@@ -6,7 +6,7 @@ using backend.DTOs.Common;
 using backend.DTOs.Industry;
 using backend.DTOs.Registration;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

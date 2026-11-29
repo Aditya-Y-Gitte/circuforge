@@ -2,7 +2,7 @@ using backend.Data;
 using backend.DTOs.Roles;
 using backend.Models.Audit;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 

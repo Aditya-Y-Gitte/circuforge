@@ -1,6 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.AspNetCore.Http;
 
 namespace backend.Services.Infrastructure;

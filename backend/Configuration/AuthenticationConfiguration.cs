@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using backend.Models.Identity;
+using backend.Modules.Identity;
 using backend.Security;
 using backend.Services.Auth;
 using backend.Services.Infrastructure;

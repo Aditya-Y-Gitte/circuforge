@@ -2,7 +2,7 @@ using backend.Data;
 using backend.Enums;
 using backend.Models.Notifications;
 using backend.Models.Registration;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 

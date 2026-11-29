@@ -11,7 +11,7 @@ using backend.Models.Identity;
 using backend.Models.Industries;
 using backend.Models.Notifications;
 using backend.Services.Registration;
-using backend.Security;
+using backend.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

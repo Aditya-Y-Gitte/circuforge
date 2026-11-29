@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using backend.Configuration;
 using backend.Models.Identity;
-using backend.Security;
+using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;

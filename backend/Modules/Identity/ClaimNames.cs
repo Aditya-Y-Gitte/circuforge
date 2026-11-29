@@ -1,4 +1,4 @@
-namespace backend.Security;
+namespace backend.Modules.Identity;
 
 /// <summary>
 /// Defines custom JWT claim names used consistently by token generation

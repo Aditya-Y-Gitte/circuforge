@@ -366,6 +366,7 @@ http://localhost:5000/swagger
 | Document | Purpose |
 |-----------|---------|
 | `docs/setup.md` | Local setup and environment configuration |
+| `docs/local-development-commands.md` | Copy-paste local backend commands |
 | `docs/architecture.md` | System architecture and design decisions |
 | `docs/database-guidelines.md` | Database standards, migrations, and schema management |
 | `docs/api-guidelines.md` | API design and REST conventions |

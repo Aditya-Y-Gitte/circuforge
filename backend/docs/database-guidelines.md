@@ -23,41 +23,15 @@ The objective is to ensure a scalable, maintainable, secure, and consistent Post
 
 # Database Environment Strategy
 
-The platform uses a single PostgreSQL database with environment-specific schemas.
+`ApplicationDbContext` currently maps the EF Core model to the `dev` schema.
+Environment-specific schema selection is not implemented. Do not apply the
+committed migrations to staging or production until that strategy and
+migration-history placement have been implemented and verified against a
+staging database.
 
-```text
-Database
-├── dev
-├── staging
-├── prod
-└── public
-```
-
-| Environment | Schema |
-|------------|---------|
-| Development | dev |
-| Staging | staging |
-| Production | prod |
-
-Schema selection must be configuration-driven and must never be hardcoded.
-
-Example:
-
-```json
-{
-  "DatabaseSettings": {
-    "Schema": "dev"
-  }
-}
-```
-
-Each schema maintains its own migration history table.
-
-```text
-dev.__EFMigrationsHistory
-staging.__EFMigrationsHistory
-prod.__EFMigrationsHistory
-```
+The `__EFMigrationsHistory` table's schema depends on the connection's
+PostgreSQL `search_path`. A no-connect migration listing validates source
+discovery only; it cannot confirm applied migration status.
 
 ---
 
@@ -102,19 +76,10 @@ Responsibilities:
 
 # Schema Management
 
-Database schemas are selected through configuration.
-
-Example:
-
-```json
-{
-  "DatabaseSettings": {
-    "Schema": "dev"
-  }
-}
-```
-
-Application code must not contain environment-specific schema names.
+`ApplicationDbContext` currently owns the fixed `dev` schema mapping. Services
+and middleware must not select schemas or alter migration-history behavior.
+Environment-specific schema configuration is future work, not a current
+capability.
 
 ---
 
@@ -700,13 +665,11 @@ Service orchestration
 Modifying an already deployed migration
 ```
 
-### Hardcoded Schema Names
+### Unreviewed Schema Strategy Changes
 
-```csharp
-modelBuilder.HasDefaultSchema("dev");
-```
-
-Environment-specific configuration must be used instead.
+Do not introduce a second schema selection path in services, middleware, or
+deployment scripts. Any future environment-specific schema strategy must
+include reviewed migration-history handling and staging validation.
 
 ---
 

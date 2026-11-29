@@ -43,6 +43,7 @@ running it.
 ## Documentation
 
 - [Backend setup and configuration](backend/README.md)
+- [Local backend command reference](backend/docs/local-development-commands.md)
 - [Architecture](backend/docs/architecture.md)
 - [Cross-module dependency register](backend/docs/cross-module-dependency-register.md)
 - [Database guidelines](backend/docs/database-guidelines.md)

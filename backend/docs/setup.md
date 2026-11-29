@@ -21,10 +21,19 @@ Ensure the following software is installed:
 
 ## Verify .NET SDK
 
-If multiple .NET versions are installed, ensure .NET 11 is being used.
+If multiple .NET versions are installed, ensure .NET 11 is being used. The
+following block supports the standard SDK installation location and an optional
+`C:\dotnet` installation:
 
 ```powershell
-$env:Path = "C:\dotnet;" + $env:Path
+$dotnetRoot = if (Test-Path "C:\dotnet\dotnet.exe") {
+    "C:\dotnet"
+}
+else {
+    "C:\Program Files\dotnet"
+}
+
+$env:Path = "$dotnetRoot;$env:Path"
 ```
 
 Verify:
@@ -33,11 +42,15 @@ Verify:
 dotnet --version
 ```
 
-Expected:
+Expected: an 11.x SDK, such as:
 
 ```text
 11.0.100
 ```
+
+For copy-paste commands to restore, build, test, configure local secrets, run
+the API, and inspect migrations, see
+[local-development-commands.md](local-development-commands.md).
 
 ---
 
@@ -419,7 +432,14 @@ dotnet --version
 If the output is not .NET 11:
 
 ```powershell
-$env:Path = "C:\dotnet;" + $env:Path
+$dotnetRoot = if (Test-Path "C:\dotnet\dotnet.exe") {
+    "C:\dotnet"
+}
+else {
+    "C:\Program Files\dotnet"
+}
+
+$env:Path = "$dotnetRoot;$env:Path"
 ```
 
 Verify again:
@@ -452,15 +472,11 @@ dotnet restore --interactive
 
 ---
 
-### Entity Framework Tool Not Found
+### Entity Framework Tool Version Mismatch
 
-Install:
-
-```powershell
-dotnet tool install --global dotnet-ef
-```
-
-Verify:
+Use an EF Core CLI version that matches the packages in `backend.csproj`
+(currently 11.x). A mismatched global `dotnet-ef` can misreport migration
+discovery or omit newer runtime capabilities. Verify the active version:
 
 ```powershell
 dotnet ef --version
@@ -586,6 +602,7 @@ Refer to the following documents for detailed implementation guidelines:
 
 | Document | Purpose |
 |----------|---------|
+| local-development-commands.md | Copy-paste local backend commands |
 | architecture.md | System architecture and design decisions |
 | contribution.md | Contribution workflow and code review requirements |
 | coding-standards.md | Coding standards and development conventions |

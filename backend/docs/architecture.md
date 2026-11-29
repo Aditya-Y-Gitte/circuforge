@@ -204,8 +204,6 @@ backend/
 │
 ├── appsettings.json
 ├── appsettings.Development.json
-├── appsettings.Staging.json
-├── appsettings.Production.json
 │
 ├── Program.cs
 │
@@ -415,51 +413,29 @@ database connection.
 
 ## PostgreSQL Strategy
 
-The solution uses a single PostgreSQL database with environment-specific schemas.
-
-```text
-Database
-├── dev
-├── staging
-├── prod
-└── public
-```
+The current EF Core model maps to the `dev` PostgreSQL schema through
+`ApplicationDbContext`. Environment-specific schema selection is not
+implemented. Do not apply the committed migrations to staging or production
+until that strategy and its migration-history handling have been implemented
+and verified against a staging database.
 
 ---
 
 ## Environment Mapping
 
-| Environment | Schema |
-|-------------|---------|
-| Development | dev |
-| Staging | staging |
-| Production | prod |
-
-Schema selection is configuration-driven.
-
-Example:
-
-```json
-{
-  "DatabaseSettings": {
-    "Schema": "dev"
-  }
-}
-```
-
-Schema names must never be hardcoded throughout application logic.
+| Environment | Current schema support |
+|-------------|------------------------|
+| Development | `dev` |
+| Staging | Not implemented |
+| Production | Not implemented |
 
 ---
 
 ## Migration History
 
-Each schema maintains its own migration history.
-
-```text
-dev.__EFMigrationsHistory
-staging.__EFMigrationsHistory
-prod.__EFMigrationsHistory
-```
+The migration-history table's schema depends on the PostgreSQL connection's
+`search_path`. Verify that placement in an approved environment before applying
+migrations; `migrations list --no-connect` cannot establish applied status.
 
 ---
 
@@ -469,24 +445,11 @@ prod.__EFMigrationsHistory
 
 Configuration should be strongly typed and centralized.
 
-Example:
-
-```csharp
-public sealed class DatabaseSettings
-{
-    public const string SectionName = "DatabaseSettings";
-
-    public string Schema { get; set; } = "dev";
-}
-```
-
 Configuration sources:
 
 ```text
 appsettings.json
 appsettings.Development.json
-appsettings.Staging.json
-appsettings.Production.json
 Environment Variables
 ```
 

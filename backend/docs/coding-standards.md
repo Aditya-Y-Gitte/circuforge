@@ -156,11 +156,10 @@ Never manually instantiate:
 Controllers/
 Configuration/
 Data/
-Data/Configurations/
-DTOs/
+Modules/
+DTOs/                         # shared and legacy API contracts
 Middleware/
-Models/
-Services/
+Services/                     # shared infrastructure and cross-cutting services
 Migrations/
 ```
 
@@ -689,10 +688,6 @@ appsettings.json
 
 appsettings.Development.json
 
-appsettings.Staging.json
-
-appsettings.Production.json
-
 Environment Variables
 ```
 
@@ -741,23 +736,9 @@ Entity Framework Core is used for:
 
 ## Schema Configuration
 
-The application uses schema-based environment isolation.
-
-```text
-Development → dev
-
-Staging → staging
-
-Production → prod
-```
-
-Schema configuration must come from:
-
-```text
-DatabaseSettings.Schema
-```
-
-Never hardcode environment schema names.
+`ApplicationDbContext` currently targets the `dev` schema. Environment-specific
+schema selection is not implemented, so code must not assume that staging or
+production schemas are selected through configuration.
 
 ---
 
@@ -792,9 +773,10 @@ Rules:
 - Create a migration for every schema change
 - Keep migrations focused on one logical change
 - Review generated SQL
-- Test migrations locally
-- Commit migrations to source control
+- Test migrations only against an approved isolated environment
+- Commit the migration source, designer file, and model snapshot together
 - Never modify migrations already applied to shared environments
+- Never generate or apply migrations for a folder-only refactor
 
 ---
 

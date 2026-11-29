@@ -259,7 +259,7 @@ dotnet ef migrations add <MigrationName>
 Examples:
 
 ```powershell
-dotnet ef migrations add InitialCreate
+dotnet ef migrations add <MigrationName>
 
 dotnet ef migrations add AddUserIndexes
 
@@ -290,10 +290,10 @@ dotnet ef migrations list
 
 - Create a new EF Core migration for every schema change
 - Keep migrations focused on a single logical change
-- Test migrations locally before committing
+- Test migrations only against an approved isolated environment
 - Review generated SQL before merge
-- Verify migrations execute successfully against the development schema
-- Commit migration files to source control
+- Verify migrations against the approved target environment
+- Commit the migration source, designer file, and model snapshot together
 
 #### Do Not
 
@@ -301,6 +301,7 @@ dotnet ef migrations list
 - Delete migration history records
 - Combine unrelated schema changes into a single migration
 - Manually modify generated migration files unless required and reviewed
+- Generate or apply migrations as part of a folder-only refactor
 
 ---
 
@@ -382,8 +383,6 @@ Configuration values must be stored in:
 ```text
 appsettings.json
 appsettings.Development.json
-appsettings.Staging.json
-appsettings.Production.json
 Environment Variables
 ```
 

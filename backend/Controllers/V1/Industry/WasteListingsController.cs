@@ -40,6 +40,10 @@ public class WasteListingsController : ControllerBase
     [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
     public async Task<ActionResult<ListingStatusResultDto>> Status(
         Guid listingId,
-        ChangeMarketplaceListingStatusDto request) =>
-        Ok(await _service.ChangeOwnedStatusAsync(listingId, request));
+        ChangeMarketplaceListingStatusDto request,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.ChangeOwnedStatusAsync(
+            listingId,
+            request,
+            cancellationToken));
 }

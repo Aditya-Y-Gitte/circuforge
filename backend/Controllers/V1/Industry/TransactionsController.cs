@@ -29,41 +29,69 @@ public class TransactionsController : ControllerBase
     [HttpPost("from-agreement/{agreementId:guid}")]
     public async Task<ActionResult<TransactionDetailsDto>> CreateFromAgreement(
         Guid agreementId,
-        [FromBody] CreateTransactionFromAgreementDto dto) =>
-        Ok(await _service.CreateFromAgreementAsync(agreementId, dto));
+        [FromBody] CreateTransactionFromAgreementDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.CreateFromAgreementAsync(
+            agreementId,
+            dto,
+            cancellationToken));
 
     [HttpGet]
     public async Task<ActionResult<TransactionListResponseDto>> List(
-        [FromQuery] TransactionSearchDto request) =>
-        Ok(await _service.GetCurrentIndustryTransactionsAsync(request));
+        [FromQuery] TransactionSearchDto request,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.GetCurrentIndustryTransactionsAsync(
+            request,
+            cancellationToken));
 
     [HttpGet("{transactionId:guid}")]
     public async Task<ActionResult<TransactionDetailsDto>> Details(
-        Guid transactionId) =>
-        Ok(await _service.GetVisibleTransactionAsync(transactionId));
+        Guid transactionId,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.GetVisibleTransactionAsync(
+            transactionId,
+            cancellationToken));
 
     [HttpPost("{transactionId:guid}/respond")]
     public async Task<ActionResult<TransactionDetailsDto>> Respond(
         Guid transactionId,
-        [FromBody] RespondToTransactionDto dto) =>
-        Ok(await _service.RespondAsync(transactionId, dto));
+        [FromBody] RespondToTransactionDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.RespondAsync(
+            transactionId,
+            dto,
+            cancellationToken));
 
     [HttpPut("{transactionId:guid}/transport")]
     public async Task<ActionResult<ShipmentDto>> Transport(
         Guid transactionId,
-        [FromBody] UpdateTransportInformationDto dto) =>
-        Ok(await _service.UpdateTransportAsync(transactionId, dto));
+        [FromBody] UpdateTransportInformationDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.UpdateTransportAsync(
+            transactionId,
+            dto,
+            cancellationToken));
 
     [HttpPost("{transactionId:guid}/complete")]
     public async Task<ActionResult<TransactionDetailsDto>> Complete(
         Guid transactionId,
-        [FromBody] CompleteTransactionDto dto) =>
-        Ok(await _service.CompleteAsync(transactionId, dto));
+        [FromBody] CompleteTransactionDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.CompleteAsync(
+            transactionId,
+            dto,
+            cancellationToken));
 
     [HttpPost("{transactionId:guid}/payments")]
-    public async Task<ActionResult<PaymentDto>> AddPayment(Guid transactionId, [FromBody] CreatePaymentDto dto)
+    public async Task<ActionResult<PaymentDto>> AddPayment(
+        Guid transactionId,
+        [FromBody] CreatePaymentDto dto,
+        CancellationToken cancellationToken)
     {
-        var payment = await _service.AddPaymentAsync(transactionId, dto);
+        var payment = await _service.AddPaymentAsync(
+            transactionId,
+            dto,
+            cancellationToken);
         return Created($"/api/transactions/{transactionId}", payment);
     }
 
@@ -72,11 +100,13 @@ public class TransactionsController : ControllerBase
     public async Task<ActionResult<PaymentDto>> UpdatePaymentStatus(
         Guid transactionId,
         Guid paymentId,
-        [FromBody] UpdatePaymentStatusDto dto) =>
+        [FromBody] UpdatePaymentStatusDto dto,
+        CancellationToken cancellationToken) =>
         Ok(await _service.UpdatePaymentStatusAsync(
             transactionId,
             paymentId,
-            dto));
+            dto,
+            cancellationToken));
 
     [HttpPost("{transactionId:guid}/documents")]
     [Consumes("multipart/form-data")]

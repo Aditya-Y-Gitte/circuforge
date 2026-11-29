@@ -106,7 +106,7 @@ public class Plant : AuditableEntity
     /// Closed
     /// </summary>
     public string Status { get; set; }
-        = "Active";
+        = PlantStatuses.Active;
 
     /// <summary>
     /// Indicates whether government verification has approved this facility.

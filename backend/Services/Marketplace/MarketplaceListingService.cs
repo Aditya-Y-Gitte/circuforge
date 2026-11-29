@@ -17,25 +17,25 @@ namespace backend.Services.Marketplace;
 public class MarketplaceListingService : IMarketplaceListingService
 {
     private static readonly Dictionary<string, string[]>
-    AllowedStatusTransitions =
+        AllowedStatusTransitions =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Draft"] = new[]
+            [MarketplaceListingStatuses.Draft] = new[]
             {
-                "Published",
-                "Archived"
+                MarketplaceListingStatuses.Published,
+                MarketplaceListingStatuses.Archived
             },
-            ["Published"] = new[]
+            [MarketplaceListingStatuses.Published] = new[]
             {
-                "Reserved",
-                "Expired",
-                "Archived"
+                MarketplaceListingStatuses.Reserved,
+                MarketplaceListingStatuses.Expired,
+                MarketplaceListingStatuses.Archived
             },
-            ["Reserved"] = new[]
+            [MarketplaceListingStatuses.Reserved] = new[]
             {
-                "Published",
-                "Sold",
-                "Archived"
+                MarketplaceListingStatuses.Published,
+                MarketplaceListingStatuses.Sold,
+                MarketplaceListingStatuses.Archived
             }
         };
 
@@ -152,8 +152,8 @@ public class MarketplaceListingService : IMarketplaceListingService
             PublishDate = dto.PublishDate,
             ExpiryDate = dto.ExpiryDate,
             Status = dto.PublishImmediately
-                ? "Published"
-                : "Draft",
+                ? MarketplaceListingStatuses.Published
+                : MarketplaceListingStatuses.Draft,
             IsPublished = dto.PublishImmediately,
             CreatedAt = currentTime,
             CreatedByUserId = _currentUserService.UserId,
@@ -188,7 +188,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 x.Id == listingId &&
                 !x.IsDeleted &&
                 (isOwner ||
-                 (x.IsPublished && x.Status == "Published")))
+                 (x.IsPublished && x.Status == MarketplaceListingStatuses.Published)))
             .Select(x => new MarketplaceListingDetailsDto
             {
                 Id = x.Id,
@@ -335,7 +335,8 @@ public class MarketplaceListingService : IMarketplaceListingService
     public async Task<ListingStatusResultDto>
         ChangeOwnedStatusAsync(
             Guid listingId,
-            ChangeMarketplaceListingStatusDto dto)
+            ChangeMarketplaceListingStatusDto dto,
+            CancellationToken cancellationToken = default)
     {
         ValidateIdentifier(listingId);
         ArgumentNullException.ThrowIfNull(dto);
@@ -355,13 +356,16 @@ public class MarketplaceListingService : IMarketplaceListingService
             .FirstOrDefaultAsync(x =>
                 x.Id == listingId &&
                 x.WasteInventory.Plant.IndustryId == industryId &&
-                !x.IsDeleted)
+                !x.IsDeleted,
+                cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Listing was not found for the current industry.");
 
         var targetStatus = dto.Status.Trim();
 
-        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
+        if (targetStatus.Equals(
+                MarketplaceListingStatuses.Published,
+                StringComparison.OrdinalIgnoreCase) &&
             !listing.WasteInventory.Plant.IsVerified)
         {
             throw new InvalidOperationException(
@@ -380,23 +384,17 @@ public class MarketplaceListingService : IMarketplaceListingService
                 $"to {targetStatus} is not allowed.");
         }
 
-        if (targetStatus.Equals("Published", StringComparison.OrdinalIgnoreCase) &&
-            !listing.WasteInventory.Plant.IsVerified)
-        {
-            throw new InvalidOperationException(
-                "The facility must be verified before its listing can be published.");
-        }
-
         listing.Status = allowedStatuses.First(x =>
             x.Equals(
                 targetStatus,
                 StringComparison.OrdinalIgnoreCase));
 
-        listing.IsPublished = listing.Status == "Published";
+        listing.IsPublished =
+            listing.Status == MarketplaceListingStatuses.Published;
         listing.UpdatedAt = _dateTimeProvider.UtcNow;
         listing.UpdatedByUserId = _currentUserService.UserId;
 
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
         return new ListingStatusResultDto
         {
@@ -420,7 +418,7 @@ public class MarketplaceListingService : IMarketplaceListingService
             .Where(x =>
                 !x.IsDeleted &&
                 x.IsPublished &&
-                x.Status == "Published" &&
+                x.Status == MarketplaceListingStatuses.Published &&
                 x.WasteInventory.Plant.Industry.Status == "Active" &&
                 x.WasteInventory.Plant.IsVerified &&
                 !x.WasteInventory.IsDeleted);

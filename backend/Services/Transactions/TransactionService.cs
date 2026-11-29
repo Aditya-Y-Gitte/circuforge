@@ -28,7 +28,8 @@ public class TransactionService : ITransactionService
 
     public async Task<TransactionDetailsDto> CreateFromAgreementAsync(
         Guid agreementId,
-        CreateTransactionFromAgreementDto dto)
+        CreateTransactionFromAgreementDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         if (agreementId == Guid.Empty)
@@ -52,7 +53,8 @@ public class TransactionService : ITransactionService
             .FirstOrDefaultAsync(item =>
                 item.Id == agreementId &&
                 !item.IsDeleted &&
-                !item.ExchangeProposal.IsDeleted)
+                !item.ExchangeProposal.IsDeleted,
+                cancellationToken)
             ?? throw new KeyNotFoundException("Agreement was not found.");
         if (industryId != agreement.ExchangeProposal.SellerIndustryId &&
             industryId != agreement.ExchangeProposal.BuyerIndustryId)
@@ -62,7 +64,8 @@ public class TransactionService : ITransactionService
         }
         await EnsureActiveIndustriesAsync(
             agreement.ExchangeProposal.SellerIndustryId,
-            agreement.ExchangeProposal.BuyerIndustryId);
+            agreement.ExchangeProposal.BuyerIndustryId,
+            cancellationToken);
         if (agreement.Status != "Active")
             throw new InvalidOperationException(
                 "Transactions can only be created under active agreements.");
@@ -79,7 +82,7 @@ public class TransactionService : ITransactionService
                 item.ExchangeAgreementId == agreementId &&
                 !item.IsDeleted &&
                 item.Status != TransactionStatus.Cancelled)
-            .SumAsync(item => (decimal?)item.Quantity) ?? 0;
+            .SumAsync(item => (decimal?)item.Quantity, cancellationToken) ?? 0;
         if (dto.Quantity > agreement.ApprovedQuantity - activeQuantity)
             throw new InvalidOperationException(
                 "Requested quantity exceeds the agreement's remaining quantity.");
@@ -129,13 +132,17 @@ public class TransactionService : ITransactionService
             CreatedByUserId = _currentUser.UserId,
             IsDeleted = false
         };
-        await _db.Transactions.AddAsync(transaction);
-        await SaveWithConcurrencyHandlingAsync();
-        return await BuildDetailsAsync(transaction.Id, industryId);
+        await _db.Transactions.AddAsync(transaction, cancellationToken);
+        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        return await BuildDetailsAsync(
+            transaction.Id,
+            industryId,
+            cancellationToken);
     }
 
     public async Task<TransactionListResponseDto> GetCurrentIndustryTransactionsAsync(
-        TransactionSearchDto request)
+        TransactionSearchDto request,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ValidatePaging(request.PageNumber, request.PageSize);
@@ -167,7 +174,7 @@ public class TransactionService : ITransactionService
             "status" => request.SortDescending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
             _ => query.OrderByDescending(x => x.CreatedAt)
         };
-        var total = await query.CountAsync();
+        var total = await query.CountAsync(cancellationToken);
         var items = await query.Skip((request.PageNumber - 1) * request.PageSize)
             .Take(request.PageSize).Select(x => new TransactionDto
             {
@@ -182,7 +189,7 @@ public class TransactionService : ITransactionService
                 TotalAmount=x.TotalAmount, DeliveryDate=x.DeliveryDate,
                 Status=x.Status, CompletedDate=x.CompletedDate,
                 CurrentUserParty=x.SellerIndustryId==industryId?"Seller":"Buyer"
-            }).ToListAsync();
+            }).ToListAsync(cancellationToken);
         return new TransactionListResponseDto
         {
             Items=items, PageNumber=request.PageNumber, PageSize=request.PageSize,
@@ -191,14 +198,25 @@ public class TransactionService : ITransactionService
         };
     }
 
-    public Task<TransactionDetailsDto> GetVisibleTransactionAsync(Guid transactionId) =>
-        BuildDetailsAsync(transactionId, CurrentIndustryId());
+    public Task<TransactionDetailsDto> GetVisibleTransactionAsync(
+        Guid transactionId,
+        CancellationToken cancellationToken = default) =>
+        BuildDetailsAsync(
+            transactionId,
+            CurrentIndustryId(),
+            cancellationToken);
 
-    public async Task<TransactionDetailsDto> RespondAsync(Guid transactionId, RespondToTransactionDto dto)
+    public async Task<TransactionDetailsDto> RespondAsync(
+        Guid transactionId,
+        RespondToTransactionDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         var industryId = CurrentIndustryId();
-        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var transaction = await FindVisibleAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
         var action = dto.Action?.Trim();
         if (string.Equals(action, "Confirm", StringComparison.OrdinalIgnoreCase))
         {
@@ -212,26 +230,36 @@ public class TransactionService : ITransactionService
         {
             if (transaction.Status is not (TransactionStatus.Created or TransactionStatus.Confirmed))
                 throw new InvalidOperationException("Only Created or Confirmed transactions can be cancelled.");
-            await ReconcileInventoryReservationAsync(transaction, 0);
+            await ReconcileInventoryReservationAsync(
+                transaction,
+                0,
+                cancellationToken);
             transaction.Status = TransactionStatus.Cancelled;
         }
         else throw new ArgumentException("Action must be Confirm or Cancel.", nameof(dto.Action));
         transaction.Remarks = MergeRemarks(transaction.Remarks, dto.Remarks);
         Touch(transaction);
         if (string.Equals(action, "Cancel", StringComparison.OrdinalIgnoreCase))
-            await SaveWithConcurrencyHandlingAsync();
+            await SaveWithConcurrencyHandlingAsync(cancellationToken);
         else
-            await _db.SaveChangesAsync();
-        return await BuildDetailsAsync(transactionId, industryId);
+            await _db.SaveChangesAsync(cancellationToken);
+        return await BuildDetailsAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
     }
 
     public async Task<ShipmentDto> UpdateTransportAsync(Guid transactionId,
-        UpdateTransportInformationDto dto)
+        UpdateTransportInformationDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ValidateTransport(dto);
         var industryId = CurrentIndustryId();
-        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var transaction = await FindVisibleAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
         if (transaction.SellerIndustryId != industryId)
             throw new UnauthorizedAccessException("Only the seller can update transport information.");
         if (transaction.Status is TransactionStatus.Completed or TransactionStatus.Cancelled)
@@ -240,7 +268,8 @@ public class TransactionService : ITransactionService
         if (dto.ShipmentId.HasValue)
         {
             shipment = await _db.Shipments.FirstOrDefaultAsync(x => x.Id == dto.ShipmentId &&
-                x.TransactionId == transactionId && !x.IsDeleted)
+                x.TransactionId == transactionId && !x.IsDeleted,
+                cancellationToken)
                 ?? throw new KeyNotFoundException("Shipment was not found for this transaction.");
             ValidateShipmentTransition(shipment.Status, dto.Status);
             shipment.UpdatedAt = _clock.UtcNow;
@@ -254,7 +283,7 @@ public class TransactionService : ITransactionService
                 ShipmentNumber=CreateNumber("SHP"), CreatedAt=_clock.UtcNow,
                 CreatedByUserId=_currentUser.UserId, IsDeleted=false
             };
-            await _db.Shipments.AddAsync(shipment);
+            await _db.Shipments.AddAsync(shipment, cancellationToken);
         }
         shipment.TransporterName=dto.TransporterName.Trim();
         shipment.VehicleNumber=dto.VehicleNumber.Trim();
@@ -276,28 +305,39 @@ public class TransactionService : ITransactionService
                  transaction.Status is TransactionStatus.Dispatched or TransactionStatus.InTransit)
             transaction.Status = TransactionStatus.Delivered;
         Touch(transaction);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
         return MapShipment(shipment);
     }
 
     public async Task<TransactionDetailsDto> CompleteAsync(Guid transactionId,
-        CompleteTransactionDto dto)
+        CompleteTransactionDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         var industryId = CurrentIndustryId();
-        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var transaction = await FindVisibleAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
         if (transaction.BuyerIndustryId != industryId)
             throw new UnauthorizedAccessException("Only the buyer can complete the transaction.");
         if (transaction.Status != TransactionStatus.Delivered)
             throw new InvalidOperationException("Only a Delivered transaction can be completed.");
-        var shipments = await _db.Shipments.Where(x => x.TransactionId == transactionId && !x.IsDeleted).ToListAsync();
+        var shipments = await _db.Shipments
+            .Where(x => x.TransactionId == transactionId && !x.IsDeleted)
+            .ToListAsync(cancellationToken);
         if (shipments.Count == 0 || shipments.Any(x => x.Status is not (ShipmentStatus.Delivered or ShipmentStatus.Cancelled)))
             throw new InvalidOperationException("All active shipments must be delivered or cancelled before completion.");
         var delivered = shipments.Where(x => x.Status == ShipmentStatus.Delivered).Sum(x => x.Quantity);
         if (delivered <= 0 || delivered > transaction.Quantity)
             throw new InvalidOperationException("Delivered shipment quantity is invalid.");
-        await ReconcileInventoryReservationAsync(transaction, delivered);
-        var paid = await GetNetPaidAmountAsync(transactionId);
+        await ReconcileInventoryReservationAsync(
+            transaction,
+            delivered,
+            cancellationToken);
+        var paid = await GetNetPaidAmountAsync(
+            transactionId,
+            cancellationToken);
         if (paid < transaction.TotalAmount &&
             !transaction.PaymentTerms.Contains("delivery", StringComparison.OrdinalIgnoreCase) &&
             !transaction.PaymentTerms.Contains("net", StringComparison.OrdinalIgnoreCase))
@@ -309,15 +349,19 @@ public class TransactionService : ITransactionService
         transaction.CompletedDate=DateOnly.FromDateTime(_clock.UtcNow);
         transaction.Remarks=MergeRemarks(transaction.Remarks,dto.Remarks);
         Touch(transaction);
-        await SaveWithConcurrencyHandlingAsync();
-        return await BuildDetailsAsync(transactionId,industryId);
+        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        return await BuildDetailsAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
     }
 
-    private async Task SaveWithConcurrencyHandlingAsync()
+    private async Task SaveWithConcurrencyHandlingAsync(
+        CancellationToken cancellationToken)
     {
         try
         {
-            await _db.SaveChangesAsync();
+            await _db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException exception)
         {
@@ -329,7 +373,8 @@ public class TransactionService : ITransactionService
 
     private async Task ReconcileInventoryReservationAsync(
         Transaction transaction,
-        decimal deliveredQuantity)
+        decimal deliveredQuantity,
+        CancellationToken cancellationToken)
     {
         if (!transaction.InventoryReserved)
             return;
@@ -339,7 +384,9 @@ public class TransactionService : ITransactionService
                 .ThenInclude(proposal => proposal.ExchangeMatch)
                     .ThenInclude(match => match.MarketplaceListing)
                         .ThenInclude(listing => listing.WasteInventory)
-            .FirstOrDefaultAsync(item => item.Id == transaction.ExchangeAgreementId)
+            .FirstOrDefaultAsync(
+                item => item.Id == transaction.ExchangeAgreementId,
+                cancellationToken)
             ?? throw new InvalidOperationException(
                 "Transaction agreement or inventory could not be found.");
         var listing = agreement.ExchangeProposal.ExchangeMatch.MarketplaceListing;
@@ -371,7 +418,8 @@ public class TransactionService : ITransactionService
 
     public async Task<PaymentDto> AddPaymentAsync(
         Guid transactionId,
-        CreatePaymentDto dto)
+        CreatePaymentDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         Require(dto.PaymentReference, nameof(dto.PaymentReference));
@@ -381,7 +429,10 @@ public class TransactionService : ITransactionService
             throw new ArgumentOutOfRangeException(nameof(dto.Amount));
 
         var industryId = CurrentIndustryId();
-        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var transaction = await FindVisibleAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
         var isRefund = dto.PaymentType.Trim().Equals(
             "Refund",
             StringComparison.OrdinalIgnoreCase);
@@ -407,7 +458,8 @@ public class TransactionService : ITransactionService
         var paymentReference = dto.PaymentReference.Trim();
         if (await _db.Payments.AsNoTracking().AnyAsync(payment =>
                 !payment.IsDeleted &&
-                payment.PaymentReference == paymentReference))
+                payment.PaymentReference == paymentReference,
+                cancellationToken))
         {
             throw new InvalidOperationException(
                 "Payment reference already exists.");
@@ -429,11 +481,11 @@ public class TransactionService : ITransactionService
             CreatedByUserId = _currentUser.UserId,
             IsDeleted = false
         };
-        await _db.Payments.AddAsync(payment);
+        await _db.Payments.AddAsync(payment, cancellationToken);
         Touch(transaction);
         try
         {
-            await SaveWithConcurrencyHandlingAsync();
+            await SaveWithConcurrencyHandlingAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (
             IsPaymentReferenceConflict(exception))
@@ -449,7 +501,8 @@ public class TransactionService : ITransactionService
     public async Task<PaymentDto> UpdatePaymentStatusAsync(
         Guid transactionId,
         Guid paymentId,
-        UpdatePaymentStatusDto dto)
+        UpdatePaymentStatusDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         if (paymentId == Guid.Empty)
@@ -463,7 +516,10 @@ public class TransactionService : ITransactionService
                 "Only an organization administrator can verify payment status.");
 
         var industryId = CurrentIndustryId();
-        var transaction = await FindVisibleAsync(transactionId, industryId);
+        var transaction = await FindVisibleAsync(
+            transactionId,
+            industryId,
+            cancellationToken);
         if (transaction.SellerIndustryId != industryId)
             throw new UnauthorizedAccessException(
                 "Only the seller can verify payment status.");
@@ -471,7 +527,8 @@ public class TransactionService : ITransactionService
         var payment = await _db.Payments.FirstOrDefaultAsync(item =>
                 item.Id == paymentId &&
                 item.TransactionId == transactionId &&
-                !item.IsDeleted)
+                !item.IsDeleted,
+                cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Payment was not found for this transaction.");
         if (!CanTransitionPayment(payment, dto.Status))
@@ -483,14 +540,18 @@ public class TransactionService : ITransactionService
             StringComparison.OrdinalIgnoreCase);
         if (dto.Status == PaymentStatus.Paid && !isRefund)
         {
-            var paidAmount = await GetNetPaidAmountAsync(transactionId);
+            var paidAmount = await GetNetPaidAmountAsync(
+                transactionId,
+                cancellationToken);
             if (paidAmount + payment.Amount > transaction.TotalAmount)
                 throw new InvalidOperationException(
                     "Verified payments cannot exceed the transaction total.");
         }
         else if (dto.Status == PaymentStatus.Refunded && isRefund)
         {
-            var paidAmount = await GetNetPaidAmountAsync(transactionId);
+            var paidAmount = await GetNetPaidAmountAsync(
+                transactionId,
+                cancellationToken);
             if (payment.Amount > paidAmount)
                 throw new InvalidOperationException(
                     "Refunds cannot exceed the currently paid amount.");
@@ -502,11 +563,13 @@ public class TransactionService : ITransactionService
         payment.UpdatedAt = now;
         payment.UpdatedByUserId = _currentUser.UserId;
         Touch(transaction);
-        await SaveWithConcurrencyHandlingAsync();
+        await SaveWithConcurrencyHandlingAsync(cancellationToken);
         return MapPayment(payment);
     }
 
-    private async Task<decimal> GetNetPaidAmountAsync(Guid transactionId)
+    private async Task<decimal> GetNetPaidAmountAsync(
+        Guid transactionId,
+        CancellationToken cancellationToken)
     {
         var paid = await _db.Payments.AsNoTracking()
             .Where(payment =>
@@ -514,14 +577,18 @@ public class TransactionService : ITransactionService
                 !payment.IsDeleted &&
                 payment.Status == PaymentStatus.Paid &&
                 payment.PaymentType.ToLower() != "refund")
-            .SumAsync(payment => (decimal?)payment.Amount) ?? 0;
+            .SumAsync(
+                payment => (decimal?)payment.Amount,
+                cancellationToken) ?? 0;
         var refunded = await _db.Payments.AsNoTracking()
             .Where(payment =>
                 payment.TransactionId == transactionId &&
                 !payment.IsDeleted &&
                 payment.Status == PaymentStatus.Refunded &&
                 payment.PaymentType.ToLower() == "refund")
-            .SumAsync(payment => (decimal?)payment.Amount) ?? 0;
+            .SumAsync(
+                payment => (decimal?)payment.Amount,
+                cancellationToken) ?? 0;
 
         return paid - refunded;
     }
@@ -569,7 +636,8 @@ public class TransactionService : ITransactionService
 
     private async Task<Transaction> FindVisibleAsync(
         Guid id,
-        Guid industryId)
+        Guid industryId,
+        CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
@@ -583,14 +651,16 @@ public class TransactionService : ITransactionService
                 x.Id == id &&
                 !x.IsDeleted &&
                 (x.SellerIndustryId == industryId ||
-                 x.BuyerIndustryId == industryId))
+                 x.BuyerIndustryId == industryId),
+                cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Transaction was not found for the current industry.");
     }
 
     private async Task<TransactionDetailsDto> BuildDetailsAsync(
         Guid id,
-        Guid industryId)
+        Guid industryId,
+        CancellationToken cancellationToken)
     {
         var transaction = await _db.Transactions
             .AsNoTracking()
@@ -622,7 +692,7 @@ public class TransactionService : ITransactionService
                 TransportResponsibility = x.TransportResponsibility,
                 Remarks = x.Remarks
             })
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Transaction was not found for the current industry.");
 
@@ -643,7 +713,7 @@ public class TransactionService : ITransactionService
                 Status = x.Status,
                 Remarks = x.Remarks
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         transaction.Shipments = await _db.Shipments
             .AsNoTracking()
@@ -668,7 +738,7 @@ public class TransactionService : ITransactionService
                 TrackingUrl = x.TrackingUrl,
                 Remarks = x.Remarks
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         transaction.Documents = await _db.TransactionDocuments
             .AsNoTracking()
@@ -690,7 +760,7 @@ public class TransactionService : ITransactionService
                 Status = x.Status,
                 Remarks = x.Remarks
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         transaction.PaidAmount = Math.Max(
             0,
@@ -724,7 +794,8 @@ public class TransactionService : ITransactionService
 
     private async Task EnsureActiveIndustriesAsync(
         Guid sellerIndustryId,
-        Guid buyerIndustryId)
+        Guid buyerIndustryId,
+        CancellationToken cancellationToken)
     {
         var industries = await _db.Industries
             .AsNoTracking()
@@ -732,7 +803,7 @@ public class TransactionService : ITransactionService
                 (item.Id == sellerIndustryId || item.Id == buyerIndustryId) &&
                 !item.IsDeleted)
             .Select(item => new { item.Id, item.Status })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         if (industries.Any(item =>
             !item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)))

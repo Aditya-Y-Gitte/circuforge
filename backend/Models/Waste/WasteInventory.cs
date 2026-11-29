@@ -120,7 +120,7 @@ public class WasteInventory : AuditableEntity
     /// Archived
     /// </summary>
     public string Status { get; set; }
-        = "Available";
+        = WasteInventoryStatuses.Available;
 
     /// <summary>
     /// Additional operational notes.

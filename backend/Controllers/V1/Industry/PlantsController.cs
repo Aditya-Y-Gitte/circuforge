@@ -20,17 +20,24 @@ public class PlantsController : ControllerBase
     /// <summary>Lists plants owned by the current industry.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(PlantListResponseDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<PlantListResponseDto>> GetPlantsAsync() =>
-        Ok(new PlantListResponseDto { Items = await _service.GetCurrentIndustryPlantsAsync() });
+    public async Task<ActionResult<PlantListResponseDto>> GetPlantsAsync(
+        CancellationToken cancellationToken) =>
+        Ok(new PlantListResponseDto
+        {
+            Items = await _service.GetCurrentIndustryPlantsAsync(cancellationToken)
+        });
 
     /// <summary>Creates a plant for the current industry.</summary>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
     [ProducesResponseType(typeof(PlantDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<PlantDto>> CreatePlantAsync(
-        [FromBody] CreatePlantDto dto)
+        [FromBody] CreatePlantDto dto,
+        CancellationToken cancellationToken)
     {
-        var plant = await _service.CreateForCurrentIndustryAsync(dto);
+        var plant = await _service.CreateForCurrentIndustryAsync(
+            dto,
+            cancellationToken);
         return Created($"/api/industry/plants/{plant.Id}", plant);
     }
 
@@ -39,6 +46,11 @@ public class PlantsController : ControllerBase
     [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
     [ProducesResponseType(typeof(PlantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<PlantDto>> UpdatePlantAsync(
-        Guid plantId, [FromBody] UpdatePlantDto dto) =>
-        Ok(await _service.UpdateForCurrentIndustryAsync(plantId, dto));
+        Guid plantId,
+        [FromBody] UpdatePlantDto dto,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.UpdateForCurrentIndustryAsync(
+            plantId,
+            dto,
+            cancellationToken));
 }

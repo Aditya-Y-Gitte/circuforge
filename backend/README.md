@@ -266,6 +266,16 @@ Allowed transitions are `Pending` to `Processing`, `Paid`, `Failed`, or
 totals cannot exceed the transaction total. Payment references are unique
 among active payments.
 
+## Inventory and API errors
+
+Inventory creation accepts the plant, waste type, unit, total quantity,
+availability date, classification, and optional descriptive fields. The API
+derives initial available and reserved quantities, inventory code, and status;
+clients must not submit those server-managed values. API failures use
+`application/problem+json` responses with a trace identifier. Stale writes and
+database uniqueness, relationship, serialization, or deadlock conflicts return
+HTTP 409; clients should refresh the affected resource before retrying.
+
 Before deploying the payment migration, check for duplicate active payment
 references and resolve any results before applying its unique index:
 

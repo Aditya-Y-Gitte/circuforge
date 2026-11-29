@@ -12,7 +12,13 @@ namespace backend.Services.Industries;
 /// <summary>Provides plant operations scoped to the authenticated industry.</summary>
 public class PlantService : IPlantService
 {
-    private static readonly string[] Statuses = { "Active", "Inactive", "Maintenance", "Closed" };
+    private static readonly string[] Statuses =
+    {
+        PlantStatuses.Active,
+        PlantStatuses.Inactive,
+        PlantStatuses.Maintenance,
+        PlantStatuses.Closed
+    };
     private readonly ApplicationDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _clock;
@@ -31,9 +37,10 @@ public class PlantService : IPlantService
     }
 
     /// <inheritdoc />
-    public async Task<List<PlantDto>> GetCurrentIndustryPlantsAsync()
+    public async Task<List<PlantDto>> GetCurrentIndustryPlantsAsync(
+        CancellationToken cancellationToken = default)
     {
-        var industryId = await GetExistingIndustryIdAsync();
+        var industryId = await GetExistingIndustryIdAsync(cancellationToken);
         return await _db.Plants.AsNoTracking()
             .Where(x => x.IndustryId == industryId && !x.IsDeleted)
             .OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Name)
@@ -55,22 +62,25 @@ public class PlantService : IPlantService
                 Status = x.Status,
                 IsVerified = x.IsVerified,
                 VerifiedAt = x.VerifiedAt
-            }).ToListAsync();
+            }).ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<PlantDto> CreateForCurrentIndustryAsync(CreatePlantDto dto)
+    public async Task<PlantDto> CreateForCurrentIndustryAsync(
+        CreatePlantDto dto,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
         Validate(dto.Name, dto.PlantType, dto.Address, dto.AnnualCapacity,
             dto.EmployeeCount, dto.Latitude, dto.Longitude);
         Require(dto.PlantCode, nameof(dto.PlantCode));
-        var industry = await GetActiveIndustryAsync();
+        var industry = await GetActiveIndustryAsync(cancellationToken);
         var industryId = industry.Id;
-        var location = await GetLocationAsync(dto.LocationId);
+        var location = await GetLocationAsync(dto.LocationId, cancellationToken);
         var code = dto.PlantCode.Trim().ToUpperInvariant();
         if (await _db.Plants.AsNoTracking().AnyAsync(x =>
-            !x.IsDeleted && x.PlantCode.ToUpper() == code))
+            !x.IsDeleted && x.PlantCode.ToUpper() == code,
+            cancellationToken))
             throw new InvalidOperationException(
                 "An active plant already exists with this plant code.");
         var now = _clock.UtcNow;
@@ -89,35 +99,40 @@ public class PlantService : IPlantService
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
             IsPrimary = dto.IsPrimary,
-            Status = "Active",
+            Status = PlantStatuses.Active,
             IsVerified = false,
             CreatedAt = now,
             CreatedByUserId = _currentUser.UserId,
             IsDeleted = false
         };
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        try
+        await using var tx =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+        if (plant.IsPrimary)
         {
-            if (plant.IsPrimary) await DemoteOtherPrimaries(industryId, null, now);
-            await _db.Plants.AddAsync(plant);
-            await _notifications.QueueFacilityVerificationRequestedAsync(
-                plant.Id,
-                industry.CompanyName,
-                plant.Name,
-                _currentUser.UserId);
-            await _db.SaveChangesAsync();
-            await tx.CommitAsync();
+            await DemoteOtherPrimaries(
+                industryId,
+                null,
+                now,
+                cancellationToken);
         }
-        catch (DbUpdateException ex)
-        {
-            await tx.RollbackAsync();
-            throw new InvalidOperationException("The plant could not be created.", ex);
-        }
+
+        await _db.Plants.AddAsync(plant, cancellationToken);
+        await _notifications.QueueFacilityVerificationRequestedAsync(
+            plant.Id,
+            industry.CompanyName,
+            plant.Name,
+            _currentUser.UserId,
+            cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
         return Map(plant);
     }
 
     /// <inheritdoc />
-    public async Task<PlantDto> UpdateForCurrentIndustryAsync(Guid id, UpdatePlantDto dto)
+    public async Task<PlantDto> UpdateForCurrentIndustryAsync(
+        Guid id,
+        UpdatePlantDto dto,
+        CancellationToken cancellationToken = default)
     {
         if (id == Guid.Empty) throw new ArgumentException("Plant identifier is required.", nameof(id));
         ArgumentNullException.ThrowIfNull(dto);
@@ -127,66 +142,83 @@ public class PlantService : IPlantService
         var status = Statuses.FirstOrDefault(x => string.Equals(x, dto.Status.Trim(),
             StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException(
                 "Status must be Active, Inactive, Maintenance, or Closed.", nameof(dto.Status));
-        var industryId = await GetExistingIndustryIdAsync();
+        var industryId = await GetExistingIndustryIdAsync(cancellationToken);
         var plant = await _db.Plants.FirstOrDefaultAsync(x =>
-            x.Id == id && x.IndustryId == industryId && !x.IsDeleted)
+            x.Id == id && x.IndustryId == industryId && !x.IsDeleted,
+            cancellationToken)
             ?? throw new KeyNotFoundException(
                 $"Plant with ID '{id}' was not found for the current industry.");
-        var location = await GetLocationAsync(dto.LocationId);
+        var location = await GetLocationAsync(dto.LocationId, cancellationToken);
         var now = _clock.UtcNow;
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        try
+        await using var tx =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+        if (dto.IsPrimary)
         {
-            if (dto.IsPrimary) await DemoteOtherPrimaries(industryId, id, now);
-            plant.Name = dto.Name.Trim(); plant.PlantType = dto.PlantType.Trim();
-            plant.Address = dto.Address.Trim(); plant.AnnualCapacity = dto.AnnualCapacity;
-            plant.LocationId = location?.Id; plant.Location = location;
-            plant.EmployeeCount = dto.EmployeeCount; plant.Latitude = dto.Latitude;
-            plant.Longitude = dto.Longitude; plant.IsPrimary = dto.IsPrimary;
-            plant.Status = status; plant.UpdatedAt = now;
-            plant.UpdatedByUserId = _currentUser.UserId;
-            await _db.SaveChangesAsync(); await tx.CommitAsync();
+            await DemoteOtherPrimaries(
+                industryId,
+                id,
+                now,
+                cancellationToken);
         }
-        catch (DbUpdateException ex)
-        {
-            await tx.RollbackAsync();
-            throw new InvalidOperationException("The plant could not be updated.", ex);
-        }
+
+        plant.Name = dto.Name.Trim();
+        plant.PlantType = dto.PlantType.Trim();
+        plant.Address = dto.Address.Trim();
+        plant.AnnualCapacity = dto.AnnualCapacity;
+        plant.LocationId = location?.Id;
+        plant.Location = location;
+        plant.EmployeeCount = dto.EmployeeCount;
+        plant.Latitude = dto.Latitude;
+        plant.Longitude = dto.Longitude;
+        plant.IsPrimary = dto.IsPrimary;
+        plant.Status = status;
+        plant.UpdatedAt = now;
+        plant.UpdatedByUserId = _currentUser.UserId;
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
         return Map(plant);
     }
 
-    private async Task<Guid> GetExistingIndustryIdAsync()
+    private async Task<Guid> GetExistingIndustryIdAsync(
+        CancellationToken cancellationToken)
     {
         if (!_currentUser.IsAuthenticated)
             throw new UnauthorizedAccessException("The request is not authenticated.");
         var id = _currentUser.IndustryId is Guid value && value != Guid.Empty ? value :
             throw new UnauthorizedAccessException(
                 "The current user is not associated with an industry.");
-        if (!await _db.Industries.AsNoTracking().AnyAsync(x => x.Id == id && !x.IsDeleted))
+        if (!await _db.Industries.AsNoTracking().AnyAsync(
+                x => x.Id == id && !x.IsDeleted,
+                cancellationToken))
             throw new KeyNotFoundException($"Industry with ID '{id}' was not found.");
         return id;
     }
 
-    private async Task<Location?> GetLocationAsync(Guid? locationId)
+    private async Task<Location?> GetLocationAsync(
+        Guid? locationId,
+        CancellationToken cancellationToken)
     {
         if (!locationId.HasValue)
             return null;
         if (locationId.Value == Guid.Empty)
             throw new ArgumentException("Location identifier cannot be empty.", nameof(locationId));
-        return await _db.Locations.FirstOrDefaultAsync(x =>
-            x.Id == locationId.Value && !x.IsDeleted)
+        return await _db.Locations.FirstOrDefaultAsync(
+            x => x.Id == locationId.Value && !x.IsDeleted,
+            cancellationToken)
             ?? throw new KeyNotFoundException("Location was not found.");
     }
      
-    private async Task<IndustryEntity> GetActiveIndustryAsync()
+    private async Task<IndustryEntity> GetActiveIndustryAsync(
+        CancellationToken cancellationToken)
     {
         if (!_currentUser.IsAuthenticated)
             throw new UnauthorizedAccessException("The request is not authenticated.");
         var id = _currentUser.IndustryId is Guid value && value != Guid.Empty ? value :
             throw new UnauthorizedAccessException(
                 "The current user is not associated with an industry.");
-        var industry = await _db.Industries.AsNoTracking().SingleOrDefaultAsync(x =>
-            x.Id == id && !x.IsDeleted)
+        var industry = await _db.Industries.AsNoTracking().SingleOrDefaultAsync(
+            x => x.Id == id && !x.IsDeleted,
+            cancellationToken)
             ?? throw new KeyNotFoundException($"Industry with ID '{id}' was not found.");
         if (!industry.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
@@ -194,10 +226,15 @@ public class PlantService : IPlantService
         return industry;
     }
 
-    private async Task DemoteOtherPrimaries(Guid industryId, Guid? exclude, DateTime now)
+    private async Task DemoteOtherPrimaries(
+        Guid industryId,
+        Guid? exclude,
+        DateTime now,
+        CancellationToken cancellationToken)
     {
         var plants = await _db.Plants.Where(x => x.IndustryId == industryId && x.IsPrimary &&
-            !x.IsDeleted && (!exclude.HasValue || x.Id != exclude.Value)).ToListAsync();
+            !x.IsDeleted && (!exclude.HasValue || x.Id != exclude.Value))
+            .ToListAsync(cancellationToken);
         foreach (var p in plants)
         {
             p.IsPrimary = false; p.UpdatedAt = now; p.UpdatedByUserId = _currentUser.UserId;

@@ -32,18 +32,6 @@ public class CreateWasteInventoryDto
     public decimal Quantity { get; set; }
 
     /// <summary>
-    /// Quantity reserved for transactions.
-    /// </summary>
-    [Range(0, double.MaxValue)]
-    public decimal ReservedQuantity { get; set; }
-
-    /// <summary>
-    /// Available quantity for sale or exchange.
-    /// </summary>
-    [Range(0, double.MaxValue)]
-    public decimal AvailableQuantity { get; set; }
-
-    /// <summary>
     /// Price per unit.
     /// </summary>
     [Range(0, double.MaxValue)]
@@ -61,20 +49,6 @@ public class CreateWasteInventoryDto
     [Required]
     [MaxLength(100)]
     public string Classification { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Unique inventory code.
-    /// </summary>
-    [Required]
-    [MaxLength(100)]
-    public string InventoryCode { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Current inventory status.
-    /// </summary>
-    [Required]
-    [MaxLength(50)]
-    public string Status { get; set; } = string.Empty;
 
     /// <summary>
     /// Additional notes about inventory.

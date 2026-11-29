@@ -103,7 +103,7 @@ public class MarketplaceListing : AuditableEntity
     /// Archived
     /// </summary>
     public string Status { get; set; }
-        = "Draft";
+        = MarketplaceListingStatuses.Draft;
 
     /// <summary>
     /// Indicates if listing

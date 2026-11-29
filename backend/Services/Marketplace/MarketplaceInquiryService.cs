@@ -39,7 +39,7 @@ public sealed class MarketplaceInquiryService : IMarketplaceInquiryService
                 item.Id == listingId &&
                 !item.IsDeleted &&
                 item.IsPublished &&
-                item.Status == "Published" &&
+                item.Status == MarketplaceListingStatuses.Published &&
                 !item.WasteInventory.IsDeleted &&
                 !item.WasteInventory.Plant.IsDeleted)
             ?? throw new KeyNotFoundException("Published listing was not found.");

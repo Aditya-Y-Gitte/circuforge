@@ -13,12 +13,14 @@ public interface IWasteInventoryService
     /// records owned by the current user's Industry.
     /// </summary>
     Task<PaginationResponseDto<WasteInventoryDto>> GetCurrentIndustryInventoryAsync(
-            WasteInventorySearchDto request);
+        WasteInventorySearchDto request,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a waste-inventory record for a Plant owned by the
     /// current user's Industry.
     /// </summary>
     Task<WasteInventoryDto> CreateInventoryAsync(
-        CreateWasteInventoryDto request);
+        CreateWasteInventoryDto request,
+        CancellationToken cancellationToken = default);
 }

@@ -18,6 +18,9 @@ public class WasteInventoryController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<PaginationResponseDto<WasteInventoryDto>>> Get(
-        [FromQuery] WasteInventorySearchDto query) =>
-        Ok(await _service.GetCurrentIndustryInventoryAsync(query));
+        [FromQuery] WasteInventorySearchDto query,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.GetCurrentIndustryInventoryAsync(
+            query,
+            cancellationToken));
 }

@@ -1,4 +1,7 @@
 using backend.DTOs.Industry;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Data.Common;
 
 namespace backend.ConsoleApp.Rendering;
 
@@ -21,11 +24,71 @@ public static class ConsoleRenderer
         System.Console.ResetColor();
     }
 
-    public static void Error(Exception exception)
+    public static void Error(
+        Exception exception,
+        string? supportReference = null)
     {
+        ArgumentNullException.ThrowIfNull(exception);
+
         System.Console.ForegroundColor = ConsoleColor.Red;
-        System.Console.WriteLine($"\nERROR: {exception.GetBaseException().Message}");
+        System.Console.WriteLine(
+            $"\nERROR: {GetUserFacingErrorMessage(exception)}");
         System.Console.ResetColor();
+
+        if (!string.IsNullOrWhiteSpace(supportReference))
+        {
+            System.Console.WriteLine(
+                $"If the problem persists, contact support with reference {supportReference}.");
+        }
+    }
+
+    private static string GetUserFacingErrorMessage(Exception exception)
+    {
+        var postgresException = FindException<PostgresException>(exception);
+        if (postgresException?.SqlState == PostgresErrorCodes.UndefinedColumn)
+        {
+            return "The application database is missing a required field. " +
+                "Ask an administrator to apply the pending database migrations, then retry.";
+        }
+
+        if (FindException<DbException>(exception) is not null ||
+            FindException<DbUpdateException>(exception) is not null)
+        {
+            return "The database could not complete this request. Please try again later.";
+        }
+
+        var baseException = exception.GetBaseException();
+        return baseException switch
+        {
+            ArgumentException or
+            UnauthorizedAccessException or
+            KeyNotFoundException or
+            InvalidOperationException or
+            FileNotFoundException or
+            DirectoryNotFoundException or
+            IOException => baseException.Message,
+            TimeoutException =>
+                "The operation took too long to complete. Please try again.",
+            OperationCanceledException =>
+                "The operation was canceled. Check the current status before retrying.",
+            _ =>
+                "Something went wrong while completing this request. Please try again."
+        };
+    }
+
+    private static TException? FindException<TException>(
+        Exception exception)
+        where TException : Exception
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is TException matchedException)
+            {
+                return matchedException;
+            }
+        }
+
+        return null;
     }
 
     public static async Task<T> WithLoadingAsync<T>(

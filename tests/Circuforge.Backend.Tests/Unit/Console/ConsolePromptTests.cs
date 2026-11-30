@@ -1,4 +1,7 @@
 using backend.ConsoleApp.Prompts;
+using backend.ConsoleApp.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Xunit;
 
 namespace Circuforge.Backend.Tests.ConsoleTests;
@@ -49,6 +52,48 @@ public sealed class ConsolePromptTests
                     min: new DateTime(2026, 11, 30))));
     }
 
+    [Fact]
+    public void Error_hides_database_details_and_shows_support_reference()
+    {
+        var output = CaptureConsoleOutput(() =>
+            ConsoleRenderer.Error(
+                new DbUpdateException("Sensitive database connection details."),
+                "a1b2c3d4"));
+
+        Assert.Contains("database could not complete this request", output);
+        Assert.Contains("reference a1b2c3d4", output);
+        Assert.DoesNotContain("Sensitive database connection details", output);
+    }
+
+    [Fact]
+    public void Error_explains_when_database_schema_is_missing_a_column()
+    {
+        var exception = new DbUpdateException(
+            "Provider failure.",
+            new PostgresException(
+                "Missing column.",
+                "ERROR",
+                "ERROR",
+                PostgresErrorCodes.UndefinedColumn));
+
+        var output = CaptureConsoleOutput(() =>
+            ConsoleRenderer.Error(exception));
+
+        Assert.Contains("missing a required field", output);
+        Assert.Contains("apply the pending database migrations", output);
+        Assert.DoesNotContain("Missing column.", output);
+    }
+
+    [Fact]
+    public void Error_preserves_actionable_user_facing_validation_messages()
+    {
+        var output = CaptureConsoleOutput(() =>
+            ConsoleRenderer.Error(
+                new InvalidOperationException("The passwords do not match.")));
+
+        Assert.Contains("The passwords do not match.", output);
+    }
+
     private static void WithConsoleInput(string input, Action action)
     {
         var originalInput = System.Console.In;
@@ -62,6 +107,22 @@ public sealed class ConsolePromptTests
         finally
         {
             System.Console.SetIn(originalInput);
+            System.Console.SetOut(originalOutput);
+        }
+    }
+
+    private static string CaptureConsoleOutput(Action action)
+    {
+        var originalOutput = System.Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            System.Console.SetOut(output);
+            action();
+            return output.ToString();
+        }
+        finally
+        {
             System.Console.SetOut(originalOutput);
         }
     }

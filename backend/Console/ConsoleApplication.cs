@@ -115,11 +115,13 @@ public static class ConsoleApplication
             }
             catch (Exception exception)
             {
+                var supportReference = Guid.NewGuid().ToString("N")[..8];
                 logger.LogError(
                     exception,
-                    "Console operation failed for role {Role}.",
-                    session.Role);
-                ConsoleRenderer.Error(exception);
+                    "Console operation failed for role {Role}. Support reference {SupportReference}.",
+                    session.Role,
+                    supportReference);
+                ConsoleRenderer.Error(exception, supportReference);
                 ConsoleRenderer.Pause();
             }
         }

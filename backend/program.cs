@@ -10,6 +10,7 @@ using backend.Services.Government;
 using backend.Services.Industries;
 using backend.Services.Marketplace;
 using backend.Services.Reports;
+using backend.Services.Masters;
 using backend.Modules.Registration.Services;
 using backend.Services.Storage;
 using backend.Services.Transactions;
@@ -312,6 +313,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IWasteCategoryService,
     WasteCategoryService>();
+
+builder.Services.AddScoped<
+    IWasteTypeService,
+    WasteTypeService>();
 
 // =========================================================
 // Waste and marketplace services

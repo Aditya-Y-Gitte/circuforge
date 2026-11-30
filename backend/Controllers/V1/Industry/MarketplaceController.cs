@@ -7,7 +7,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/marketplace/listings")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/marketplace/listings")]
 public class MarketplaceController : ControllerBase
 {
     private readonly IMarketplaceListingService _service;

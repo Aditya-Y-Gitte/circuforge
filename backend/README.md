@@ -101,7 +101,7 @@ services. It supports login/logout, applicant registration tracking,
 registration-document uploads/downloads and replacements, information-request
 resubmission, and approved-account sign-in. Applicants choose a password during
 registration and can sign in with their primary-contact email and
-`OrganizationAdmin` role as soon as the application is approved. Applicants can
+`INDUSTRY_ADMIN` role as soon as the application is approved. Applicants can
 track the review using their one-time reference and secret; pending applicants
 see the current status, while rejected applicants see the applicant-visible
 decision reason in their status history. Industry users can manage their
@@ -199,7 +199,7 @@ requiring a cloud-storage provider. In production, set
 `FileStorage__RootPath` to an absolute path on a persistent volume mounted at
 the same path by every API instance. The API rejects a relative production
 storage path at startup; `/health` checks PostgreSQL connectivity and confirms
-the configured volume is writable. `/api/health` is a liveness endpoint and
+the configured volume is writable. `/api/v1/health` is a liveness endpoint and
 does not validate dependencies.
 
 Production also requires at least one exact HTTPS frontend origin in
@@ -242,7 +242,7 @@ An organization administrator can issue a single-use code for an active user
 in the same organization:
 
 ```text
-POST /api/auth/admin/password-reset/{userId}
+POST /api/v1/auth/admin/password-reset/{userId}
 ```
 
 Platform administrators can issue a code for any active user. The endpoint
@@ -252,7 +252,7 @@ them the code outside the reset UI. The code expires after 30 minutes. The
 user submits the code, their email, and a new password to:
 
 ```text
-POST /api/auth/reset-password
+POST /api/v1/auth/reset-password
 ```
 
 Platform and organization administrators can also create accounts through
@@ -261,10 +261,21 @@ the backend generates an unknown random password, then returns a one-time reset
 code in the creation response. The administrator must hand off that code using
 the same independently verified process described above. Organization
 administrators can only create and manage users in their own organization, and
-can only assign organization-member roles. Platform administrators manage all
-users; only platform administrators can create or modify custom roles, and
-built-in authorization roles cannot be modified. Custom roles do not grant
-permissions unless an authorization policy is explicitly configured for them.
+can only assign `INDUSTRY_ADMIN`. Platform administrators manage all users and
+can assign supported non-platform roles.
+
+The built-in authentication roles are:
+
+| Role | Access |
+| --- | --- |
+| `SUPER_ADMIN` | Platform-wide administration, including role and master-data management, plus government workflows. |
+| `GOVERNMENT_USER` | Government review, monitoring, and oversight workflows. |
+| `INDUSTRY_ADMIN` | Organization-scoped administration and operational workflows. |
+
+Only these built-in roles can be used to log in or assigned through user
+administration. The role-management API lets a `SUPER_ADMIN` create, update,
+and deactivate custom role records, but custom roles cannot authenticate or
+grant access through the current authorization policies.
 
 The user administration API supports paginated listing, profile updates,
 activation/deactivation, and role assignment/removal. Deactivation revokes the
@@ -280,13 +291,34 @@ a new one. An administrator cannot issue a code for their own account; they
 must contact a platform administrator. Password reset revokes the user's
 active sessions.
 
+## Database initialization and demo data
+
+EF Core migrations create the schema but do not seed application data. After
+applying all current migrations to a clean development database, use one of the
+explicit seed workflows:
+
+- `dotnet run --project .\backend\backend.csproj -- seed-identity` creates the
+  three built-in roles and two initial platform/government accounts. It
+  generates passwords only for newly created accounts and prints those
+  credentials once; reruns leave existing passwords unchanged.
+- [`scripts/seed-mock-data.ps1`](scripts/seed-mock-data.ps1) creates the
+  connected Sugar, Paper, Steel, and Cement demo dataset, including six demo
+  accounts. It confirms the target database and generates and prints new demo
+  passwords on every run, resetting those demo accounts' passwords.
+
+The mock-data workflow is for authorized development/test databases only. Use
+the migration and mock-data instructions in
+[`docs/setup.md`](docs/setup.md#seed-industry-mock-data). Run `seed-identity`
+as well only if you also want the two non-demo bootstrap accounts; the mock
+dataset already includes its own platform and government demo accounts.
+
 ## Transaction payment verification
 
 The buyer submits a payment as `Pending`. Only a seller organization
 administrator can verify or reject it:
 
 ```text
-PATCH /api/transactions/{transactionId}/payments/{paymentId}/status
+PATCH /api/v1/transactions/{transactionId}/payments/{paymentId}/status
 ```
 
 Allowed transitions are `Pending` to `Processing`, `Paid`, `Failed`, or

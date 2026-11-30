@@ -107,7 +107,7 @@ public sealed class RegistrationConcurrencyTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -146,7 +146,7 @@ public sealed class FacilityGatingTests
         var industryAdmin = CreateIndustryAdminClient(industryId);
         var publishRequest = new ChangeMarketplaceListingStatusDto { Status = "Published" };
         var denied = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             publishRequest);
 
         Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
@@ -156,7 +156,7 @@ public sealed class FacilityGatingTests
             $"/api/v1/government/facilities/{plantId}/verify",
             new FacilityVerificationDto { Notes = "Verified during readiness test." });
         var published = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             publishRequest);
 
         Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
@@ -189,7 +189,7 @@ public sealed class FacilityGatingTests
 
         var industryAdmin = CreateIndustryAdminClient(industryId);
         var response = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             new ChangeMarketplaceListingStatusDto { Status = "Published" });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

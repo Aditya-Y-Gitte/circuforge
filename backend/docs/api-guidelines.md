@@ -45,7 +45,9 @@ APIs should be:
 
 # API Versioning Strategy
 
-The platform uses ASP.NET API Versioning to support future API evolution while maintaining backward compatibility.
+The platform uses ASP.NET API Versioning with URL-segment versioning. Every
+controller API declares a supported version, and every application API route
+includes that version in its URL. The current supported version is `v1`.
 
 ---
 
@@ -64,25 +66,28 @@ The platform uses URL Segment Versioning.
 Examples:
 
 ```text
-/api/v1/users
+/api/v1/admin/users
 
-/api/v1/industries
+/api/v1/admin/roles
 
-/api/v1/waste-listings
+/api/v1/admin/sectors
 
-/api/v1/compliance-rules
-
-/api/v1/government-reports
+/api/v1/government/registration-applications
 ```
+
+Requests to application APIs without a version segment do not match a route.
+The platform-level `/health` endpoint is intentionally outside API versioning
+and allows unauthenticated infrastructure probes; the application health API
+is `/api/v1/health`.
 
 ---
 
 ## Required Packages
 
 ```powershell
-dotnet add package Asp.Versioning.Mvc
+dotnet add .\backend\backend.csproj package Asp.Versioning.Mvc --version 10.2.1
 
-dotnet add package Asp.Versioning.Mvc.ApiExplorer
+dotnet add .\backend\backend.csproj package Asp.Versioning.Mvc.ApiExplorer --version 10.2.1
 ```
 
 ---
@@ -90,22 +95,15 @@ dotnet add package Asp.Versioning.Mvc.ApiExplorer
 ## Versioning Configuration
 
 ```csharp
-builder.Services.AddApiVersioning(options =>
-{
-    options.DefaultApiVersion = new ApiVersion(1, 0);
-
-    options.AssumeDefaultVersionWhenUnspecified = true;
-
-    options.ReportApiVersions = true;
-});
-
-builder.Services.AddVersionedApiExplorer(options =>
-{
-    options.GroupNameFormat = "'v'VVV";
-
-    options.SubstituteApiVersionInUrl = true;
-});
+builder.Services.AddApiVersioningConfiguration();
+builder.Services.AddSwaggerConfiguration();
 ```
+
+The configuration uses `UrlSegmentApiVersionReader`, does not assume a version
+for an unversioned request, reports supported versions in response headers, and
+generates API Explorer groups named `v1`, `v2`, and so on. Add the supported
+version to each controller with `[ApiVersion("1.0")]` and include
+`{version:apiVersion}` in its route template.
 
 ---
 
@@ -124,17 +122,18 @@ public class IndustriesController : ControllerBase
 
 ## Swagger Versioning
 
-Each API version must expose a separate Swagger/OpenAPI document.
+Swagger/OpenAPI exposes a separate document for every supported API version.
+In Development, the Swagger UI is served at the application root and links to
+the generated version documents.
 
 Examples:
 
 ```text
 /swagger/v1/swagger.json
-
-/swagger/v2/swagger.json
 ```
 
-Swagger UI should allow consumers to browse available API versions independently.
+The Swagger UI links each generated document independently. A new document is
+created when the application adds controllers that support another API version.
 
 ---
 
@@ -475,89 +474,90 @@ Responsibilities:
 
 ---
 
-## Required JWT Claims
+## Access Token Claims
 
-Every access token should contain:
+Access tokens are signed and include the issuer, audience, not-before and
+expiration values, and a token identifier. Application claims include the
+user subject, email, name, and the role selected for the session.
+Industry-associated users also receive an `industryId` claim. The current
+implementation does not emit an `iat` claim. JWT bearer authentication accepts
+the role claim used for authorization; login only accepts the three built-in
+authentication roles listed below.
 
 ```text
-sub
-email
-role
-exp
-iat
-jti
+iss, aud, nbf, exp, jti
+sub, email, name, role
+industryId (when the user belongs to an industry)
 ```
 
 ---
 
 ## Token Example
 
+Simplified example; `industryId` is omitted for platform and government users:
+
 ```json
 {
-  "sub": "123",
+  "iss": "Circuforge.Backend",
+  "aud": "Circuforge.Client",
+  "sub": "user-guid",
   "email": "user@domain.com",
-  "role": "IndustryUser",
-  "exp": 1784539200,
-  "iat": 1784535600,
+  "name": "Example User",
+  "role": "INDUSTRY_ADMIN",
+  "industryId": "industry-guid",
+  "nbf": 1784535600,
+  "exp": 1784536500,
   "jti": "8d1cfb9b-b3df-4822-ae2f-f69ad2df7d8e"
 }
 ```
 
 ---
 
-## Token Lifetime Recommendations
+## Configured Token Lifetimes
 
-| Token Type | Lifetime |
-|------------|----------|
-| Access Token | 15-60 Minutes |
-| Refresh Token | 7-30 Days |
+The checked-in defaults are an access-token lifetime of 15 minutes, a standard
+refresh-token lifetime of 7 days, a remember-me refresh-token lifetime of 30
+days, and a 60-second JWT clock skew. These values are configurable through the
+`Jwt` settings and validated at startup.
 
 ---
 
 ## Authorization Strategy
 
-Use Role-Based Access Control (RBAC).
+Authorization uses three built-in authentication roles:
 
-Illustrative roles (subject to future RBAC design):
+| Role | Access |
+| --- | --- |
+| `SUPER_ADMIN` | Platform-wide administration, including role and master-data management, plus government workflows. |
+| `GOVERNMENT_USER` | Government review, monitoring, and oversight workflows. |
+| `INDUSTRY_ADMIN` | Organization-scoped administration and operational workflows. |
+
+The role-management API supports custom role records, but custom roles cannot
+be assigned through user administration or used to authenticate. The fallback
+authorization policy requires authentication; endpoints are public only when
+explicitly marked `[AllowAnonymous]`.
+
+---
+
+## Public Endpoint Examples
 
 ```text
-Admin
-
-IndustryUser
-
-GovernmentUser
-
-PlatformOperator
+POST /api/v1/auth/login
+POST /api/v1/auth/refresh
+POST /api/v1/auth/logout
+POST /api/v1/auth/forgot-password
+POST /api/v1/auth/reset-password
 ```
 
 ---
 
-## Public Endpoints
+## Protected Endpoint Examples
 
 ```text
-/
-
-/health
-
-/swagger
-
-/api/v1/auth/login
-
-/api/v1/auth/refresh-token
-```
-
----
-
-## Protected Endpoints
-
-```text
-/api/v1/industries
-
-/api/v1/waste-listings
-
-/api/v1/compliance-rules
-
-/api/v1/government-reports
+GET /api/v1/admin/sectors                         SUPER_ADMIN
+GET /api/v1/admin/users                           SUPER_ADMIN or INDUSTRY_ADMIN
+GET /api/v1/government/registration-applications  GOVERNMENT_USER or SUPER_ADMIN
+GET /api/v1/industry/plants                          INDUSTRY_ADMIN
 ```
 
 ---
@@ -576,7 +576,7 @@ public class IndustryController : ControllerBase
 ## Role-Based Example
 
 ```csharp
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = AuthorizationPolicies.GovernmentSuperAdmin)]
 public async Task<IActionResult> Create()
 {
 }

@@ -530,7 +530,8 @@ Industry Sectors
 Notification Types
 ```
 
-Do not seed:
+Do not put the following in schema migrations or ordinary reference-data seed
+scripts:
 
 ```text
 Users
@@ -538,6 +539,21 @@ Environment-specific data
 Developer-specific data
 Test accounts
 ```
+
+The repository has two explicit development initialization commands outside
+migrations and API startup:
+
+- `dotnet run --project .\backend\backend.csproj -- seed-identity` creates the
+  built-in roles and two initial accounts with generated passwords. Passwords
+  are printed only when accounts are first created.
+- `.\backend\scripts\seed-mock-data.ps1` creates connected demo business data
+  and six demo accounts. It is restricted by documented procedure to
+  authorized development/test databases, and it generates and prints new demo
+  passwords on every run.
+
+Treat generated credentials as secrets. Do not run the mock-data workflow
+against shared or production databases. See the [backend setup guide](setup.md)
+for the guarded command and migration sequence.
 
 ---
 

@@ -196,7 +196,7 @@ public sealed class WasteCertificateService : IWasteCertificateService
         LaboratoryName = certificate.LaboratoryName,
         IssueDate = certificate.IssueDate,
         ExpiryDate = certificate.ExpiryDate,
-        FileUrl = $"/api/waste/certificates/{certificate.Id}/download",
+        FileUrl = $"/api/v1/waste/certificates/{certificate.Id}/download",
         FileType = certificate.FileType,
         Status = certificate.Status,
         IsBuyerVisible = certificate.IsBuyerVisible,

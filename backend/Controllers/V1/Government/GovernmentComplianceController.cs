@@ -12,7 +12,8 @@ using backend.Controllers.Government;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
-[Route("api/government/compliance")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/compliance")]
 public class GovernmentComplianceController : ControllerBase
 {
     private readonly IComplianceService _service;

@@ -439,7 +439,8 @@ builder.Services.AddScoped<
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddApiVersioningConfiguration();
+builder.Services.AddSwaggerConfiguration();
 
 // =========================================================
 // Health checks
@@ -625,19 +626,7 @@ if (args.Length > 0 &&
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-
-    app.UseSwaggerUI(
-        options =>
-        {
-            options.SwaggerEndpoint(
-                "/swagger/v1/swagger.json",
-                "Circuforge API v1");
-
-            // Swagger is served at the application root.
-            options.RoutePrefix = string.Empty;
-            options.DocumentTitle = "Circuforge API";
-        });
+    app.UseSwaggerConfiguration();
 }
 
 // =========================================================
@@ -669,7 +658,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health")
+    .AllowAnonymous();
 
 app.Run();
 

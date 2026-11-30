@@ -32,14 +32,14 @@ public sealed class RegistrationTrackingRateLimitTests
         for (var attempt = 0; attempt < 10; attempt++)
         {
             var response = await client.PostAsJsonAsync(
-                "/api/registrations/tracking",
+                "/api/v1/registrations/tracking",
                 request);
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         var throttledResponse = await client.PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             request);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, throttledResponse.StatusCode);
@@ -54,7 +54,7 @@ public sealed class RegistrationTrackingRateLimitTests
 
         for (var attempt = 0; attempt < 100; attempt++)
         {
-            _ = await client.PostAsJsonAsync("/api/registrations", request);
+            _ = await client.PostAsJsonAsync("/api/v1/registrations", request);
         }
 
         using var beforeScope = _factory.Services.CreateScope();
@@ -63,7 +63,7 @@ public sealed class RegistrationTrackingRateLimitTests
             await beforeDb.RegistrationApplications.CountAsync();
 
         var throttled = await client.PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             request);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);

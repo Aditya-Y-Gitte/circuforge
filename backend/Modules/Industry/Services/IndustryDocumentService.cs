@@ -153,7 +153,7 @@ public class IndustryDocumentService : IIndustryDocumentService
         IndustryId = x.IndustryId,
         DocumentName = x.DocumentName,
         DocumentType = x.DocumentType,
-        FileUrl = $"/api/industry/documents/{x.Id}/download",
+        FileUrl = $"/api/v1/industry/documents/{x.Id}/download",
         FileType = x.FileType,
         FileSize = x.FileSize,
         ExpiryDate = x.ExpiryDate,

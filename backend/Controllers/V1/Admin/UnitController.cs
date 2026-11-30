@@ -8,7 +8,8 @@ namespace backend.Controllers.V1.Admin;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentSuperAdmin)]
-[Route("api/v1/admin/units")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin/units")]
 public class UnitController : ControllerBase
 {
     private readonly IUnitService _service;

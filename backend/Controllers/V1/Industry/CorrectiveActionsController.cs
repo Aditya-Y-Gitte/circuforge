@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
-[Route("api/compliance/corrective-actions")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/compliance/corrective-actions")]
 public class CorrectiveActionsController : ControllerBase
 {
     private readonly ICorrectiveActionService _service;

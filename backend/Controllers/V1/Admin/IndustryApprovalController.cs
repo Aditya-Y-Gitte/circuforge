@@ -8,7 +8,8 @@ namespace backend.Controllers.V1.Admin;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentOfficer)]
-[Route("api/v1/admin/industries")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin/industries")]
 public class IndustryApprovalController
     : ControllerBase
 {

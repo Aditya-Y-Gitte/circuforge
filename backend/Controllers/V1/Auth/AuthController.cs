@@ -12,7 +12,8 @@ namespace backend.Controllers;
 /// Exposes authentication, session, and password lifecycle operations.
 /// </summary>
 [ApiController]
-[Route("api/auth")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/auth")]
 [Produces("application/json")]
 public sealed class AuthController : ControllerBase
 {

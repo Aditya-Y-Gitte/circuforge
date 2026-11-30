@@ -749,7 +749,7 @@ public class TransactionService : ITransactionService
                 DocumentNumber = x.DocumentNumber,
                 DocumentName = x.DocumentName,
                 DocumentType = x.DocumentType,
-                FileUrl = $"/api/transactions/documents/{x.Id}/download",
+                FileUrl = $"/api/v1/transactions/documents/{x.Id}/download",
                 FileType = x.FileType,
                 FileSize = x.FileSize,
                 IssueDate = x.IssueDate,

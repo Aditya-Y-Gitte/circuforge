@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
-[Route("api/compliance/submissions")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/compliance/submissions")]
 public class ComplianceSubmissionsController : ControllerBase
 {
     private readonly IComplianceSubmissionService _service;
@@ -25,7 +26,7 @@ public class ComplianceSubmissionsController : ControllerBase
         CreateComplianceSubmissionDto dto)
     {
         var result = await _service.CreateAsync(dto);
-        return Created($"/api/compliance/submissions/{result.Id}", result);
+        return Created($"/api/v1/compliance/submissions/{result.Id}", result);
     }
 
     [HttpGet("{submissionId:guid}")]

@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/waste")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/waste")]
 public sealed class WasteCertificatesController : ControllerBase
 {
     private readonly IWasteCertificateService _service;

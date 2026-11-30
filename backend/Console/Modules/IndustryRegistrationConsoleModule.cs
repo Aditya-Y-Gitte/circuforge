@@ -15,6 +15,8 @@ public sealed class IndustryRegistrationConsoleModule
     public async Task RunAsync()
     {
         ConsoleRenderer.Header("INDUSTRY REGISTRATION");
+        ConsoleRenderer.Instruction(
+            "Complete the company, plant, and contact sections. Nothing is submitted until you confirm at the end.");
         var sectorId = await SelectSectorAsync();
         if (!sectorId.HasValue) return;
 
@@ -71,7 +73,14 @@ public sealed class IndustryRegistrationConsoleModule
                 "The passwords do not match. Registration was not submitted.");
         }
 
-        if (!ConsolePrompt.Confirm("Submit registration")) return;
+        if (!ConsolePrompt.Confirm("Submit registration"))
+        {
+            ConsoleRenderer.Instruction(
+                "Registration was not submitted. You can start again from the main menu.");
+            ConsoleRenderer.Pause();
+            return;
+        }
+
         using var scope = _services.CreateScope();
         var result = await ConsoleRenderer.WithLoadingAsync(
             "Submitting registration",

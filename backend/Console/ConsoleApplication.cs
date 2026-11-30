@@ -78,13 +78,18 @@ public static class ConsoleApplication
             {
                 if (!session.IsAuthenticated)
                 {
-                    await RunAnonymousMenuAsync(
+                    var keepRunning = await RunAnonymousMenuAsync(
                         loginModule,
                         registrationModule,
                         registrationApplicantModule,
                         session,
                         claimsSession,
                         cancellationToken);
+
+                    if (!keepRunning)
+                    {
+                        break;
+                    }
 
                     continue;
                 }
@@ -137,7 +142,7 @@ public static class ConsoleApplication
     /// <summary>
     /// Displays the menu available before authentication.
     /// </summary>
-    private static async Task RunAnonymousMenuAsync(
+    private static async Task<bool> RunAnonymousMenuAsync(
         LoginConsoleModule loginModule,
         IndustryRegistrationConsoleModule registrationModule,
         RegistrationApplicantConsoleModule registrationApplicantModule,
@@ -147,6 +152,8 @@ public static class ConsoleApplication
     {
         ConsoleRenderer.Header(
             "CIRCUFORGE SERVICE CONSOLE");
+        ConsoleRenderer.Instruction(
+            "Sign in, submit an industry application, or check an existing registration.");
 
         var choice = ConsolePrompt.Menu(
             "START",
@@ -158,7 +165,7 @@ public static class ConsoleApplication
         switch (choice)
         {
             case 0:
-                return;
+                return false;
 
             case 1:
                 await loginModule.RunAsync(
@@ -183,6 +190,8 @@ public static class ConsoleApplication
                     cancellationToken);
                 break;
         }
+
+        return true;
     }
 
     /// <summary>

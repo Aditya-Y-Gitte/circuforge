@@ -27,6 +27,8 @@ public sealed class LoginConsoleModule
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         ConsoleRenderer.Header("CIRCUFORGE LOGIN");
+        ConsoleRenderer.Instruction(
+            "Choose the role assigned to your account. Your password will be masked as you type.");
         var supportedRoles = new[]
         {
             AuthRoles.GovernmentSuperAdmin,
@@ -40,15 +42,23 @@ public sealed class LoginConsoleModule
             AuthRoles.ComplianceOfficer,
             AuthRoles.Viewer
         };
+        var roleOptions = new[] { "Back" }
+            .Concat(supportedRoles)
+            .ToArray();
         var selectedRole = ConsolePrompt.Menu(
             "SELECT YOUR ROLE",
-            supportedRoles);
+            roleOptions);
+        if (selectedRole == 0)
+        {
+            return;
+        }
 
+        ConsoleRenderer.Instruction("Enter the email address and password for this account.");
         var request = new LoginRequestDto
         {
             Email = ConsolePrompt.RequiredEmail("Email"),
             Password = ConsolePrompt.Password("Password"),
-            Role = supportedRoles[selectedRole],
+            Role = supportedRoles[selectedRole - 1],
             RememberMe = ConsolePrompt.Confirm("Remember this session", false)
         };
 

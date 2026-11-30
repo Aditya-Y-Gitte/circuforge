@@ -9,12 +9,27 @@ public static class ConsoleRenderer
 {
     public static void Header(string title)
     {
-        System.Console.Clear();
+        if (!System.Console.IsOutputRedirected)
+        {
+            System.Console.Clear();
+        }
+
         System.Console.ForegroundColor = ConsoleColor.Cyan;
         System.Console.WriteLine(new string('=', Math.Max(32, title.Length)));
         System.Console.WriteLine(title);
         System.Console.WriteLine(new string('=', Math.Max(32, title.Length)));
         System.Console.ResetColor();
+        System.Console.WriteLine();
+    }
+
+    public static void Instruction(string message)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        System.Console.ForegroundColor = ConsoleColor.DarkGray;
+        System.Console.WriteLine(message);
+        System.Console.ResetColor();
+        System.Console.WriteLine();
     }
 
     public static void Success(string message)

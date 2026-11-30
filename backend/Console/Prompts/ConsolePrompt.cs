@@ -215,15 +215,23 @@ public static class ConsolePrompt
 
         while (true)
         {
+            System.Console.WriteLine();
             System.Console.ForegroundColor = ConsoleColor.Cyan;
-            System.Console.WriteLine($"\n{title}");
+            System.Console.WriteLine($" {title}");
             System.Console.ResetColor();
+            System.Console.WriteLine(
+                $"  Choose an option by number. 0 selects \"{options[0]}\".");
+            System.Console.WriteLine();
             for (var index = 0; index < options.Length; index++)
-                System.Console.WriteLine($"{index}. {options[index]}");
-            System.Console.Write("Select option: ");
+            {
+                System.Console.WriteLine($"  {index}. {options[index]}");
+            }
+
+            System.Console.WriteLine();
+            System.Console.Write("Your choice: ");
             if (int.TryParse(ReadLine(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var selected) &&
                 selected >= 0 && selected < options.Length) return selected;
-            WriteError("Select one of the displayed options.");
+            WriteError("Enter one of the displayed option numbers.");
         }
     }
 

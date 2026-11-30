@@ -1,6 +1,8 @@
+using backend.ConsoleApp;
 using backend.ConsoleApp.Prompts;
 using backend.ConsoleApp.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
 
@@ -38,6 +40,42 @@ public sealed class ConsolePromptTests
         WithConsoleInput(
             "maybe\ny\n",
             () => Assert.True(ConsolePrompt.Confirm("Continue")));
+    }
+
+    [Fact]
+    public void Menu_explains_navigation_and_reprompts_for_invalid_choices()
+    {
+        var selected = -1;
+        var output = WithConsoleInputAndCapture(
+            "9\n0\n",
+            () => selected = ConsolePrompt.Menu(
+                "ACTIONS",
+                "Back",
+                "Continue"));
+
+        Assert.Equal(0, selected);
+        Assert.Contains("0 selects \"Back\"", output);
+        Assert.Contains("Enter one of the displayed option numbers.", output);
+        Assert.Contains("  1. Continue", output);
+    }
+
+    [Fact]
+    public void Anonymous_exit_returns_to_caller_without_reopening_the_menu()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddHttpContextAccessor()
+            .BuildServiceProvider();
+
+        var output = WithConsoleInputAndCapture(
+            "0\n0\n",
+            () => ConsoleApplication.RunAsync(services)
+                .GetAwaiter()
+                .GetResult());
+
+        Assert.Equal(
+            1,
+            output.Split("CIRCUFORGE SERVICE CONSOLE").Length - 1);
     }
 
     [Fact]
@@ -123,6 +161,27 @@ public sealed class ConsolePromptTests
         }
         finally
         {
+            System.Console.SetOut(originalOutput);
+        }
+    }
+
+    private static string WithConsoleInputAndCapture(
+        string input,
+        Action action)
+    {
+        var originalInput = System.Console.In;
+        var originalOutput = System.Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            System.Console.SetIn(new StringReader(input));
+            System.Console.SetOut(output);
+            action();
+            return output.ToString();
+        }
+        finally
+        {
+            System.Console.SetIn(originalInput);
             System.Console.SetOut(originalOutput);
         }
     }

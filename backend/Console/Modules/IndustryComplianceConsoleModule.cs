@@ -80,7 +80,15 @@ public sealed class IndustryComplianceConsoleModule
                         }),
                     "Loading compliance submissions"),
                 RenderSubmission,
-                async item => await ShowSubmissionAsync(item));
+                async item => await ShowSubmissionAsync(item),
+                tableHeaders: ["#", "Submission", "Title", "Status", "Period Start", "Period End"],
+                tableRow: (item, index) => [
+                    index.ToString(),
+                    item.SubmissionNumber,
+                    item.SubmissionTitle,
+                    item.Status,
+                    item.ReportingPeriodStart.ToString("yyyy-MM-dd"),
+                    item.ReportingPeriodEnd.ToString("yyyy-MM-dd")]);
         }
     }
 
@@ -180,7 +188,15 @@ public sealed class IndustryComplianceConsoleModule
                         }),
                     "Loading compliance certificates"),
                 RenderCertificate,
-                async certificate => await UpdateCertificateAsync(certificate));
+                async certificate => await UpdateCertificateAsync(certificate),
+                tableHeaders: ["#", "Certificate", "Name", "Status", "Expiry", "Days Left"],
+                tableRow: (item, index) => [
+                    index.ToString(),
+                    item.CertificateNumber,
+                    item.CertificateName,
+                    item.Status,
+                    item.ExpiryDate.ToString("yyyy-MM-dd"),
+                    item.DaysUntilExpiry.ToString()]);
         }
     }
 
@@ -276,7 +292,15 @@ public sealed class IndustryComplianceConsoleModule
                     ConsoleRenderer.Success($"Action status: {result.Status}");
                 }
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Action", "Title", "Severity", "Status", "Due"],
+            tableRow: (item, index) => [
+                index.ToString(),
+                item.ActionNumber,
+                item.Title,
+                item.Severity,
+                item.Status,
+                item.DueDate.ToString("yyyy-MM-dd")]);
     }
 
     private async Task GenerateReportAsync()

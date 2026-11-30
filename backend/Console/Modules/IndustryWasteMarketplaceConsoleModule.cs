@@ -90,7 +90,15 @@ public sealed class IndustryWasteMarketplaceConsoleModule
                         cancellationToken),
                     "Loading waste inventory"),
                 RenderInventory,
-                async inventory => await ShowInventoryAsync(inventory, cancellationToken));
+                async inventory => await ShowInventoryAsync(inventory, cancellationToken),
+                tableHeaders: ["#", "Inventory", "Waste Type", "Available", "Unit", "Status"],
+                tableRow: (item, index) => [
+                    index.ToString(),
+                    item.InventoryCode,
+                    item.WasteTypeName,
+                    item.AvailableQuantity.ToString("N2"),
+                    item.UnitSymbol ?? "-",
+                    item.Status]);
         }
     }
 
@@ -325,7 +333,17 @@ public sealed class IndustryWasteMarketplaceConsoleModule
                         }),
                         "Loading marketplace listings"),
                     RenderListing,
-                    async listing => await ViewListingAsync(listing, cancellationToken));
+                    async listing => await ViewListingAsync(listing, cancellationToken),
+                    tableHeaders: ["#", "Listing", "Title", "Waste Type", "Available", "Unit", "Price", "Status"],
+                    tableRow: (item, index) => [
+                        index.ToString(),
+                        item.ListingCode,
+                        item.Title,
+                        item.WasteTypeName,
+                        item.AvailableQuantity.ToString("N2"),
+                        item.UnitSymbol ?? "-",
+                        item.PricePerUnit.ToString("N2"),
+                        item.Status]);
             }
             else if (selection == 2)
             {
@@ -462,7 +480,17 @@ public sealed class IndustryWasteMarketplaceConsoleModule
                     }
                 }
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Listing", "Title", "Waste Type", "Available", "Unit", "Price", "Status"],
+            tableRow: (item, index) => [
+                index.ToString(),
+                item.ListingCode,
+                item.Title,
+                item.WasteTypeName,
+                item.AvailableQuantity.ToString("N2"),
+                item.UnitSymbol ?? "-",
+                item.PricePerUnit.ToString("N2"),
+                item.Status]);
     }
 
     private async Task ViewListingAsync(MarketplaceListingDto listing, CancellationToken cancellationToken)

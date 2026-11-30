@@ -10,7 +10,9 @@ public static class ConsolePageBrowser
         Func<PaginationRequestDto, Task<IReadOnlyList<T>>> fetchPageAsync,
         Action<T, int> renderItem,
         Func<T, Task>? openItemAsync = null,
-        int initialPageSize = 10)
+        int initialPageSize = 10,
+        IReadOnlyList<string>? tableHeaders = null,
+        Func<T, int, IReadOnlyList<string>>? tableRow = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(fetchPageAsync);
@@ -45,9 +47,20 @@ public static class ConsolePageBrowser
             }
             else
             {
-                for (var index = 0; index < items.Count; index++)
+                if (tableHeaders is not null && tableRow is not null)
                 {
-                    renderItem(items[index], index + 1);
+                    ConsoleRenderer.Table(
+                        tableHeaders,
+                        items
+                            .Select((item, index) => tableRow(item, index + 1))
+                            .ToList());
+                }
+                else
+                {
+                    for (var index = 0; index < items.Count; index++)
+                    {
+                        renderItem(items[index], index + 1);
+                    }
                 }
             }
 
@@ -128,7 +141,9 @@ public static class ConsolePageBrowser
         Func<PaginationRequestDto, Task<PaginationResponseDto<T>>> fetchPageAsync,
         Action<T, int> renderItem,
         Func<T, Task>? openItemAsync = null,
-        int initialPageSize = 10)
+        int initialPageSize = 10,
+        IReadOnlyList<string>? tableHeaders = null,
+        Func<T, int, IReadOnlyList<string>>? tableRow = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(fetchPageAsync);
@@ -163,9 +178,20 @@ public static class ConsolePageBrowser
             }
             else
             {
-                for (var index = 0; index < response.Items.Count; index++)
+                if (tableHeaders is not null && tableRow is not null)
                 {
-                    renderItem(response.Items[index], index + 1);
+                    ConsoleRenderer.Table(
+                        tableHeaders,
+                        response.Items
+                            .Select((item, index) => tableRow(item, index + 1))
+                            .ToList());
+                }
+                else
+                {
+                    for (var index = 0; index < response.Items.Count; index++)
+                    {
+                        renderItem(response.Items[index], index + 1);
+                    }
                 }
             }
 

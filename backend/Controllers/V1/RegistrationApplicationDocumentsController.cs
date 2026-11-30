@@ -14,7 +14,8 @@ namespace backend.Controllers.V1;
 [ApiController]
 [AllowAnonymous]
 [EnableRateLimiting("RegistrationTracking")]
-[Route("api/registrations/documents")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/registrations/documents")]
 public sealed class RegistrationApplicationDocumentsController : ControllerBase
 {
     private readonly IRegistrationApplicationDocumentService _service;

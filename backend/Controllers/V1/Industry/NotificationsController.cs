@@ -11,7 +11,8 @@ namespace backend.Controllers;
 /// <summary>Exposes notification-center operations for the authenticated user.</summary>
 [ApiController]
 [Authorize]
-[Route("api/notifications")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/notifications")]
 public class NotificationsController : ControllerBase
 {
     private readonly IndustryNotificationService _service;

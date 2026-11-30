@@ -143,7 +143,7 @@ public sealed class RegistrationReviewWorkflowTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var submissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
@@ -176,7 +176,7 @@ public sealed class RegistrationReviewWorkflowTests
             .SingleAsync();
 
         var trackingResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             new RegistrationTrackingRequestDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -201,7 +201,7 @@ public sealed class RegistrationReviewWorkflowTests
         Assert.DoesNotContain("Confirm the permit with the issuing office.", trackingJson);
 
         var resubmissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/resubmit",
+            "/api/v1/registrations/resubmit",
             new ResubmitRegistrationApplicationDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -277,7 +277,7 @@ public sealed class RegistrationReviewWorkflowTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await response.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();

@@ -801,11 +801,11 @@ Follow REST principles.
 ### Bad
 
 ```text
-/api/getIndustries
+/api/v1/getIndustries
 
-/api/createUser
+/api/v1/createUser
 
-/api/deleteIndustry
+/api/v1/deleteIndustry
 ```
 
 ---

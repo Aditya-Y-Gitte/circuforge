@@ -11,7 +11,8 @@ using backend.Controllers.Government;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
-[Route("api/government/reports")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/reports")]
 public class GovernmentReportsController : ControllerBase
 {
     private readonly IReportsService _service;

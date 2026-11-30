@@ -285,6 +285,25 @@ dotnet ef database update `
     --startup-project .\backend\backend.csproj
 ```
 
+### Initialize identity accounts
+
+Migrations create tables and constraints but do not seed roles or accounts.
+After applying migrations to a clean development database, the minimal
+identity-only command creates the three built-in roles and initial platform
+administrator and government accounts:
+
+```powershell
+dotnet run `
+    --project .\backend\backend.csproj `
+    -- seed-identity
+```
+
+Generated passwords are printed only for accounts created by that run. Save
+them securely; rerunning the command reuses existing accounts and does not
+change or reveal their passwords. This command does not create business demo
+data. Use the guarded mock-data workflow below when a complete demo dataset is
+needed.
+
 ---
 
 ## Seed Industry Mock Data
@@ -431,7 +450,11 @@ backend/
 │
 ├── Data/
 │   ├── ApplicationDbContext.cs
-│   └── SeedData.cs
+│   └── Seed/
+│       ├── IdentitySeeder.cs
+│       ├── MockDataSeeder.cs
+│       ├── MockDataSeeder.Demo.cs
+│       └── DemoPasswordGenerator.cs
 │
 ├── Modules/
 │   ├── Identity/
@@ -631,16 +654,18 @@ Ensure the following package exists:
 Swashbuckle.AspNetCore
 ```
 
-Verify `Program.cs` contains:
+Verify the API versioning and Swagger configuration are registered:
 
 ```csharp
-builder.Services.AddSwaggerGen();
+builder.Services.AddApiVersioningConfiguration();
+builder.Services.AddSwaggerConfiguration();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseSwaggerConfiguration();
 ```
 
-Swagger is configured at the application root in Development. Open the exact HTTP or HTTPS address printed by `dotnet run`.
+Swagger is configured at the application root in Development. Open the exact
+HTTP or HTTPS address printed by `dotnet run`; the v1 OpenAPI document is
+available at `/swagger/v1/swagger.json`.
 
 ---
 

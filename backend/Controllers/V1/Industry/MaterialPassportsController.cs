@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/waste/inventory/{inventoryId:guid}/material-passport")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/waste/inventory/{inventoryId:guid}/material-passport")]
 public sealed class MaterialPassportsController : ControllerBase
 {
     private readonly IMaterialPassportService _service;

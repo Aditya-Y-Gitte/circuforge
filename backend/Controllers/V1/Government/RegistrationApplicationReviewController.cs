@@ -13,7 +13,8 @@ namespace backend.Controllers.V1.Government;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentOfficer)]
-[Route("api/v1/government/registration-applications")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/registration-applications")]
 public sealed class RegistrationApplicationReviewController : ControllerBase
 {
     private readonly IRegistrationApplicationReviewService _service;

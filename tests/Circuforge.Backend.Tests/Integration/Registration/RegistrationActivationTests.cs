@@ -28,7 +28,7 @@ public sealed class RegistrationActivationTests
     {
         var submission = await SubmitAndApproveApplicationAsync();
         var tracked = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             new RegistrationTrackingRequestDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -61,7 +61,7 @@ public sealed class RegistrationActivationTests
             item.Action == "ApproveAndProvision"));
 
         var login = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/auth/login",
+            "/api/v1/auth/login",
             new LoginRequestDto
             {
                 Email = user.Email,
@@ -77,14 +77,14 @@ public sealed class RegistrationActivationTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var submissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
         var validSubmission = Assert.IsType<IndustryRegistrationResponseDto>(submission);
 
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             ActivationRequestData.Create(validSubmission, ActivationPassword));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -95,7 +95,7 @@ public sealed class RegistrationActivationTests
         Assert.False(await db.Users.AnyAsync(user =>
             user.Email == application.PrimaryContactEmail.ToLower()));
         var login = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/auth/login",
+            "/api/v1/auth/login",
             new LoginRequestDto
             {
                 Email = application.PrimaryContactEmail,
@@ -112,7 +112,7 @@ public sealed class RegistrationActivationTests
         var request = ActivationRequestData.Create(submission, ActivationPassword);
 
         var activation = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             request);
         Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
 
@@ -139,7 +139,7 @@ public sealed class RegistrationActivationTests
         }
 
         var replay = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             request);
 
         Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
@@ -166,7 +166,7 @@ public sealed class RegistrationActivationTests
         }
 
         var login = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/auth/login",
+            "/api/v1/auth/login",
             new LoginRequestDto
             {
                 Email = email,
@@ -180,7 +180,7 @@ public sealed class RegistrationActivationTests
         var refreshes = await Task.WhenAll(
             Enumerable.Range(0, 2).Select(_ =>
                 _factory.CreateClient().PostAsJsonAsync(
-                    "/api/auth/refresh",
+                    "/api/v1/auth/refresh",
                     new RefreshTokenDto { RefreshToken = session!.RefreshToken })));
 
         Assert.Equal(1, refreshes.Count(response => response.StatusCode == HttpStatusCode.OK));
@@ -194,7 +194,7 @@ public sealed class RegistrationActivationTests
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var client = _factory.CreateClient();
         var submissionResponse = await client.PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();

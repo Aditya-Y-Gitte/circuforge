@@ -9,7 +9,8 @@ namespace backend.Controllers.V1.Government;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentOfficer)]
-[Route("api/v1/government/facilities")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/facilities")]
 public sealed class FacilityVerificationController : ControllerBase
 {
     private readonly IFacilityVerificationService _service;

@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 /// <summary>Exposes plant operations scoped to the authenticated industry.</summary>
 [ApiController]
-[Route("api/industry/plants")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/industry/plants")]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
 public class PlantsController : ControllerBase
 {
@@ -38,7 +39,7 @@ public class PlantsController : ControllerBase
         var plant = await _service.CreateForCurrentIndustryAsync(
             dto,
             cancellationToken);
-        return Created($"/api/industry/plants/{plant.Id}", plant);
+        return Created($"/api/v1/industry/plants/{plant.Id}", plant);
     }
 
     /// <summary>Updates a plant owned by the current industry.</summary>

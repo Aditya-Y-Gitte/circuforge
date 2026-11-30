@@ -7,7 +7,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/marketplace/favorites")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/marketplace/favorites")]
 public class FavoritesController : ControllerBase
 {
     private readonly IFavoriteListingService _service;

@@ -26,7 +26,7 @@ public sealed class RegistrationSubmissionTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
 
         var submission = await response.Content
@@ -75,7 +75,7 @@ public sealed class RegistrationSubmissionTests
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var client = _factory.CreateClient();
         var submissionResponse = await client.PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
@@ -84,7 +84,7 @@ public sealed class RegistrationSubmissionTests
         Assert.NotNull(submission);
 
         var trackedResponse = await client.PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             new RegistrationTrackingRequestDto
             {
                 ApplicationReference = submission!.ApplicationReference,
@@ -99,7 +99,7 @@ public sealed class RegistrationSubmissionTests
         Assert.Equal(RegistrationApplicationStatuses.Submitted, tracked.Status);
 
         var invalidResponse = await client.PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             new RegistrationTrackingRequestDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -130,10 +130,10 @@ public sealed class RegistrationSubmissionTests
         ApplyDuplicateIdentity(identityField, original, duplicate);
 
         var first = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             original);
         var second = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             duplicate);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
@@ -182,7 +182,7 @@ public sealed class RegistrationSubmissionTests
         }
 
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -215,7 +215,7 @@ public sealed class RegistrationSubmissionTests
         ApplyInvalidInput(invalidField, request);
 
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -232,7 +232,7 @@ public sealed class RegistrationSubmissionTests
         request.ContactPhone = "+91-98765-43210";
 
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             request);
         var submission = await response.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();

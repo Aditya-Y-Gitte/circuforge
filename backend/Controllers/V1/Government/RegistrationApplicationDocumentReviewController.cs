@@ -9,7 +9,8 @@ namespace backend.Controllers.V1.Government;
 /// <summary>Government Officer review operations for application documents.</summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentOfficer)]
-[Route("api/v1/government/registration-applications/{applicationId:guid}/documents")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/registration-applications/{applicationId:guid}/documents")]
 public sealed class RegistrationApplicationDocumentReviewController : ControllerBase
 {
     private readonly IRegistrationApplicationDocumentService _service;

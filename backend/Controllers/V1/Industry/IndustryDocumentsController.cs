@@ -9,7 +9,8 @@ namespace backend.Controllers;
 /// <summary>Exposes secure document operations for the authenticated industry.</summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
-[Route("api/industry/documents")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/industry/documents")]
 public class IndustryDocumentsController : ControllerBase
 {
     private readonly IIndustryDocumentService _service;
@@ -29,7 +30,7 @@ public class IndustryDocumentsController : ControllerBase
         var result = await _service.UploadForCurrentIndustryAsync(
             dto,
             cancellationToken);
-        return Created($"/api/industry/documents/{result.Id}", result);
+        return Created($"/api/v1/industry/documents/{result.Id}", result);
     }
 
     [HttpGet("{documentId:guid}/download")]

@@ -290,7 +290,7 @@ public sealed class RegistrationApprovalProvisioningTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await response.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();

@@ -12,7 +12,8 @@ namespace backend.Controllers.Government;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
-[Route("api/government/waste-monitoring")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/waste-monitoring")]
 public class GovernmentWasteMonitoringController : ControllerBase
 {
     private readonly IWasteMonitoringService _service;

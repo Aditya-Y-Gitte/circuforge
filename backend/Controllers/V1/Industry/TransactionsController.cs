@@ -12,7 +12,8 @@ namespace backend.Controllers;
 /// <summary>Exposes transactions visible to the authenticated buyer or seller industry.</summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/transactions")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/transactions")]
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _service;
@@ -92,7 +93,7 @@ public class TransactionsController : ControllerBase
             transactionId,
             dto,
             cancellationToken);
-        return Created($"/api/transactions/{transactionId}", payment);
+        return Created($"/api/v1/transactions/{transactionId}", payment);
     }
 
     [HttpPatch("{transactionId:guid}/payments/{paymentId:guid}/status")]

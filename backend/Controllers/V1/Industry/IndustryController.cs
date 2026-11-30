@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 /// <summary>Exposes authenticated industry-profile operations.</summary>
 [ApiController]
-[Route("api/industry")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/industry")]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
 public class IndustryController : ControllerBase
 {

@@ -12,7 +12,8 @@ using backend.Controllers.Government;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
-[Route("api/government/dashboard")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/dashboard")]
 public class GovernmentDashboardController : ControllerBase
 {
     private readonly IGovernmentDashboardService _service;

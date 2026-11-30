@@ -260,7 +260,7 @@ public class MarketplaceListingService : IMarketplaceListingService
                 LaboratoryName = x.LaboratoryName,
                 IssueDate = x.IssueDate,
                 ExpiryDate = x.ExpiryDate,
-                FileUrl = $"/api/waste/certificates/{x.Id}/download",
+                FileUrl = $"/api/v1/waste/certificates/{x.Id}/download",
                 FileType = x.FileType,
                 Status = x.Status,
                 IsBuyerVisible = x.IsBuyerVisible,

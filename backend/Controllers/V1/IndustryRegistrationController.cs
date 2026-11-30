@@ -13,7 +13,8 @@ namespace backend.Controllers;
 /// pre-approval industry registration applications.
 /// </summary>
 [ApiController]
-[Route("api/registrations")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/registrations")]
 public class IndustryRegistrationController : ControllerBase
 {
     private readonly IIndustryRegistrationService

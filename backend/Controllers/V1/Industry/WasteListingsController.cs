@@ -7,7 +7,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/waste/listings")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/waste/listings")]
 public class WasteListingsController : ControllerBase
 {
     private readonly IMarketplaceListingService _service;
@@ -21,7 +22,7 @@ public class WasteListingsController : ControllerBase
         CreateMarketplaceListingDto request)
     {
         var listing = await _service.CreateOwnedListingAsync(request);
-        return Created($"/api/waste/listings/{listing.Id}", listing);
+        return Created($"/api/v1/waste/listings/{listing.Id}", listing);
     }
 
     [HttpGet("{listingId:guid}")]

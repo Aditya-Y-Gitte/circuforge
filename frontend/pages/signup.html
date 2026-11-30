@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Register a company or manufacturing plant on Circuforge.">
+
+    <title>Register Company | Circuforge</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: "#ecfdf5",
+                            100: "#d1fae5",
+                            200: "#a7f3d0",
+                            300: "#6ee7b7",
+                            400: "#34d399",
+                            500: "#10b981",
+                            600: "#059669",
+                            700: "#047857",
+                            800: "#065f46",
+                            900: "#064e3b"
+                        }
+                    },
+                    boxShadow: {
+                        soft: "0 20px 60px rgba(15, 23, 42, 0.10)"
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+        }
+
+        .form-step {
+            display: none;
+        }
+
+        .form-step.active {
+            display: block;
+        }
+
+        .step-line {
+            height: 2px;
+            background: #cbd5e1;
+        }
+
+        .step-line.complete {
+            background: #059669;
+        }
+
+        .error-message {
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        .valid-field {
+            border-color: #059669 !important;
+        }
+
+        .invalid-field {
+            border-color: #dc2626 !important;
+        }
+
+        .invalid-field:focus {
+            border-color: #dc2626 !important;
+        }
+
+        .valid-field:focus {
+            border-color: #059669 !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+
+    <!-- =========================================================
+     HEADER
+========================================================== -->
+    <header class="border-b border-slate-200 bg-white">
+
+        <div class="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-5 px-5 py-4 lg:px-8">
+
+            <a href="index.html" class="flex items-center gap-3">
+
+                <svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="46" height="46" rx="12" fill="#047857" />
+
+                    <path
+                        d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+                        stroke="white" stroke-width="4" stroke-linecap="round" />
+
+                    <path d="M27.6 11.8L32.3 16.1L27.2 19.8" stroke="#6EE7B7" stroke-width="3" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+
+                <div>
+                    <p class="text-xl font-bold leading-tight">
+                        Circuforge
+                    </p>
+
+                    <p class="text-xs text-slate-500">
+                        Circular Economy Platform
+                    </p>
+                </div>
+
+            </a>
+
+            <div class="hidden items-center gap-3 text-sm sm:flex">
+
+                <span class="text-slate-500">
+                    Already registered?
+                </span>
+
+                <a href="/pages/login.html"
+                    class="rounded-lg border border-brand-700 px-5 py-2.5 font-bold text-brand-700 transition hover:bg-brand-50">
+                    Sign in
+                </a>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================================================
+     PAGE INTRODUCTION
+========================================================== -->
+    <section class="border-b border-brand-100 bg-gradient-to-r from-brand-50 via-white to-sky-50">
+
+        <div class="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+
+            <div class="max-w-3xl">
+
+                <p class="text-sm font-bold uppercase tracking-wider text-brand-700">
+                    Industry onboarding
+                </p>
+
+                <h1 class="mt-2 text-3xl font-extrabold text-slate-950 sm:text-4xl">
+                    Register your company and manufacturing plant
+                </h1>
+
+                <p class="mt-4 leading-7 text-slate-600">
+                    Provide organization, plant and authorized representative details.
+                    The Super Admin will verify the submitted information before
+                    activating the company account.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================================================
+     MAIN REGISTRATION CONTENT
+========================================================== -->
+    <main class="mx-auto grid max-w-7xl gap-7 px-5 py-10 lg:grid-cols-[1fr_300px] lg:px-8">
+
+        <!-- FORM CARD -->
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-soft">
+
+            <!-- Progress -->
+            <div class="border-b border-slate-200 px-6 py-6 sm:px-8">
+
+                <div class="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-3">
+
+                    <!-- Step 1 -->
+                    <div class="text-center">
+
+                        <div id="stepCircle1"
+                            class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 font-bold text-white">
+                            1
+                        </div>
+
+                        <p class="mt-2 hidden text-xs font-semibold text-brand-700 sm:block">
+                            Company
+                        </p>
+
+                    </div>
+
+                    <div id="stepLine1" class="step-line"></div>
+
+                    <!-- Step 2 -->
+                    <div class="text-center">
+
+                        <div id="stepCircle2"
+                            class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 font-bold text-slate-500">
+                            2
+                        </div>
+
+                        <p class="mt-2 hidden text-xs font-semibold text-slate-500 sm:block">
+                            Plant & Contact
+                        </p>
+
+                    </div>
+
+                    <div id="stepLine2" class="step-line"></div>
+
+                    <!-- Step 3 -->
+                    <div class="text-center">
+
+                        <div id="stepCircle3"
+                            class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 font-bold text-slate-500">
+                            3
+                        </div>
+
+                        <p class="mt-2 hidden text-xs font-semibold text-slate-500 sm:block">
+                            Verification
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Registration Form -->
+            <form id="registrationForm" class="p-6 sm:p-8" novalidate>
+
+                <!-- =================================================
+                 STEP 1: COMPANY INFORMATION
+            ================================================== -->
+                <section class="form-step active" data-step="1">
+
+                    <div>
+
+                        <h2 class="text-2xl font-bold text-slate-950">
+                            Company information
+                        </h2>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            Enter the legal and business details of the organization.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 sm:grid-cols-2">
+
+                        <!-- Registration Type -->
+                        <div class="sm:col-span-2">
+
+                            <label for="registrationType" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Registration type
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <div class="grid gap-3 sm:grid-cols-2">
+
+                                <label
+                                    class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 p-4 transition hover:border-brand-500">
+
+                                    <input type="radio" name="registrationType" value="company" checked
+                                        class="mt-1 accent-brand-700">
+
+                                    <span>
+                                        <span class="block font-bold text-slate-900">
+                                            Company with plants
+                                        </span>
+
+                                        <span class="mt-1 block text-xs leading-5 text-slate-500">
+                                            Register the organization and one or more plants.
+                                        </span>
+                                    </span>
+
+                                </label>
+
+                                <label
+                                    class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 p-4 transition hover:border-brand-500">
+
+                                    <input type="radio" name="registrationType" value="plant"
+                                        class="mt-1 accent-brand-700">
+
+                                    <span>
+                                        <span class="block font-bold text-slate-900">
+                                            Individual plant
+                                        </span>
+
+                                        <span class="mt-1 block text-xs leading-5 text-slate-500">
+                                            Register a plant under an existing organization.
+                                        </span>
+                                    </span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Company Name -->
+                        <div class="sm:col-span-2">
+
+                            <label for="companyName" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Legal company name
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="companyName" name="companyName" type="text" required autocomplete="organization"
+                                placeholder="Example Manufacturing Private Limited"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="companyNameError" class="text-red-600 text-xs mt-1"></p>
+                        </div>
+
+
+                        <!-- CIN -->
+                        <div>
+
+                            <label for="cin" class="mb-2 block text-sm font-semibold text-slate-700">
+                                CIN / Registration number
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="cin" name="cin" type="text" required placeholder="Company registration number"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 uppercase outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="cinError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- GST -->
+                        <div>
+
+                            <label for="gst" class="mb-2 block text-sm font-semibold text-slate-700">
+                                GSTIN
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="gst" name="gst" type="text" required minlength="15" maxlength="15"
+                                placeholder="15-character GSTIN"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 uppercase outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="gstError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Sector -->
+                        <div>
+
+                            <label for="sector" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Industry sector
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <select id="sector" name="sector" required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                                <option value="">
+                                    Select sector
+                                </option>
+
+                                <option>Steel</option>
+                                <option>Cement</option>
+                                <option>Power and Energy</option>
+                                <option>Sugar</option>
+                                <option>Paper and Pulp</option>
+                                <option>Textile</option>
+                                <option>Chemical</option>
+                                <option>Automobile</option>
+                                <option>Food Processing</option>
+                                <option>Other Manufacturing</option>
+                            </select>
+
+                        </div>
+
+
+                        <!-- Organization Size -->
+                        <div>
+
+                            <label for="companySize" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Organization size
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <select id="companySize" name="companySize" required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                                <option value="">
+                                    Select organization size
+                                </option>
+
+                                <option value="micro">
+                                    Micro, up to 10 employees
+                                </option>
+
+                                <option value="small">
+                                    Small, 11 to 50 employees
+                                </option>
+
+                                <option value="medium">
+                                    Medium, 51 to 250 employees
+                                </option>
+
+                                <option value="large">
+                                    Large, more than 250 employees
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <!-- Website -->
+                        <div>
+
+                            <label for="website" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Company website
+                            </label>
+
+                            <input id="website" name="website" type="url" placeholder="https://www.company.com"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="websiteError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Company Email -->
+                        <div>
+
+                            <label for="companyEmail" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Official company email
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="companyEmail" name="companyEmail" type="email" required
+                                placeholder="contact@company.com"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="companyEmailError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Company Address -->
+                        <div class="sm:col-span-2">
+
+                            <label for="registeredAddress" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Registered company address
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <textarea id="registeredAddress" name="registeredAddress" required rows="3"
+                                placeholder="Building, street, industrial area and locality"
+                                class="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></textarea>
+
+                        </div>
+
+
+                        <!-- State -->
+                        <div>
+
+                            <label for="companyState" class="mb-2 block text-sm font-semibold text-slate-700">
+                                State
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <select id="companyState" name="companyState" required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                                <option value="">
+                                    Select state
+                                </option>
+
+                                <option>Maharashtra</option>
+                                <option>Gujarat</option>
+                                <option>Karnataka</option>
+                                <option>Tamil Nadu</option>
+                                <option>Uttar Pradesh</option>
+                                <option>Madhya Pradesh</option>
+                                <option>Rajasthan</option>
+                                <option>Telangana</option>
+                                <option>Andhra Pradesh</option>
+                                <option>Other</option>
+                            </select>
+
+                        </div>
+
+
+                        <!-- PIN -->
+                        <div>
+
+                            <label for="companyPin" class="mb-2 block text-sm font-semibold text-slate-700">
+                                PIN code
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="companyPin" name="companyPin" type="text" inputmode="numeric" required
+                                minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="400001"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="companyPinError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- =================================================
+                 STEP 2: PLANT AND CONTACT
+            ================================================== -->
+                <section class="form-step" data-step="2">
+
+                    <div>
+
+                        <h2 class="text-2xl font-bold text-slate-950">
+                            Plant and contact information
+                        </h2>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            Enter the first plant and authorized representative details.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 sm:grid-cols-2">
+
+                        <!-- Plant Name -->
+                        <div class="sm:col-span-2">
+
+                            <label for="plantName" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Plant or facility name
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="plantName" name="plantName" type="text" required
+                                placeholder="Pune Manufacturing Plant"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="plantNameError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Plant Type -->
+                        <div>
+
+                            <label for="plantType" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Facility type
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <select id="plantType" name="plantType" required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                                <option value="">
+                                    Select facility type
+                                </option>
+
+                                <option>Manufacturing Plant</option>
+                                <option>Processing Unit</option>
+                                <option>Warehouse</option>
+                                <option>Recycling Facility</option>
+                                <option>Power Plant</option>
+                                <option>Research Facility</option>
+                            </select>
+
+                        </div>
+
+
+                        <!-- Production Capacity -->
+                        <div>
+
+                            <label for="capacity" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Annual production capacity
+                            </label>
+
+                            <div class="grid grid-cols-[1fr_110px]">
+
+                                <input id="capacity" name="capacity" type="number" min="0" placeholder="10000"
+                                    class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                                <select name="capacityUnit"
+                                    class="rounded-r-lg border border-slate-300 bg-slate-50 px-3 outline-none">
+                                    <option>Tonnes</option>
+                                    <option>Kg</option>
+                                    <option>Units</option>
+                                    <option>Litres</option>
+                                </select>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Plant Address -->
+                        <div class="sm:col-span-2">
+
+                            <label for="plantAddress" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Plant address
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <textarea id="plantAddress" name="plantAddress" required rows="3"
+                                placeholder="Plot number, industrial estate and locality"
+                                class="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></textarea>
+
+                        </div>
+
+
+                        <!-- City -->
+                        <div>
+
+                            <label for="plantCity" class="mb-2 block text-sm font-semibold text-slate-700">
+                                City or district
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="plantCity" name="plantCity" type="text" required placeholder="Pune"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="plantCityError" class="text-red-600 text-xs mt-1"></p>
+                        </div>
+
+
+                        <!-- Plant PIN -->
+                        <div>
+
+                            <label for="plantPin" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Plant PIN code
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="plantPin" name="plantPin" type="text" inputmode="numeric" required minlength="6"
+                                maxlength="6" pattern="[0-9]{6}" placeholder="411057"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="plantPinError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Divider -->
+                        <div class="sm:col-span-2 border-t border-slate-200 pt-5">
+
+                            <h3 class="text-lg font-bold text-slate-900">
+                                Authorized representative
+                            </h3>
+
+                            <p class="mt-1 text-sm text-slate-500">
+                                This person will manage the primary company account.
+                            </p>
+
+                        </div>
+
+
+                        <!-- Representative Name -->
+                        <div>
+
+                            <label for="contactName" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Full name
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="contactName" name="contactName" type="text" required autocomplete="name"
+                                placeholder="Authorized representative"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="contactNameError" class="text-red-600 text-xs mt-1"></p>
+                        </div>
+
+
+                        <!-- Designation -->
+                        <div>
+
+                            <label for="designation" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Designation
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="designation" name="designation" type="text" required
+                                placeholder="Sustainability Manager"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="designationError" class="text-red-600 text-xs mt-1"></p>
+                        </div>
+
+
+                        <!-- Email -->
+                        <div>
+
+                            <label for="contactEmail" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Work email
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="contactEmail" name="contactEmail" type="email" required autocomplete="email"
+                                placeholder="name@company.com"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="contactEmailError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Phone -->
+                        <div>
+
+                            <label for="contactPhone" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Mobile number
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <div class="grid grid-cols-[74px_1fr]">
+
+                                <div
+                                    class="flex items-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3">
+                                    +91
+                                </div>
+
+                                <input id="contactPhone" name="contactPhone" type="tel" required inputmode="numeric"
+                                    minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="9876543210"
+                                    class="rounded-r-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                                <p id="contactPhoneError" class="text-red-600 text-xs mt-1"></p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- =================================================
+                 STEP 3: DOCUMENTS AND PASSWORD
+            ================================================== -->
+                <section class="form-step" data-step="3">
+
+                    <div>
+
+                        <h2 class="text-2xl font-bold text-slate-950">
+                            Verification and account security
+                        </h2>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                            Upload supporting documents and create the primary account password.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 sm:grid-cols-2">
+
+                        <!-- GST Certificate -->
+                        <div>
+
+                            <label for="gstCertificate" class="mb-2 block text-sm font-semibold text-slate-700">
+                                GST certificate
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <label
+                                class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-5 text-center transition hover:border-brand-500 hover:bg-brand-50">
+
+                                <input id="gstCertificate" name="gstCertificate" type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png" required class="hidden">
+
+                                <span class="text-2xl text-slate-400">
+                                    ↑
+                                </span>
+
+                                <span class="mt-2 block font-semibold text-slate-700">
+                                    Upload GST certificate
+                                </span>
+
+                                <span id="gstFileName" class="mt-1 block text-xs text-slate-500">
+                                    PDF, JPG or PNG, maximum 5 MB
+                                </span>
+
+                            </label>
+
+                        </div>
+
+
+                        <!-- Environmental Certificate -->
+                        <div>
+
+                            <label for="environmentCertificate" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Environmental authorization
+                            </label>
+
+                            <label
+                                class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-5 text-center transition hover:border-brand-500 hover:bg-brand-50">
+
+                                <input id="environmentCertificate" name="environmentCertificate" type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png" class="hidden">
+
+                                <span class="text-2xl text-slate-400">
+                                    ↑
+                                </span>
+
+                                <span class="mt-2 block font-semibold text-slate-700">
+                                    Upload authorization
+                                </span>
+
+                                <span id="environmentFileName" class="mt-1 block text-xs text-slate-500">
+                                    Pollution-control or environmental document
+                                </span>
+
+                            </label>
+
+                        </div>
+
+
+                        <!-- Password -->
+                        <div>
+
+                            <label for="newPassword" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Create password
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="newPassword" name="newPassword" type="password" required minlength="8"
+                                autocomplete="new-password" placeholder="Minimum 8 characters"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="passwordError" class="text-red-600 text-xs mt-1"></p>
+
+                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+
+                                <div id="passwordStrengthBar" class="h-full w-0 rounded-full bg-red-500 transition-all">
+                                </div>
+
+                            </div>
+
+                            <p id="passwordStrengthText" class="mt-1 text-xs text-slate-500">
+                                Use uppercase, lowercase, number and special character.
+                            </p>
+
+                        </div>
+
+
+                        <!-- Confirm Password -->
+                        <div>
+
+                            <label for="confirmPassword" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Confirm password
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="confirmPassword" name="confirmPassword" type="password" required minlength="8"
+                                autocomplete="new-password" placeholder="Enter password again"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="confirmPasswordError" class="text-red-600 text-xs mt-1"></p>
+
+                        </div>
+
+
+                        <!-- Terms -->
+                        <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
+
+                            <label class="flex cursor-pointer items-start gap-3">
+
+                                <input id="terms" name="terms" type="checkbox" required
+                                    class="mt-1 h-4 w-4 accent-brand-700">
+
+                                <span class="text-sm leading-6 text-slate-600">
+                                    The information entered is accurate, and the authorized
+                                    representative agrees to the
+                                    <a href="#" class="font-semibold text-brand-700">
+                                        Terms and Conditions
+                                    </a>
+                                    and
+                                    <a href="#" class="font-semibold text-brand-700">
+                                        Privacy Policy
+                                    </a>.
+                                </span>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Message -->
+                <div id="formMessage" class="mt-6 hidden rounded-lg border px-4 py-3 text-sm" aria-live="polite"
+                    role="alert"></div>
+
+
+                <!-- Buttons -->
+                <div
+                    class="mt-8 flex flex-col-reverse justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row">
+
+                    <button id="previousButton" type="button"
+                        class="hidden rounded-lg border border-slate-300 px-6 py-3 font-bold text-slate-700 transition hover:bg-slate-50">
+                        ← Previous
+                    </button>
+
+                    <div class="ml-auto flex gap-3">
+
+                        <a href="/pages/login.html"
+                            class="rounded-lg border border-slate-300 px-6 py-3 text-center font-bold text-slate-700 transition hover:bg-slate-50">
+                            Cancel
+                        </a>
+
+                        <button id="nextButton" type="button"
+                            class="rounded-lg bg-brand-700 px-7 py-3 font-bold text-white transition hover:bg-brand-800 focus:ring-4 focus:ring-brand-200">
+                            Continue →
+                        </button>
+
+                        <button id="submitButton" type="submit"
+                            class="hidden rounded-lg bg-brand-700 px-7 py-3 font-bold text-white transition hover:bg-brand-800 focus:ring-4 focus:ring-brand-200">
+                            Submit Registration
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- =====================================================
+         RIGHT INFORMATION PANEL
+    ====================================================== -->
+        <aside class="space-y-5">
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-6">
+
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-xl text-brand-700">
+                    ✓
+                </div>
+
+                <h2 class="mt-4 text-lg font-bold text-slate-950">
+                    Approval process
+                </h2>
+
+                <ol class="mt-5 space-y-5">
+
+                    <li class="flex gap-3">
+
+                        <span
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">
+                            1
+                        </span>
+
+                        <div>
+                            <p class="font-semibold text-slate-800">
+                                Submit registration
+                            </p>
+
+                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                                Complete all mandatory company and plant details.
+                            </p>
+                        </div>
+
+                    </li>
+
+                    <li class="flex gap-3">
+
+                        <span
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                            2
+                        </span>
+
+                        <div>
+                            <p class="font-semibold text-slate-800">
+                                Document verification
+                            </p>
+
+                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                                The platform team verifies registration documents.
+                            </p>
+                        </div>
+
+                    </li>
+
+                    <li class="flex gap-3">
+
+                        <span
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                            3
+                        </span>
+
+                        <div>
+                            <p class="font-semibold text-slate-800">
+                                Account activation
+                            </p>
+
+                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                                An approval notification is sent to the work email.
+                            </p>
+                        </div>
+
+                    </li>
+
+                </ol>
+
+            </section>
+
+
+            <section class="rounded-2xl border border-brand-200 bg-brand-50 p-6">
+
+                <h2 class="font-bold text-brand-900">
+                    Keep these documents ready
+                </h2>
+
+                <ul class="mt-4 space-y-3 text-sm text-brand-900">
+
+                    <li class="flex gap-2">
+                        <span>•</span>
+                        GST registration certificate
+                    </li>
+
+                    <li class="flex gap-2">
+                        <span>•</span>
+                        Company registration or CIN
+                    </li>
+
+                    <li class="flex gap-2">
+                        <span>•</span>
+                        Pollution-control authorization
+                    </li>
+
+                    <li class="flex gap-2">
+                        <span>•</span>
+                        Authorized representative details
+                    </li>
+
+                </ul>
+
+            </section>
+
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-6">
+
+                <h2 class="font-bold text-slate-950">
+                    Need help?
+                </h2>
+
+                <p class="mt-2 text-sm leading-6 text-slate-500">
+                    Contact platform support if the organization is already registered
+                    or the GSTIN is being used by another account.
+                </p>
+
+                <a href="#" class="mt-4 inline-flex font-bold text-brand-700 hover:text-brand-800">
+                    Contact support →
+                </a>
+
+            </section>
+
+        </aside>
+
+    </main>
+
+
+    <!-- =========================================================
+     SUCCESS MODAL
+========================================================== -->
+    <div id="successModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 px-5"
+        role="dialog" aria-modal="true" aria-labelledby="successHeading">
+
+        <div class="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
+
+            <div
+                class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-3xl text-brand-700">
+                ✓
+            </div>
+
+            <h2 id="successHeading" class="mt-5 text-2xl font-bold text-slate-950">
+                Registration submitted
+            </h2>
+
+            <p class="mt-3 leading-7 text-slate-600">
+                The company registration has been submitted for verification.
+                The authorized representative will receive an email after review.
+            </p>
+
+            <a href="/pages/login.html"
+                class="mt-7 inline-flex w-full justify-center rounded-lg bg-brand-700 px-6 py-3 font-bold text-white hover:bg-brand-800">
+                Return to Login
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <script>
+        const registrationForm =
+            document.getElementById("registrationForm");
+
+        const formSteps =
+            Array.from(document.querySelectorAll(".form-step"));
+
+        const nextButton =
+            document.getElementById("nextButton");
+
+        const previousButton =
+            document.getElementById("previousButton");
+
+        const submitButton =
+            document.getElementById("submitButton");
+
+        const formMessage =
+            document.getElementById("formMessage");
+
+        const successModal =
+            document.getElementById("successModal");
+
+        const passwordInput =
+            document.getElementById("newPassword");
+
+        const confirmPasswordInput =
+            document.getElementById("confirmPassword");
+
+        const passwordStrengthBar =
+            document.getElementById("passwordStrengthBar");
+
+        const passwordStrengthText =
+            document.getElementById("passwordStrengthText");
+
+        const gstCertificate =
+            document.getElementById("gstCertificate");
+
+        const environmentCertificate =
+            document.getElementById("environmentCertificate");
+
+        let currentStep = 1;
+        nextButton.classList.add("hidden");
+
+        function updateStepDisplay() {
+            formSteps.forEach(function (step) {
+                const stepNumber = Number(step.dataset.step);
+
+                step.classList.toggle(
+                    "active",
+                    stepNumber === currentStep
+                );
+            });
+
+            for (let step = 1; step <= 3; step++) {
+                const circle =
+                    document.getElementById("stepCircle" + step);
+
+                circle.className =
+                    "mx-auto flex h-10 w-10 items-center justify-center " +
+                    "rounded-full font-bold";
+
+                if (step <= currentStep) {
+                    circle.classList.add(
+                        "bg-brand-700",
+                        "text-white"
+                    );
+                } else {
+                    circle.classList.add(
+                        "bg-slate-200",
+                        "text-slate-500"
+                    );
+                }
+            }
+
+            document
+                .getElementById("stepLine1")
+                .classList.toggle(
+                    "complete",
+                    currentStep >= 2
+                );
+
+            document
+                .getElementById("stepLine2")
+                .classList.toggle(
+                    "complete",
+                    currentStep >= 3
+                );
+
+            previousButton.classList.toggle(
+                "hidden",
+                currentStep === 1
+            );
+
+            nextButton.classList.toggle(
+                "hidden",
+                currentStep === 3
+            );
+
+            if (currentStep !== 3) {
+                submitButton.classList.add("hidden");
+            }
+
+            formMessage.classList.add("hidden");
+            checkStepCompletion();
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        }
+        checkStepCompletion();
+
+        function validateCurrentStep() {
+            const currentSection =
+                document.querySelector(
+                    '.form-step[data-step="' + currentStep + '"]'
+                );
+
+            const requiredFields =
+                Array.from(
+                    currentSection.querySelectorAll(
+                        "input[required], select[required], textarea[required]"
+                    )
+                );
+
+            for (const field of requiredFields) {
+                if (!field.checkValidity()) {
+                    field.reportValidity();
+                    field.focus();
+                    return false;
+                }
+            }
+
+            if (currentStep === 3) {
+                if (passwordInput.value !== confirmPasswordInput.value) {
+                    showFormError(
+                        "The password and confirmation password do not match."
+                    );
+
+                    confirmPasswordInput.focus();
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        nextButton.addEventListener("click", function () {
+            if (!validateCurrentStep()) {
+                return;
+            }
+
+            if (currentStep < 3) {
+                currentStep += 1;
+                updateStepDisplay();
+            }
+        });
+
+        previousButton.addEventListener("click", function () {
+            if (currentStep > 1) {
+                currentStep -= 1;
+                updateStepDisplay();
+            }
+        });
+
+        registrationForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            if (!validateCurrentStep()) {
+                return;
+            }
+
+            successModal.classList.remove("hidden");
+            successModal.classList.add("flex");
+        });
+
+        function showFormError(message) {
+            formMessage.className =
+                "mt-6 rounded-lg border border-red-200 " +
+                "bg-red-50 px-4 py-3 text-sm text-red-700";
+
+            formMessage.textContent = message;
+            formMessage.classList.remove("hidden");
+        }
+
+        function evaluatePasswordStrength(password) {
+            let strength = 0;
+
+            if (password.length >= 8) {
+                strength += 1;
+            }
+
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) {
+                strength += 1;
+            }
+
+            if (/[0-9]/.test(password)) {
+                strength += 1;
+            }
+
+            if (/[^A-Za-z0-9]/.test(password)) {
+                strength += 1;
+            }
+
+            const widths = ["0%", "25%", "50%", "75%", "100%"];
+
+            const colors = [
+                "bg-red-500",
+                "bg-red-500",
+                "bg-amber-500",
+                "bg-yellow-500",
+                "bg-brand-600"
+            ];
+
+            const labels = [
+                "Enter a password.",
+                "Weak password.",
+                "Fair password.",
+                "Good password.",
+                "Strong password."
+            ];
+
+            passwordStrengthBar.style.width = widths[strength];
+
+            passwordStrengthBar.className =
+                "h-full rounded-full transition-all " +
+                colors[strength];
+
+            passwordStrengthText.textContent =
+                labels[strength];
+        }
+
+        passwordInput.addEventListener("input", function () {
+            evaluatePasswordStrength(passwordInput.value);
+        });
+
+        gstCertificate.addEventListener("change", function () {
+            updateFileLabel(
+                gstCertificate,
+                "gstFileName",
+                "PDF, JPG or PNG, maximum 5 MB"
+            );
+        });
+
+        environmentCertificate.addEventListener("change", function () {
+            updateFileLabel(
+                environmentCertificate,
+                "environmentFileName",
+                "Pollution-control or environmental document"
+            );
+        });
+
+        function updateFileLabel(input, labelId, defaultText) {
+            const label =
+                document.getElementById(labelId);
+
+            if (!input.files || input.files.length === 0) {
+                label.textContent = defaultText;
+                return;
+            }
+
+            const file = input.files[0];
+
+            const maximumSize =
+                5 * 1024 * 1024;
+
+            if (file.size > maximumSize) {
+                input.value = "";
+
+                label.textContent =
+                    "File is larger than 5 MB. Choose another file.";
+
+                label.classList.add("text-red-600");
+                return;
+            }
+
+            label.classList.remove("text-red-600");
+
+            label.textContent =
+                file.name;
+        }
+
+        companyName.addEventListener(
+            "input",
+            validateCompanyName
+        );
+
+        cin.addEventListener(
+            "input",
+            validateCIN
+        );
+
+        gst.addEventListener(
+            "input",
+            validateGST
+        );
+
+        companyEmail.addEventListener(
+            "input",
+            () => validateEmail("companyEmail")
+        );
+
+        contactEmail.addEventListener(
+            "input",
+            () => validateEmail("contactEmail")
+        );
+
+        contactPhone.addEventListener(
+            "input",
+            validatePhone
+        );
+
+        companyPin.addEventListener(
+            "input",
+            () => validatePincode("companyPin")
+        );
+
+        plantPin.addEventListener(
+            "input",
+            () => validatePincode("plantPin")
+        );
+
+        registeredAddress.addEventListener(
+            "input",
+            () =>
+                validateAddress(
+                    "registeredAddress"
+                )
+        );
+
+        plantAddress.addEventListener(
+            "input",
+            () =>
+                validateAddress(
+                    "plantAddress"
+                )
+        );
+
+        sector.addEventListener(
+            "change",
+            () =>
+                validateDropdown(
+                    "sector",
+                    "Please select a sector."
+                )
+        );
+
+        companySize.addEventListener(
+            "change",
+            () =>
+                validateDropdown(
+                    "companySize",
+                    "Please select organization size."
+                )
+        );
+
+        companyState.addEventListener(
+            "change",
+            () =>
+                validateDropdown(
+                    "companyState",
+                    "Please select a state."
+                )
+        );
+
+        plantType.addEventListener(
+            "change",
+            () =>
+                validateDropdown(
+                    "plantType",
+                    "Please select facility type."
+                )
+        );
+
+        newPassword.addEventListener(
+            "input",
+            validatePasswordMatch
+        );
+
+        confirmPassword.addEventListener(
+            "input",
+            validatePasswordMatch
+        );
+        /* ====================================
+       REAL TIME VALIDATION
+    ==================================== */
+
+        function setError(id, message) {
+
+            const field =
+                document.getElementById(id);
+
+            const error =
+                document.getElementById(id + "Error");
+
+            if (!field || !error) return;
+
+            field.classList.remove("valid-field");
+            field.classList.add("invalid-field");
+
+            error.textContent = message;
+        }
+
+        function clearError(id) {
+
+            const field =
+                document.getElementById(id);
+
+            const error =
+                document.getElementById(id + "Error");
+
+            if (!field || !error) return;
+
+            field.classList.remove("invalid-field");
+
+            if (field.value.trim() !== "") {
+                field.classList.add("valid-field");
+            }
+
+            error.textContent = "";
+        }
+
+        function validatePlantName() {
+
+            const value =
+                document.getElementById("plantName")
+                    .value.trim();
+
+            if (value.length < 3) {
+
+                setError(
+                    "plantName",
+                    "Plant name must be at least 3 characters."
+                );
+
+                return false;
+            }
+
+            if (/^\d/.test(value)) {
+
+                setError(
+                    "plantName",
+                    "Plant name cannot start with a number."
+                );
+
+                return false;
+            }
+
+            clearError("plantName");
+
+            return true;
+        }
+        function validateContactName() {
+
+            const value =
+                document.getElementById("contactName")
+                    .value.trim();
+
+            if (value.length < 3) {
+
+                setError(
+                    "contactName",
+                    "Full name must be at least 3 characters."
+                );
+
+                return false;
+            }
+
+            if (/^\d/.test(value)) {
+
+                setError(
+                    "contactName",
+                    "Name cannot start with a number."
+                );
+
+                return false;
+            }
+
+            clearError("contactName");
+
+            return true;
+        }
+
+        function validateCompanyName() {
+
+            const val =
+                companyName.value.trim();
+
+            if (val.length < 3) {
+
+                setError(
+                    "companyName",
+                    "Company name must be at least 3 characters."
+                );
+
+                return false;
+            }
+
+            if (/^\d/.test(val)) {
+
+                setError(
+                    "companyName",
+                    "Company name cannot start with a number."
+                );
+
+                return false;
+            }
+
+            clearError("companyName");
+
+            return true;
+        }
+        function validatePlantCity() {
+
+            const value =
+                document.getElementById("plantCity")
+                    .value.trim();
+
+            if (value.length < 2) {
+
+                setError(
+                    "plantCity",
+                    "Enter valid city name."
+                );
+
+                return false;
+            }
+
+            if (/^\d/.test(value)) {
+
+                setError(
+                    "plantCity",
+                    "City name cannot start with a number."
+                );
+
+                return false;
+            }
+
+            clearError("plantCity");
+
+            return true;
+        }
+        function validateDesignation() {
+
+            const value =
+                document.getElementById("designation")
+                    .value.trim();
+
+            if (value.length < 2) {
+
+                setError(
+                    "designation",
+                    "Designation is required."
+                );
+
+                return false;
+            }
+
+            if (/^\d/.test(value)) {
+
+                setError(
+                    "designation",
+                    "Designation cannot start with a number."
+                );
+
+                return false;
+            }
+
+            clearError("designation");
+
+            return true;
+        }
+
+        function validateGST() {
+
+            const field = document.getElementById("gst");
+            const error = document.getElementById("gstError");
+
+            let value = field.value.toUpperCase();
+
+            field.value = value;
+
+            const gstRegex =
+                /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                field.classList.remove(
+                    "border-red-500",
+                    "border-green-500"
+                );
+
+                return false;
+            }
+
+            if (value.length < 15) {
+
+                error.textContent =
+                    `GSTIN must be 15 characters. Current length: ${value.length}`;
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            if (value.length > 15) {
+
+                error.textContent =
+                    "GSTIN cannot exceed 15 characters.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            if (!gstRegex.test(value)) {
+
+                error.textContent =
+                    "Invalid GSTIN format.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateWebsite() {
+
+            const field =
+                document.getElementById("website");
+
+            const error =
+                document.getElementById("websiteError");
+
+            const value =
+                field.value.trim();
+
+            if (value === "") {
+
+                error.textContent = "";
+                return true;
+            }
+
+            try {
+
+                new URL(value);
+
+                error.textContent = "";
+
+                field.classList.remove("border-red-500");
+                field.classList.add("border-green-500");
+
+                return true;
+
+            } catch {
+
+                error.textContent =
+                    "Enter valid website URL. Example: https://company.com";
+
+                field.classList.remove("border-green-500");
+                field.classList.add("border-red-500");
+
+                return false;
+            }
+        }
+        function validateCIN() {
+
+            const field =
+                document.getElementById("cin");
+
+            const error =
+                document.getElementById("cinError");
+
+            const value =
+                field.value.trim();
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (value.length < 8) {
+
+                error.textContent =
+                    `Minimum 8 characters required. Current length: ${value.length}`;
+
+                field.classList.add("border-red-500");
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateEmail(fieldId) {
+
+            const value =
+                document
+                    .getElementById(fieldId)
+                    .value
+                    .trim();
+
+            const regex =
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!regex.test(value)) {
+
+                setError(
+                    fieldId,
+                    "Enter valid email address."
+                );
+
+                return false;
+            }
+
+            clearError(fieldId);
+
+            return true;
+        }
+
+        function validatePhone() {
+
+            const value =
+                contactPhone.value.trim();
+
+            if (!/^[6-9]\d{9}$/.test(value)) {
+
+                setError(
+                    "contactPhone",
+                    "Enter valid 10 digit mobile number."
+                );
+
+                return false;
+            }
+
+            clearError("contactPhone");
+
+            return true;
+        }
+
+        function validatePincode(fieldId) {
+
+            const value =
+                document
+                    .getElementById(fieldId)
+                    .value
+                    .trim();
+
+            if (!/^\d{6}$/.test(value)) {
+
+                setError(
+                    fieldId,
+                    "PIN code must be 6 digits."
+                );
+
+                return false;
+            }
+
+            clearError(fieldId);
+
+            return true;
+        }
+
+        function validateCompanyEmail() {
+
+            const field =
+                document.getElementById("companyEmail");
+
+            const error =
+                document.getElementById("companyEmailError");
+
+            const value =
+                field.value.trim();
+
+            const regex =
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (!regex.test(value)) {
+
+                error.textContent =
+                    "Enter valid email address.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validatePlantPin() {
+
+            const field =
+                document.getElementById("plantPin");
+
+            const error =
+                document.getElementById("plantPinError");
+
+            const value =
+                field.value.trim();
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (!/^\d+$/.test(value)) {
+
+                error.textContent =
+                    "PIN code must contain numbers only.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            if (value.length < 6) {
+
+                error.textContent =
+                    `PIN code must be 6 digits. Current length: ${value.length}`;
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateCompanyPin() {
+
+            const field =
+                document.getElementById("companyPin");
+
+            const error =
+                document.getElementById("companyPinError");
+
+            const value =
+                field.value.trim();
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (!/^\d+$/.test(value)) {
+
+                error.textContent =
+                    "PIN must contain digits only.";
+
+                field.classList.add("border-red-500");
+
+                return false;
+            }
+
+            if (value.length < 6) {
+
+                error.textContent =
+                    `PIN must be 6 digits. Current length: ${value.length}`;
+
+                field.classList.add("border-red-500");
+
+                return false;
+            }
+
+            if (value.length > 6) {
+
+                error.textContent =
+                    "PIN cannot exceed 6 digits.";
+
+                field.classList.add("border-red-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateDropdown(fieldId, msg) {
+
+            const field =
+                document.getElementById(fieldId);
+
+            if (!field.value) {
+
+                setError(fieldId, msg);
+
+                return false;
+            }
+
+            clearError(fieldId);
+
+            return true;
+        }
+
+        function validateContactEmail() {
+
+            const field =
+                document.getElementById("contactEmail");
+
+            const error =
+                document.getElementById("contactEmailError");
+
+            const value =
+                field.value.trim();
+
+            const regex =
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (!regex.test(value)) {
+
+                error.textContent =
+                    "Enter a valid email address.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+        function validatePasswordMatch() {
+
+            const pass =
+                newPassword.value;
+
+            const confirm =
+                confirmPassword.value;
+
+            if (
+                confirm &&
+                pass !== confirm
+            ) {
+
+                setError(
+                    "confirmPassword",
+                    "Passwords do not match."
+                );
+
+                return false;
+            }
+
+            clearError(
+                "confirmPassword"
+            );
+
+            return true;
+        }
+        function validatePassword() {
+
+            const field =
+                document.getElementById("newPassword");
+
+            const error =
+                document.getElementById("passwordError");
+
+            const value =
+                field.value;
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+
+                field.classList.remove(
+                    "border-red-500",
+                    "border-green-500"
+                );
+
+                return false;
+            }
+
+            if (value.length < 8) {
+
+                error.textContent =
+                    `Password must contain at least 8 characters. Current length: ${value.length}`;
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            if (
+                !/(?=.*[a-z])/.test(value) ||
+                !/(?=.*[A-Z])/.test(value) ||
+                !/(?=.*\d)/.test(value) ||
+                !/(?=.*[!@#$%^&*])/.test(value)
+            ) {
+
+                error.textContent =
+                    "Password must contain uppercase, lowercase, number and special character.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateConfirmPassword() {
+
+            const password =
+                document.getElementById("newPassword").value;
+
+            const confirm =
+                document.getElementById("confirmPassword");
+
+            const error =
+                document.getElementById("confirmPasswordError");
+
+            if (confirm.value.length === 0) {
+
+                error.textContent = "";
+
+                confirm.classList.remove(
+                    "border-red-500",
+                    "border-green-500"
+                );
+
+                return false;
+            }
+
+            if (password !== confirm.value) {
+
+                error.textContent =
+                    "Passwords do not match.";
+
+                confirm.classList.add("border-red-500");
+                confirm.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            confirm.classList.remove("border-red-500");
+            confirm.classList.add("border-green-500");
+
+            return true;
+        }
+
+        function validateContactPhone() {
+
+            const field =
+                document.getElementById("contactPhone");
+
+            const error =
+                document.getElementById("contactPhoneError");
+
+            const value =
+                field.value.trim();
+
+            if (value.length === 0) {
+
+                error.textContent = "";
+                return false;
+            }
+
+            if (!/^\d+$/.test(value)) {
+
+                error.textContent =
+                    "Mobile number must contain digits only.";
+
+                field.classList.add("border-red-500");
+
+                return false;
+            }
+
+            if (!/^[6-9]\d{9}$/.test(value)) {
+
+                error.textContent =
+                    "Enter a valid 10 digit Indian mobile number.";
+
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+
+                return false;
+            }
+
+            error.textContent = "";
+
+            field.classList.remove("border-red-500");
+            field.classList.add("border-green-500");
+
+            return true;
+        }
+        function validateAddress(fieldId) {
+
+            const value =
+                document
+                    .getElementById(fieldId)
+                    .value
+                    .trim();
+
+            if (value.length < 10) {
+
+                setError(
+                    fieldId,
+                    "Please enter complete address."
+                );
+
+                return false;
+            }
+
+            clearError(fieldId);
+
+            return true;
+        }
+        document
+            .getElementById("gst")
+            .addEventListener(
+                "input",
+                validateGST
+            );
+        document
+            .getElementById("cin")
+            .addEventListener(
+                "input",
+                validateCIN
+            );
+        document
+            .getElementById("website")
+            .addEventListener(
+                "input",
+                validateWebsite
+            );
+        document
+            .getElementById("companyPin")
+            .addEventListener(
+                "input",
+                validateCompanyPin
+            );
+        document
+            .getElementById("companyEmail")
+            .addEventListener(
+                "input",
+                validateCompanyEmail
+            );
+        document
+            .getElementById("plantPin")
+            .addEventListener(
+                "input",
+                validatePlantPin
+            );
+        document
+            .getElementById("contactEmail")
+            .addEventListener(
+                "input",
+                validateContactEmail
+            );
+        document
+            .getElementById("contactPhone")
+            .addEventListener(
+                "input",
+                validateContactPhone
+            );
+        document.getElementById("plantPin")
+            .addEventListener("input", validatePlantPin);
+
+        document.getElementById("contactEmail")
+            .addEventListener("input", validateContactEmail);
+
+        document.getElementById("contactPhone")
+            .addEventListener("input", validateContactPhone);
+
+        document
+            .getElementById("newPassword")
+            .addEventListener(
+                "input",
+                validatePassword
+            );
+        document
+            .getElementById("plantName")
+            .addEventListener(
+                "input",
+                validatePlantName
+            );
+
+        document
+            .getElementById("contactName")
+            .addEventListener(
+                "input",
+                validateContactName
+            );
+
+        document
+            .getElementById("plantCity")
+            .addEventListener(
+                "input",
+                validatePlantCity
+            );
+
+        document
+            .getElementById("designation")
+            .addEventListener(
+                "input",
+                validateDesignation
+            );
+
+        document
+            .getElementById("confirmPassword")
+            .addEventListener(
+                "input",
+                validateConfirmPassword
+            );
+
+        document
+            .getElementById("newPassword")
+            .addEventListener(
+                "input",
+                validateConfirmPassword
+            );
+        function checkStepCompletion() {
+
+            const currentSection =
+                document.querySelector(
+                    `.form-step[data-step="${currentStep}"]`
+                );
+
+            const requiredFields =
+                currentSection.querySelectorAll(
+                    "input[required], select[required], textarea[required]"
+                );
+
+            let allFilled = true;
+
+            requiredFields.forEach(field => {
+
+                if (field.type === "radio") {
+
+                    const group =
+                        currentSection.querySelectorAll(
+                            `input[name="${field.name}"]`
+                        );
+
+                    const checked =
+                        [...group].some(r => r.checked);
+
+                    if (!checked) {
+                        allFilled = false;
+                    }
+                }
+                else if (field.type === "checkbox") {
+
+                    if (!field.checked) {
+                        allFilled = false;
+                    }
+                }
+                else if (
+                    field.value.trim() === ""
+                ) {
+                    allFilled = false;
+                }
+
+            });
+            if (currentStep === 1) {
+
+                if (!validateCompanyName()) allFilled = false;
+
+                if (!validateGST()) allFilled = false;
+
+                if (!validateCIN()) allFilled = false;
+
+                if (!validateCompanyEmail()) allFilled = false;
+
+                if (!validateCompanyPin()) allFilled = false;
+
+                if (!validateAddress("registeredAddress")) {
+                    allFilled = false;
+                }
+
+                if (!validateDropdown(
+                    "sector",
+                    "Please select a sector."
+                )) {
+                    allFilled = false;
+                }
+
+                if (!validateDropdown(
+                    "companySize",
+                    "Please select organization size."
+                )) {
+                    allFilled = false;
+                }
+
+                if (!validateDropdown(
+                    "companyState",
+                    "Please select a state."
+                )) {
+                    allFilled = false;
+                }
+            }
+            if (currentStep === 2) {
+
+                if (!validatePlantName()) allFilled = false;
+
+                if (!validatePlantCity()) allFilled = false;
+
+                if (!validatePlantPin()) allFilled = false;
+
+                if (!validateContactName()) allFilled = false;
+
+                if (!validateDesignation()) allFilled = false;
+
+                if (!validateContactEmail()) allFilled = false;
+
+                if (!validateContactPhone()) allFilled = false;
+
+                if (!validateAddress("plantAddress")) {
+                    allFilled = false;
+                }
+
+                if (!validateDropdown(
+                    "plantType",
+                    "Please select facility type."
+                )) {
+                    allFilled = false;
+                }
+            }
+            if (currentStep === 3) {
+
+                if (!gstCertificate.files.length) {
+                    allFilled = false;
+                }
+
+                if (!validatePassword()) {
+                    allFilled = false;
+                }
+
+                if (!validateConfirmPassword()) {
+                    allFilled = false;
+                }
+
+                if (!document.getElementById("terms").checked) {
+                    allFilled = false;
+                }
+            }
+            if (currentStep < 3) {
+
+                nextButton.classList.toggle(
+                    "hidden",
+                    !allFilled
+                );
+
+            } else {
+
+                submitButton.classList.toggle(
+                    "hidden",
+                    !allFilled
+                );
+
+            }
+
+        }
+        document.querySelectorAll(
+            'input[required], select[required], textarea[required]'
+        ).forEach(field => {
+
+            field.addEventListener(
+                "input",
+                checkStepCompletion
+            );
+
+            field.addEventListener(
+                "change",
+                checkStepCompletion
+            );
+
+        });
+        checkStepCompletion();
+
+
+    </script>
+
+</body>
+
+</html>

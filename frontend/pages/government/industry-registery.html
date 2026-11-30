@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Circuforge Government Industry Registry">
+    <title>Industry Registry | Circuforge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' }, eco: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857' } } } } };
+    </script>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        html,
+        body {
+            width: 100%;
+            margin: 0;
+            overflow-x: hidden
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155
+        }
+
+        button,
+        input,
+        select {
+            font: inherit
+        }
+
+        :root {
+            --sidebar-width: 250px
+        }
+
+        .sidebar-link {
+            border-left: 3px solid transparent;
+            transition: .2s
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, .08);
+            color: #fff
+        }
+
+        .sidebar-link.active {
+            border-left-color: #60a5fa;
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            font-weight: 700
+        }
+
+        .thin-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, .5) transparent
+        }
+
+        .thin-scrollbar::-webkit-scrollbar {
+            width: 4px;
+            height: 4px
+        }
+
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(148, 163, 184, .48)
+        }
+
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .03), 0 6px 18px rgba(15, 23, 42, .035)
+        }
+
+        .card-hover {
+            transition: .2s
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            border-color: #bfdbfe;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .07)
+        }
+
+        .page {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        .breadcrumb {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .page-title {
+            margin-top: 2px;
+            font-size: 22px;
+            line-height: 29px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: #0f172a
+        }
+
+        .page-description {
+            margin-top: 3px;
+            font-size: 12px;
+            color: #64748b
+        }
+
+        .compact-button {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .compact-control {
+            height: 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 10px;
+            font-size: 11px;
+            color: #475569;
+            outline: none
+        }
+
+        .compact-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .1)
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            padding: 14px
+        }
+
+        .kpi-icon {
+            display: flex;
+            width: 36px;
+            height: 36px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 15px
+        }
+
+        .kpi-label {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .kpi-value {
+            margin-top: 2px;
+            font-size: 23px;
+            line-height: 29px;
+            font-weight: 800;
+            letter-spacing: -.025em;
+            color: #0f172a
+        }
+
+        .kpi-note {
+            font-size: 9px;
+            font-weight: 700
+        }
+
+        .panel-header {
+            min-height: 58px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a
+        }
+
+        .panel-description {
+            margin-top: 1px;
+            font-size: 11px;
+            color: #64748b
+        }
+
+        .section-gap {
+            margin-top: 18px
+        }
+
+        .compact-table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 11px
+        }
+
+        .compact-table thead {
+            background: #f8fafc;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #64748b
+        }
+
+        .compact-table th,
+        .compact-table td {
+            padding: 9px 14px
+        }
+
+        .compact-table tbody tr {
+            border-top: 1px solid #f1f5f9
+        }
+
+        .compact-table tbody tr:hover {
+            background: #f8fafc
+        }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 32px;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px
+        }
+
+        .bar-track {
+            height: 7px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            overflow: hidden
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px
+        }
+
+        #mobileOverlay,
+        #notificationPanel,
+        #profileMenu,
+        #detailsModal {
+            display: none
+        }
+
+        #mobileOverlay.open,
+        #notificationPanel.open,
+        #profileMenu.open {
+            display: block
+        }
+
+        #detailsModal.open {
+            display: flex
+        }
+
+        @media(min-width:1024px) {
+            #sidebar {
+                width: var(--sidebar-width)
+            }
+
+            .app-shell {
+                padding-left: var(--sidebar-width)
+            }
+        }
+
+        @media(max-width:1023px) {
+            #sidebar {
+                width: 250px;
+                transform: translateX(-100%);
+                transition: transform .25s
+            }
+
+            #sidebar.open {
+                transform: translateX(0)
+            }
+        }
+
+        @media(max-width:1199px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media(max-width:639px) {
+            .page {
+                padding: 14px
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr
+            }
+
+            .page-title {
+                font-size: 20px
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-slate-950 text-slate-300">
+        <div class="flex h-16 items-center justify-between border-b border-white/10 px-4">
+            <a href="index.html" class="flex items-center gap-3">
+                <svg width="38" height="38" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    aria-label="Circuforge logo">
+                    <rect width="46" height="46" rx="12" fill="#2563EB" />
+                    <path
+                        d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+                        stroke="white" stroke-width="4" stroke-linecap="round" />
+                    <path d="M27.6 11.8L32.3 16.1L27.2 19.8" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+                <div>
+                    <p class="text-[15px] font-bold leading-tight text-white">Circuforge</p>
+                    <p class="text-[10px] text-slate-400">Government Portal</p>
+                </div>
+            </a>
+            <button id="closeSidebarButton" class="rounded-lg p-2 hover:bg-white/10 lg:hidden" type="button">✕</button>
+        </div>
+        <nav class="thin-scrollbar flex-1 overflow-y-auto px-3 py-5">
+            <p class="mb-2 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Overview</p>
+            <a href="dashboard.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▦</span>Dashboard</a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Monitoring</p>
+            <a href="industry-registery.html"
+                class="sidebar-link active mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▥</span>Industry
+                Registry</a>
+            <a href="monitoring.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>♻</span>Waste
+                Monitoring</a>
+            <a href="analytics.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
+                    class="flex items-center gap-3"><span>✓</span>Compliance Analytics</span><span
+                    class="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-slate-950">18</span></a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Information</p>
+            <a href="reports.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▤</span>Reports</a>
+            <a href="notifications.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
+                    class="flex items-center gap-3"><span>●</span>Notifications</span><span
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+        </nav>
+        <div class="border-t border-white/10 p-3">
+            <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                <div
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                    GU</div>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-semibold text-white">Government User</p>
+                    <p class="truncate text-[10px] text-slate-400">authority@gov.in</p>
+                </div>
+            </div><a href="../login.html"
+                class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold hover:bg-white/10">Logout</a>
+        </div>
+    </aside>
+
+    <div class="app-shell min-h-screen">
+        <header
+            class="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+            <button id="openSidebarButton" class="mr-3 rounded-lg border border-slate-200 p-2 lg:hidden"
+                type="button">☰</button>
+            <div class="hidden w-full max-w-md md:block"><label class="relative block"><span
+                        class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">⌕</span><input
+                        id="headerSearch" type="search" placeholder="Search name, GSTIN or registration ID..."
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-11 pr-4 text-[12px] outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></label>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <div class="relative"><button id="notificationButton" type="button"
+                        class="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white">●<span
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
+                    <div id="notificationPanel"
+                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                        <div class="border-b px-4 py-3">
+                            <p class="text-[13px] font-bold">Government Notifications</p>
+                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
+                        </div><a href="analytics.html"
+                            class="block bg-amber-50 p-3 text-[11px] hover:bg-amber-100">18 compliance issues require
+                            review</a><a href="notifications.html"
+                            class="block border-t px-4 py-3 text-center text-[11px] font-bold text-brand-700">Open
+                            Notification Center</a>
+                    </div>
+                </div>
+                <div class="relative"><button id="profileButton" type="button"
+                        class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                        <div
+                            class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
+                            GU</div>
+                        <div class="hidden text-left sm:block">
+                            <p class="text-[12px] font-semibold">Government User</p>
+                            <p class="text-[9px] text-slate-500">National Authority</p>
+                        </div><span class="hidden sm:block">⌄</span>
+                    </button>
+                    <div id="profileMenu" class="absolute right-0 mt-3 w-48 rounded-xl border bg-white py-2 shadow-2xl">
+                        <a href="#" class="block px-4 py-2 text-[11px] hover:bg-slate-50">My Profile</a><a href="#"
+                            class="block px-4 py-2 text-[11px] hover:bg-slate-50">Portal Settings</a><a
+                            href="../login.html"
+                            class="block px-4 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="page">
+            <section class="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+                <div>
+                    <div class="breadcrumb">Government Portal / Industry Registry</div>
+                    <h1 class="page-title">Industry Registry</h1>
+                    <p class="page-description">View registered industries, plants, sectors, locations and compliance
+                        status.</p>
+                </div>
+                <div class="flex flex-wrap gap-2"><button id="exportButton"
+                        class="compact-button border border-slate-300 bg-white hover:bg-slate-50" type="button">↓ Export
+                        Registry</button><a href="government-monitoring.html"
+                        class="compact-button bg-brand-700 text-white hover:bg-brand-800">Open Waste Monitoring →</a>
+                </div>
+            </section>
+
+            <section id="kpiGrid" class="kpi-grid"></section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header">
+                    <h2 class="panel-title">Search and Filter Industries</h2>
+                    <p class="panel-description">Filter by organization, sector, state, compliance and status.</p>
+                </div>
+                <div class="grid gap-2 p-4 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]"><label
+                        class="relative"><span
+                            class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">⌕</span><input
+                            id="industrySearch" class="compact-control w-full pl-9" type="search"
+                            placeholder="Name, GSTIN or registration ID..."></label><select id="sectorFilter"
+                        class="compact-control">
+                        <option value="all">All Sectors</option>
+                        <option>Steel</option>
+                        <option>Cement</option>
+                        <option>Chemical</option>
+                        <option>Textile</option>
+                        <option>Sugar</option>
+                        <option>Paper</option>
+                        <option>Power</option>
+                    </select><select id="stateFilter" class="compact-control">
+                        <option value="all">All States</option>
+                        <option>Maharashtra</option>
+                        <option>Gujarat</option>
+                        <option>Karnataka</option>
+                        <option>Tamil Nadu</option>
+                        <option>Uttar Pradesh</option>
+                        <option>Madhya Pradesh</option>
+                        <option>Rajasthan</option>
+                    </select><select id="complianceFilter" class="compact-control">
+                        <option value="all">All Compliance</option>
+                        <option value="high">85% and above</option>
+                        <option value="medium">70% to 84%</option>
+                        <option value="low">Below 70%</option>
+                    </select><select id="statusFilter" class="compact-control">
+                        <option value="all">All Statuses</option>
+                        <option>Active</option>
+                        <option>Under Review</option>
+                        <option>Suspended</option>
+                    </select><button id="resetFiltersButton"
+                        class="compact-button border border-slate-300 bg-white hover:bg-slate-50"
+                        type="button">Reset</button></div>
+            </section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header flex items-center justify-between">
+                    <div>
+                        <h2 class="panel-title">Registered Industries</h2>
+                        <p class="panel-description">Government registry of verified organizations</p>
+                    </div><span id="recordCount" class="text-[11px] text-slate-500">0 industries</span>
+                </div>
+                <div id="tableContainer" class="thin-scrollbar overflow-x-auto">
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>Industry</th>
+                                <th>Registration ID</th>
+                                <th>Sector</th>
+                                <th>State</th>
+                                <th>Plants</th>
+                                <th>Listings</th>
+                                <th>Compliance</th>
+                                <th>Status</th>
+                                <th class="text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="industryTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="emptyState" class="hidden px-5 py-12 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-xl">⌕
+                    </div>
+                    <h3 class="mt-3 text-[13px] font-bold text-slate-900">No industries found</h3>
+                    <p class="mt-1 text-[11px] text-slate-500">Change the search or filters and try again.</p>
+                </div>
+                <div class="flex flex-col justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:items-center">
+                    <p id="paginationText" class="text-[10px] text-slate-500"></p>
+                    <div class="flex gap-1"><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg border">‹</button><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 font-bold text-white">1</button><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg border">2</button><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg border">›</button></div>
+                </div>
+            </section>
+
+            <section class="section-gap grid gap-4 xl:grid-cols-2">
+                <article class="card p-4">
+                    <h2 class="panel-title">Industries by State</h2>
+                    <p class="panel-description">Highest registry coverage by state</p>
+                    <div id="stateBars" class="mt-5 space-y-3"></div>
+                </article>
+                <article class="card p-4">
+                    <h2 class="panel-title">Sector Distribution</h2>
+                    <p class="panel-description">Industries grouped by manufacturing sector</p>
+                    <div id="sectorCards" class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3"></div>
+                </article>
+            </section>
+        </main>
+
+        <footer class="mt-5 border-t border-slate-200 bg-white px-5 py-4">
+            <div class="flex flex-col justify-between gap-2 text-[10px] text-slate-500 sm:flex-row">
+                <p>© 2026 Circuforge Circular Economy Platform</p>
+                <div class="flex gap-4"><a href="#">Privacy Policy</a><a href="#">Help & Support</a></div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="detailsModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8"
+        role="dialog" aria-modal="true">
+        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div class="flex items-start justify-between border-b px-5 py-4">
+                <div>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-brand-700">Industry Profile</p>
+                    <h2 id="detailIndustryName" class="mt-1 text-lg font-bold text-slate-950"></h2>
+                    <p id="detailRegistrationId" class="text-[11px] text-slate-500"></p>
+                </div><button id="closeDetailsButton" class="rounded-lg p-2 hover:bg-slate-100">✕</button>
+            </div>
+            <div class="p-5">
+                <div class="grid gap-3 sm:grid-cols-4">
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Sector</p>
+                        <p id="detailSector" class="mt-1 text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">State</p>
+                        <p id="detailState" class="mt-1 text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Plants</p>
+                        <p id="detailPlants" class="mt-1 text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Status</p>
+                        <p id="detailStatus" class="mt-1 text-[12px] font-bold"></p>
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-4 lg:grid-cols-2">
+                    <section class="rounded-xl border p-4">
+                        <h3 class="text-[13px] font-bold">Organization Details</h3>
+                        <dl class="mt-3 space-y-2 text-[11px]">
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-slate-500">GSTIN</dt>
+                                <dd id="detailGstin" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-slate-500">Contact</dt>
+                                <dd id="detailContact" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-slate-500">Email</dt>
+                                <dd id="detailEmail" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-slate-500">Registered</dt>
+                                <dd id="detailDate" class="font-semibold"></dd>
+                            </div>
+                        </dl>
+                    </section>
+                    <section class="rounded-xl border p-4">
+                        <h3 class="text-[13px] font-bold">Circular Economy Performance</h3>
+                        <dl class="mt-3 space-y-2 text-[11px]">
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Waste listings</dt>
+                                <dd id="detailListings" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Compliance</dt>
+                                <dd id="detailCompliance" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Completed exchanges</dt>
+                                <dd id="detailExchanges" class="font-semibold"></dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-slate-500">Waste recovered</dt>
+                                <dd id="detailRecovered" class="font-semibold"></dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+                <div class="mt-5 flex justify-end gap-2"><button id="modalCloseButton"
+                        class="compact-button border border-slate-300">Close</button><a
+                        href="government-monitoring.html" class="compact-button bg-brand-700 text-white">View Waste
+                        Flows</a></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[80] hidden rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl">
+        <p class="text-[12px] font-bold">Success</p>
+        <p id="toastMessage" class="mt-1 text-[10px] text-slate-500"></p>
+    </div>
+
+    <script>
+        const registryData = {
+            kpis: [
+                { label: 'Registered Industries', value: '248', icon: '▥', iconClass: 'bg-brand-100 text-brand-700', note: '+7 this week', noteClass: 'text-brand-700' },
+                { label: 'Registered Plants', value: '512', icon: '▦', iconClass: 'bg-violet-100 text-violet-700', note: '+14 this month', noteClass: 'text-violet-700' },
+                { label: 'Active Industries', value: '231', icon: '✓', iconClass: 'bg-eco-100 text-eco-700', note: '93.1% active', noteClass: 'text-eco-700' },
+                { label: 'Under Review', value: '12', icon: '◷', iconClass: 'bg-amber-100 text-amber-700', note: 'Action required', noteClass: 'text-amber-700' }
+            ],
+            industries: [
+                { id: 1, name: 'ABC Steel Ltd.', registrationId: 'IND-MH-00124', gstin: '27ABCDE1234F1Z5', sector: 'Steel', state: 'Maharashtra', plants: 4, listings: 18, compliance: 92, status: 'Active', contact: 'Ramesh Kumar', email: 'contact@abcsteel.com', date: '12 March 2025', exchanges: 46, recovered: '2,840 T' },
+                { id: 2, name: 'Green Cement Co.', registrationId: 'IND-GJ-00187', gstin: '24GCMNT4567K1Z2', sector: 'Cement', state: 'Gujarat', plants: 6, listings: 24, compliance: 96, status: 'Active', contact: 'Meera Joshi', email: 'contact@greencement.com', date: '18 April 2025', exchanges: 61, recovered: '3,420 T' },
+                { id: 3, name: 'Sunrise Textiles', registrationId: 'IND-TN-00204', gstin: '33STEXT7890P1Z8', sector: 'Textile', state: 'Tamil Nadu', plants: 3, listings: 11, compliance: 88, status: 'Active', contact: 'Vikram Singh', email: 'contact@sunrisetextiles.com', date: '06 May 2025', exchanges: 24, recovered: '740 T' },
+                { id: 4, name: 'Eco Chemicals', registrationId: 'IND-KA-00218', gstin: '29ECOCH1122R1Z4', sector: 'Chemical', state: 'Karnataka', plants: 5, listings: 16, compliance: 68, status: 'Under Review', contact: 'Sneha Iyer', email: 'contact@ecochemicals.com', date: '20 May 2025', exchanges: 19, recovered: '610 T' },
+                { id: 5, name: 'Unity Sugar Mills', registrationId: 'IND-UP-00231', gstin: '09USUGR5566T1Z3', sector: 'Sugar', state: 'Uttar Pradesh', plants: 2, listings: 9, compliance: 90, status: 'Active', contact: 'Aman Verma', email: 'contact@unitysugar.com', date: '02 June 2025', exchanges: 33, recovered: '1,180 T' },
+                { id: 6, name: 'Bharat Paper Ltd.', registrationId: 'IND-MP-00245', gstin: '23BPAPR3344M1Z9', sector: 'Paper', state: 'Madhya Pradesh', plants: 4, listings: 14, compliance: 83, status: 'Active', contact: 'Karan Patel', email: 'contact@bharatpaper.com', date: '14 June 2025', exchanges: 29, recovered: '920 T' },
+                { id: 7, name: 'Clean Energy Plant', registrationId: 'IND-RJ-00256', gstin: '08CENRG7788N1Z6', sector: 'Power', state: 'Rajasthan', plants: 3, listings: 21, compliance: 94, status: 'Active', contact: 'Nisha Mehta', email: 'contact@cleanenergy.com', date: '28 June 2025', exchanges: 52, recovered: '4,120 T' },
+                { id: 8, name: 'Future Metals Ltd.', registrationId: 'IND-MH-00270', gstin: '27FMETL9900Q1Z1', sector: 'Steel', state: 'Maharashtra', plants: 2, listings: 5, compliance: 72, status: 'Suspended', contact: 'Raj Malhotra', email: 'contact@futuremetals.com', date: '11 July 2025', exchanges: 8, recovered: '280 T' }
+            ],
+            states: [{ name: 'Maharashtra', value: 58, color: 'bg-brand-700' }, { name: 'Gujarat', value: 47, color: 'bg-brand-600' }, { name: 'Karnataka', value: 36, color: 'bg-brand-500' }, { name: 'Tamil Nadu', value: 33, color: 'bg-brand-400' }, { name: 'Other States', value: 74, color: 'bg-slate-400' }],
+            sectors: [{ name: 'Steel', value: 54, classes: 'bg-slate-50 text-slate-900' }, { name: 'Cement', value: 47, classes: 'bg-brand-50 text-brand-800' }, { name: 'Chemical', value: 42, classes: 'bg-violet-50 text-violet-800' }, { name: 'Textile', value: 36, classes: 'bg-sky-50 text-sky-800' }, { name: 'Power', value: 31, classes: 'bg-amber-50 text-amber-800' }, { name: 'Others', value: 38, classes: 'bg-eco-50 text-eco-700' }]
+        };
+
+        const el = id => document.getElementById(id); const industries = registryData.industries;
+        function escapeHtml(v) { return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;') }
+        function renderKpis() { el('kpiGrid').innerHTML = registryData.kpis.map(k => `<article class="card card-hover kpi-card"><div class="flex items-start justify-between"><div class="kpi-icon ${k.iconClass}">${k.icon}</div><span class="kpi-note ${k.noteClass}">${escapeHtml(k.note)}</span></div><p class="kpi-label">${escapeHtml(k.label)}</p><p class="kpi-value">${escapeHtml(k.value)}</p></article>`).join('') }
+        function statusClass(s) { return s === 'Active' ? 'bg-eco-100 text-eco-700' : s === 'Under Review' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' }
+        function complianceBand(n) { return n >= 85 ? 'high' : n >= 70 ? 'medium' : 'low' }
+        function renderIndustries() { const q = el('industrySearch').value.trim().toLowerCase(), sector = el('sectorFilter').value, state = el('stateFilter').value, status = el('statusFilter').value, compliance = el('complianceFilter').value; const filtered = industries.filter(i => (i.name.toLowerCase().includes(q) || i.registrationId.toLowerCase().includes(q) || i.gstin.toLowerCase().includes(q)) && (sector === 'all' || i.sector === sector) && (state === 'all' || i.state === state) && (status === 'all' || i.status === status) && (compliance === 'all' || complianceBand(i.compliance) === compliance)); el('industryTableBody').innerHTML = filtered.map(i => { const initials = i.name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase(), bar = i.compliance >= 85 ? 'bg-eco-600' : i.compliance >= 70 ? 'bg-amber-500' : 'bg-red-500', text = i.compliance >= 85 ? 'text-eco-700' : i.compliance >= 70 ? 'text-amber-700' : 'text-red-700'; return `<tr><td><div class="flex items-center gap-2"><div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 text-[9px] font-bold text-brand-700">${initials}</div><div><p class="font-semibold text-slate-900">${escapeHtml(i.name)}</p><p class="text-[9px] text-slate-400">${escapeHtml(i.gstin)}</p></div></div></td><td><span class="rounded bg-slate-100 px-2 py-1 font-mono text-[9px] font-bold">${escapeHtml(i.registrationId)}</span></td><td>${i.sector}</td><td>${i.state}</td><td class="font-semibold">${i.plants}</td><td class="font-semibold">${i.listings}</td><td><div class="flex items-center gap-2"><div class="h-1.5 w-16 rounded-full bg-slate-100"><div class="h-full rounded-full ${bar}" style="width:${i.compliance}%"></div></div><span class="text-[10px] font-bold ${text}">${i.compliance}%</span></div></td><td><span class="rounded-full px-2.5 py-1 text-[9px] font-bold ${statusClass(i.status)}">${i.status}</span></td><td class="text-right"><button class="view-button rounded-lg border border-brand-200 px-3 py-1.5 text-[10px] font-bold text-brand-700 hover:bg-brand-50" data-id="${i.id}">View Details</button></td></tr>` }).join(''); el('recordCount').textContent = `${filtered.length} industr${filtered.length === 1 ? 'y' : 'ies'}`; el('paginationText').textContent = filtered.length ? `Showing 1 to ${filtered.length} of ${filtered.length} industries` : 'Showing 0 industries'; el('tableContainer').classList.toggle('hidden', !filtered.length); el('emptyState').classList.toggle('hidden', !!filtered.length); document.querySelectorAll('.view-button').forEach(b => b.addEventListener('click', () => openDetails(Number(b.dataset.id)))) }
+        function renderAnalytics() { const max = Math.max(...registryData.states.map(s => s.value)); el('stateBars').innerHTML = registryData.states.map(s => `<div class="bar-row"><span>${s.name}</span><div class="bar-track"><div class="bar-fill ${s.color}" style="width:${s.value / max * 100}%"></div></div><strong>${s.value}</strong></div>`).join(''); el('sectorCards').innerHTML = registryData.sectors.map(s => `<div class="rounded-xl p-3 text-center ${s.classes}"><p class="text-lg font-extrabold">${s.value}</p><p class="mt-1 text-[10px]">${s.name}</p></div>`).join('') }
+        function openDetails(id) { const i = industries.find(x => x.id === id); if (!i) return; el('detailIndustryName').textContent = i.name; el('detailRegistrationId').textContent = i.registrationId; el('detailSector').textContent = i.sector; el('detailState').textContent = i.state; el('detailPlants').textContent = i.plants; el('detailStatus').textContent = i.status; el('detailGstin').textContent = i.gstin; el('detailContact').textContent = i.contact; el('detailEmail').textContent = i.email; el('detailDate').textContent = i.date; el('detailListings').textContent = i.listings; el('detailCompliance').textContent = i.compliance + '%'; el('detailExchanges').textContent = i.exchanges; el('detailRecovered').textContent = i.recovered; el('detailsModal').classList.add('open'); document.body.style.overflow = 'hidden' }
+        function closeDetails() { el('detailsModal').classList.remove('open'); document.body.style.overflow = '' }
+        ['industrySearch', 'sectorFilter', 'stateFilter', 'statusFilter', 'complianceFilter'].forEach(id => el(id).addEventListener(id === 'industrySearch' ? 'input' : 'change', renderIndustries)); el('headerSearch').addEventListener('input', e => { el('industrySearch').value = e.target.value; renderIndustries() }); el('resetFiltersButton').addEventListener('click', () => { el('industrySearch').value = ''; el('headerSearch').value = '';['sectorFilter', 'stateFilter', 'statusFilter', 'complianceFilter'].forEach(id => el(id).value = 'all'); renderIndustries() }); el('closeDetailsButton').addEventListener('click', closeDetails); el('modalCloseButton').addEventListener('click', closeDetails); el('detailsModal').addEventListener('click', e => { if (e.target === el('detailsModal')) closeDetails() });
+        function downloadCsv() { const headers = ['Industry', 'Registration ID', 'GSTIN', 'Sector', 'State', 'Plants', 'Listings', 'Compliance', 'Status']; const rows = industries.map(i => [i.name, i.registrationId, i.gstin, i.sector, i.state, i.plants, i.listings, i.compliance + '%', i.status]); const csv = [headers, ...rows].map(r => r.map(c => '"' + String(c).replaceAll('"', '""') + '"').join(',')).join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'government-industry-registry.csv'; a.click(); URL.revokeObjectURL(url); showToast('Industry registry was exported successfully.') }
+        function showToast(m) { el('toastMessage').textContent = m; el('toast').classList.remove('hidden'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => el('toast').classList.add('hidden'), 3000) } el('exportButton').addEventListener('click', downloadCsv);
+        const sidebar = el('sidebar'), overlay = el('mobileOverlay'), notificationPanel = el('notificationPanel'), profileMenu = el('profileMenu'); function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden' } function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = '' } el('openSidebarButton').addEventListener('click', openSidebar); el('closeSidebarButton').addEventListener('click', closeSidebar); overlay.addEventListener('click', closeSidebar); el('notificationButton').addEventListener('click', e => { e.stopPropagation(); notificationPanel.classList.toggle('open'); profileMenu.classList.remove('open') }); el('profileButton').addEventListener('click', e => { e.stopPropagation(); profileMenu.classList.toggle('open'); notificationPanel.classList.remove('open') }); notificationPanel.addEventListener('click', e => e.stopPropagation()); profileMenu.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { notificationPanel.classList.remove('open'); profileMenu.classList.remove('open') }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDetails(); notificationPanel.classList.remove('open'); profileMenu.classList.remove('open') } }); window.addEventListener('resize', () => { if (innerWidth >= 1024) closeSidebar() });
+        renderKpis(); renderIndustries(); renderAnalytics();
+    </script>
+</body>
+
+</html>

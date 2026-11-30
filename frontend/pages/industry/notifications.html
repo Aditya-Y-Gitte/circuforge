@@ -1,0 +1,2647 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Industry Notifications | Circuforge</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: "#ecfdf5",
+                            100: "#d1fae5",
+                            200: "#a7f3d0",
+                            300: "#6ee7b7",
+                            400: "#34d399",
+                            500: "#10b981",
+                            600: "#059669",
+                            700: "#047857",
+                            800: "#065f46",
+                            900: "#064e3b"
+                        }
+                    },
+                    boxShadow: {
+                        soft: "0 10px 35px rgba(15, 23, 42, 0.07)"
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+        }
+
+        .sidebar-link {
+            border-left: 4px solid transparent;
+            transition: 0.2s ease;
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+        }
+
+        .sidebar-link.active {
+            border-left-color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.13);
+            color: white;
+        }
+
+        .notification-tab {
+            border-bottom: 3px solid transparent;
+            color: #64748b;
+        }
+
+        .notification-tab:hover {
+            background: #f8fafc;
+            color: #047857;
+        }
+
+        .notification-tab.active {
+            border-bottom-color: #047857;
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        #mobileOverlay,
+        #profileMenu,
+        #notificationDetailsModal,
+        #preferencesModal,
+        #deleteModal {
+            display: none;
+        }
+
+        #mobileOverlay.open,
+        #profileMenu.open {
+            display: block;
+        }
+
+        #notificationDetailsModal.open,
+        #preferencesModal.open,
+        #deleteModal.open {
+            display: flex;
+        }
+
+        @media (max-width: 1023px) {
+            #sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+            }
+
+            #sidebar.open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+
+    <!-- Mobile Overlay -->
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+
+
+    <!-- =========================================================
+     INDUSTRY SIDEBAR
+========================================================== -->
+    <div id="sidebar">
+        <script>
+            fetch('../../components/industry/sidebar.html')
+                .then(response => {
+                    console.log('Status:', response.status);
+                    return response.text();
+                })
+                .then(data => {
+                  // console.log(data);
+
+                    const el = document.getElementById('sidebar');
+
+                    if (!el) {
+                        console.error('Sidebar container not found');
+                        return;
+                    }
+
+                    el.innerHTML = data;
+                })
+                .catch(err => {
+                    console.error(err);
+                });
+        </script>
+    </div>
+
+
+    <!-- =========================================================
+     MAIN APPLICATION
+========================================================== -->
+    <div class="min-h-screen lg:pl-72">
+
+        <!-- Header -->
+        <header
+            class="sticky top-0 z-30 flex h-20 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 xl:px-8">
+
+            <button id="openSidebarButton" type="button" aria-label="Open sidebar"
+                class="mr-3 rounded-lg border border-slate-200 p-2 lg:hidden">
+                ☰
+            </button>
+
+
+            <!-- Header Search -->
+            <div class="hidden w-full max-w-md md:block">
+
+                <label class="relative block">
+
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                        ⌕
+                    </span>
+
+                    <input id="headerSearch" type="search" placeholder="Search notifications..."
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-11 pr-4 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-100">
+
+                </label>
+
+            </div>
+
+
+            <div class="ml-auto flex items-center gap-3">
+
+                <!-- Header Notification Icon -->
+                <button id="markAllReadHeaderButton" type="button"
+                    class="relative flex h-11 w-11 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100"
+                    aria-label="Mark all notifications as read">
+                    ●
+
+                    <span id="headerUnreadCount"
+                        class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                        6
+                    </span>
+                </button>
+
+
+                <!-- Profile -->
+                <div class="relative">
+
+                    <button id="profileButton" type="button"
+                        class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-2 py-1.5 hover:bg-slate-50">
+                        <div
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">
+                            RK
+                        </div>
+
+                        <div class="hidden text-left sm:block">
+
+                            <p class="text-sm font-semibold leading-tight">
+                                Ramesh Kumar
+                            </p>
+
+                            <p class="text-[11px] text-slate-500">
+                                Industry Administrator
+                            </p>
+
+                        </div>
+
+                        <span class="hidden sm:block">⌄</span>
+
+                    </button>
+
+
+                    <div id="profileMenu"
+                        class="absolute right-0 mt-3 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-2xl">
+                        <a href="industry-profile.html" class="block px-4 py-2.5 text-sm hover:bg-slate-50">
+                            Company Profile
+                        </a>
+
+                        <button id="profilePreferencesButton" type="button"
+                            class="block w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50">
+                            Notification Preferences
+                        </button>
+
+                        <a href="industry-compliance.html" class="block px-4 py-2.5 text-sm hover:bg-slate-50">
+                            Compliance Center
+                        </a>
+
+                        <div class="my-2 border-t border-slate-200"></div>
+
+                        <a href="/apges/login.html"
+                            class="block px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50">
+                            Logout
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- =====================================================
+       CONTENT
+  ====================================================== -->
+        <main class="px-4 py-6 sm:px-6 xl:px-8">
+
+            <!-- Heading -->
+            <section class="mb-7 flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+
+                <div>
+
+                    <div class="mb-2 text-sm text-slate-500">
+                        Industry Portal / Notifications
+                    </div>
+
+                    <h1 class="text-3xl font-extrabold text-slate-950">
+                        Notification Center
+                    </h1>
+
+                    <p class="mt-2 max-w-3xl text-slate-500">
+                        Review marketplace matches, exchange proposals, transactions,
+                        compliance deadlines, certificate alerts and system updates.
+                    </p>
+
+                </div>
+
+
+                <div class="flex flex-wrap gap-3">
+
+                    <button id="openPreferencesButton" type="button"
+                        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold hover:bg-slate-50">
+                        ⚙ Notification Preferences
+                    </button>
+
+                    <button id="markAllReadButton" type="button"
+                        class="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">
+                        ✓ Mark All as Read
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+         SUMMARY CARDS
+    ================================================== -->
+            <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl text-slate-700">
+                        ●
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        All Notifications
+                    </p>
+
+                    <p id="totalNotificationCount" class="mt-1 text-3xl font-extrabold text-slate-950">
+                        10
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-red-200 bg-white p-5 shadow-soft">
+
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-xl text-red-700">
+                        !
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Unread
+                    </p>
+
+                    <p id="unreadNotificationCount" class="mt-1 text-3xl font-extrabold text-slate-950">
+                        6
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-xl text-brand-700">
+                        ⇄
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Exchange Updates
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        3
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-xl text-sky-700">
+                        ▤
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Transaction Updates
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        3
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-amber-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-xl text-amber-700">
+                        ◷
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Compliance Alerts
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        2
+                    </p>
+
+                </article>
+
+            </section>
+
+
+            <!-- =================================================
+         NOTIFICATION WORKSPACE
+    ================================================== -->
+            <section class="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+
+                <!-- Tabs -->
+                <div class="overflow-x-auto border-b border-slate-200">
+
+                    <div class="flex min-w-max">
+
+                        <button type="button" class="notification-tab active px-5 py-4 text-sm font-bold"
+                            data-category="All">
+                            All
+
+                            <span id="allTabCount" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px]">
+                                10
+                            </span>
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="Unread">
+                            Unread
+
+                            <span id="unreadTabCount"
+                                class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] text-red-700">
+                                6
+                            </span>
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="Marketplace">
+                            Marketplace
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="Exchange">
+                            Circular Exchange
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="Transaction">
+                            Transactions
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="Compliance">
+                            Compliance
+                        </button>
+
+                        <button type="button" class="notification-tab px-5 py-4 text-sm font-bold"
+                            data-category="System">
+                            System
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Filters -->
+                <div class="border-b border-slate-200 bg-slate-50 p-4">
+
+                    <div class="grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]">
+
+                        <label class="relative block">
+
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                                ⌕
+                            </span>
+
+                            <input id="notificationSearch" type="search" placeholder="Search notifications..."
+                                class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                        </label>
+
+
+                        <select id="priorityFilter"
+                            class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                            <option value="All">All Priorities</option>
+                            <option value="High">High Priority</option>
+                            <option value="Medium">Medium Priority</option>
+                            <option value="Normal">Normal Priority</option>
+                        </select>
+
+
+                        <select id="dateFilter" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                            <option value="All">All Dates</option>
+                            <option value="Today">Today</option>
+                            <option value="Week">This Week</option>
+                            <option value="Month">This Month</option>
+                        </select>
+
+
+                        <button id="resetFiltersButton" type="button"
+                            class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold hover:bg-slate-100">
+                            Reset
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Bulk Action Bar -->
+                <div id="bulkActionBar"
+                    class="hidden items-center justify-between border-b border-brand-200 bg-brand-50 px-5 py-3">
+
+                    <p id="selectedNotificationCount" class="text-sm font-semibold text-brand-800">
+                        0 notifications selected
+                    </p>
+
+
+                    <div class="flex flex-wrap gap-2">
+
+                        <button id="bulkReadButton" type="button"
+                            class="rounded-lg border border-brand-300 bg-white px-3 py-2 text-xs font-bold text-brand-700">
+                            Mark Read
+                        </button>
+
+                        <button id="bulkUnreadButton" type="button"
+                            class="rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-700">
+                            Mark Unread
+                        </button>
+
+                        <button id="bulkDeleteButton" type="button"
+                            class="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-bold text-red-600">
+                            Delete
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Results Header -->
+                <div
+                    class="flex flex-col justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center">
+
+                    <div>
+
+                        <h2 id="notificationListTitle" class="font-bold text-slate-900">
+                            All Notifications
+                        </h2>
+
+                        <p id="resultCount" class="mt-1 text-xs text-slate-500">
+                            10 notifications found
+                        </p>
+
+                    </div>
+
+
+                    <label class="flex items-center gap-2 text-sm text-slate-600">
+
+                        <input id="selectAllNotifications" type="checkbox" class="h-4 w-4 accent-brand-700">
+
+                        Select all visible
+
+                    </label>
+
+                </div>
+
+
+                <!-- Notifications -->
+                <div id="notificationList" class="divide-y divide-slate-100"></div>
+
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden px-5 py-16 text-center">
+
+                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-3xl">
+                        ✓
+                    </div>
+
+                    <h3 class="mt-4 text-lg font-bold text-slate-900">
+                        No notifications found
+                    </h3>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                        There are no notifications matching the selected filters.
+                    </p>
+
+                </div>
+
+
+                <!-- Pagination -->
+                <div
+                    class="flex flex-col justify-between gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center">
+
+                    <p id="paginationText" class="text-sm text-slate-500">
+                        Showing 1 to 10 of 10 notifications
+                    </p>
+
+
+                    <div class="flex gap-1">
+
+                        <button class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300">
+                            ‹
+                        </button>
+
+                        <button
+                            class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 font-bold text-white">
+                            1
+                        </button>
+
+                        <button class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300">
+                            2
+                        </button>
+
+                        <button class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300">
+                            ›
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+         NOTIFICATION INSIGHTS
+    ================================================== -->
+            <section class="mt-7 grid gap-5 lg:grid-cols-3">
+
+                <!-- Activity Summary -->
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <h2 class="font-bold text-slate-900">
+                        Notification Activity
+                    </h2>
+
+                    <div class="mt-5 space-y-4">
+
+                        <div>
+
+                            <div class="mb-2 flex justify-between text-sm">
+
+                                <span>
+                                    Marketplace
+                                </span>
+
+                                <strong>
+                                    20%
+                                </strong>
+
+                            </div>
+
+                            <div class="h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[20%] rounded-full bg-violet-600"></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div>
+
+                            <div class="mb-2 flex justify-between text-sm">
+
+                                <span>
+                                    Circular Exchange
+                                </span>
+
+                                <strong>
+                                    30%
+                                </strong>
+
+                            </div>
+
+                            <div class="h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[30%] rounded-full bg-brand-700"></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div>
+
+                            <div class="mb-2 flex justify-between text-sm">
+
+                                <span>
+                                    Transactions
+                                </span>
+
+                                <strong>
+                                    30%
+                                </strong>
+
+                            </div>
+
+                            <div class="h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[30%] rounded-full bg-sky-600"></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div>
+
+                            <div class="mb-2 flex justify-between text-sm">
+
+                                <span>
+                                    Compliance
+                                </span>
+
+                                <strong>
+                                    20%
+                                </strong>
+
+                            </div>
+
+                            <div class="h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[20%] rounded-full bg-amber-500"></div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Delivery Channels -->
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <h2 class="font-bold text-slate-900">
+                        Delivery Channels
+                    </h2>
+
+                    <div class="mt-5 space-y-3">
+
+                        <div class="flex items-center justify-between rounded-xl bg-brand-50 p-4">
+
+                            <div>
+
+                                <p class="font-semibold text-brand-900">
+                                    In-App Notifications
+                                </p>
+
+                                <p class="mt-1 text-xs text-brand-700">
+                                    Enabled for all categories
+                                </p>
+
+                            </div>
+
+                            <span class="rounded-full bg-brand-700 px-3 py-1 text-xs font-bold text-white">
+                                On
+                            </span>
+
+                        </div>
+
+
+                        <div class="flex items-center justify-between rounded-xl bg-sky-50 p-4">
+
+                            <div>
+
+                                <p class="font-semibold text-sky-900">
+                                    Email Notifications
+                                </p>
+
+                                <p class="mt-1 text-xs text-sky-700">
+                                    Enabled for important updates
+                                </p>
+
+                            </div>
+
+                            <span class="rounded-full bg-sky-700 px-3 py-1 text-xs font-bold text-white">
+                                On
+                            </span>
+
+                        </div>
+
+
+                        <div class="flex items-center justify-between rounded-xl bg-slate-50 p-4">
+
+                            <div>
+
+                                <p class="font-semibold text-slate-900">
+                                    SMS Notifications
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Enabled for urgent alerts only
+                                </p>
+
+                            </div>
+
+                            <span class="rounded-full bg-slate-700 px-3 py-1 text-xs font-bold text-white">
+                                Limited
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Quick Actions -->
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <h2 class="font-bold text-slate-900">
+                        Quick Actions
+                    </h2>
+
+                    <p class="mt-1 text-xs text-slate-500">
+                        Frequently used notification actions
+                    </p>
+
+
+                    <div class="mt-5 grid grid-cols-2 gap-3">
+
+                        <button id="quickMarkReadButton" type="button"
+                            class="rounded-xl border border-slate-200 p-4 text-center hover:border-brand-300 hover:bg-brand-50">
+                            <span class="block text-xl">✓</span>
+
+                            <span class="mt-2 block text-xs font-bold">
+                                Mark All Read
+                            </span>
+                        </button>
+
+
+                        <button id="quickPreferencesButton" type="button"
+                            class="rounded-xl border border-slate-200 p-4 text-center hover:border-brand-300 hover:bg-brand-50">
+                            <span class="block text-xl">⚙</span>
+
+                            <span class="mt-2 block text-xs font-bold">
+                                Preferences
+                            </span>
+                        </button>
+
+
+                        <a href="industry-transactions.html"
+                            class="rounded-xl border border-slate-200 p-4 text-center hover:border-brand-300 hover:bg-brand-50">
+                            <span class="block text-xl">▤</span>
+
+                            <span class="mt-2 block text-xs font-bold">
+                                Transactions
+                            </span>
+                        </a>
+
+
+                        <a href="industry-compliance.html"
+                            class="rounded-xl border border-slate-200 p-4 text-center hover:border-brand-300 hover:bg-brand-50">
+                            <span class="block text-xl">✓</span>
+
+                            <span class="mt-2 block text-xs font-bold">
+                                Compliance
+                            </span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+        </main>
+
+
+        <!-- Footer -->
+        <footer class="mt-7 border-t border-slate-200 bg-white px-4 py-5 sm:px-6 xl:px-8">
+
+            <div class="flex flex-col justify-between gap-2 text-xs text-slate-500 sm:flex-row">
+
+                <p>
+                    © 2026 Circuforge Circular Economy Platform
+                </p>
+
+                <div class="flex gap-4">
+
+                    <a href="#" class="hover:text-brand-700">
+                        Privacy Policy
+                    </a>
+
+                    <a href="#" class="hover:text-brand-700">
+                        Help & Support
+                    </a>
+
+                </div>
+
+            </div>
+
+        </footer>
+
+    </div>
+
+
+    <!-- =========================================================
+     NOTIFICATION DETAILS MODAL
+========================================================== -->
+    <div id="notificationDetailsModal"
+        class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8" role="dialog"
+        aria-modal="true">
+
+        <div class="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <p id="modalNotificationCategory" class="text-xs font-bold uppercase tracking-wider text-brand-700">
+                        Circular Exchange
+                    </p>
+
+                    <h2 id="modalNotificationTitle" class="mt-2 text-xl font-bold text-slate-950">
+                        Notification Details
+                    </h2>
+
+                </div>
+
+                <button id="closeDetailsModalButton" type="button" aria-label="Close notification details"
+                    class="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <div class="p-6">
+
+                <div class="flex flex-wrap items-center gap-3">
+
+                    <span id="modalNotificationPriority"
+                        class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                        High Priority
+                    </span>
+
+                    <span id="modalNotificationTime" class="text-sm text-slate-500">
+                        20 minutes ago
+                    </span>
+
+                </div>
+
+
+                <p id="modalNotificationMessage" class="mt-6 leading-7 text-slate-600">
+                    Notification message.
+                </p>
+
+
+                <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
+
+                    <h3 class="font-bold text-slate-900">
+                        Related Information
+                    </h3>
+
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Organization
+                            </p>
+
+                            <p id="modalOrganization" class="mt-1 font-semibold">
+                                Green Cement Co.
+                            </p>
+
+                        </div>
+
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Reference
+                            </p>
+
+                            <p id="modalReference" class="mt-1 font-mono text-sm font-semibold">
+                                MAT-2026-1082
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-6 flex flex-wrap justify-end gap-3">
+
+                    <button id="deleteFromDetailsButton" type="button"
+                        class="rounded-lg border border-red-300 px-5 py-2.5 font-bold text-red-600 hover:bg-red-50">
+                        Delete
+                    </button>
+
+                    <a id="modalActionLink" href="industry-dashboard.html"
+                        class="rounded-lg bg-brand-700 px-6 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Open Related Page
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     NOTIFICATION PREFERENCES MODAL
+========================================================== -->
+    <div id="preferencesModal" class="fixed inset-0 z-[75] items-center justify-center bg-slate-950/60 px-4 py-8"
+        role="dialog" aria-modal="true">
+
+        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <h2 class="text-xl font-bold text-slate-950">
+                        Notification Preferences
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Choose the events and delivery channels used for notifications.
+                    </p>
+
+                </div>
+
+                <button id="closePreferencesButton" type="button" aria-label="Close preferences"
+                    class="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <form id="preferencesForm" class="p-6">
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+
+                    <table class="w-full min-w-[650px] text-left text-sm">
+
+                        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+
+                            <tr>
+                                <th class="px-5 py-3">
+                                    Notification Type
+                                </th>
+
+                                <th class="px-5 py-3 text-center">
+                                    In App
+                                </th>
+
+                                <th class="px-5 py-3 text-center">
+                                    Email
+                                </th>
+
+                                <th class="px-5 py-3 text-center">
+                                    SMS
+                                </th>
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody class="divide-y divide-slate-100">
+
+                            <tr>
+
+                                <td class="px-5 py-4">
+
+                                    <p class="font-semibold">
+                                        Marketplace Matches
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        New materials and buyer matches
+                                    </p>
+
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td class="px-5 py-4">
+
+                                    <p class="font-semibold">
+                                        Exchange Proposals
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Proposal received, accepted or rejected
+                                    </p>
+
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td class="px-5 py-4">
+
+                                    <p class="font-semibold">
+                                        Transaction Updates
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Payment, dispatch and delivery events
+                                    </p>
+
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td class="px-5 py-4">
+
+                                    <p class="font-semibold">
+                                        Compliance Deadlines
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Filing deadlines and certificate expiry
+                                    </p>
+
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td class="px-5 py-4">
+
+                                    <p class="font-semibold">
+                                        System Announcements
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Maintenance and platform changes
+                                    </p>
+
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" checked class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                                <td class="px-5 py-4 text-center">
+                                    <input type="checkbox" class="h-4 w-4 accent-brand-700">
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div class="mt-6 grid gap-5 sm:grid-cols-2">
+
+                    <div>
+
+                        <label for="emailDigest" class="mb-2 block text-sm font-semibold">
+                            Email digest frequency
+                        </label>
+
+                        <select id="emailDigest" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3">
+                            <option>Immediately</option>
+                            <option selected>Daily summary</option>
+                            <option>Weekly summary</option>
+                            <option>Disabled</option>
+                        </select>
+
+                    </div>
+
+
+                    <div>
+
+                        <label for="quietHours" class="mb-2 block text-sm font-semibold">
+                            Quiet hours
+                        </label>
+
+                        <select id="quietHours" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3">
+                            <option>No quiet hours</option>
+                            <option selected>10:00 PM to 7:00 AM</option>
+                            <option>9:00 PM to 8:00 AM</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-7 flex justify-end gap-3 border-t border-slate-200 pt-5">
+
+                    <button id="cancelPreferencesButton" type="button"
+                        class="rounded-lg border border-slate-300 px-5 py-2.5 font-bold hover:bg-slate-50">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                        class="rounded-lg bg-brand-700 px-6 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Save Preferences
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     DELETE CONFIRMATION MODAL
+========================================================== -->
+    <div id="deleteModal" class="fixed inset-0 z-[80] items-center justify-center bg-slate-950/60 px-4" role="dialog"
+        aria-modal="true">
+
+        <div class="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl">
+
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-2xl text-red-700">
+                !
+            </div>
+
+            <h2 class="mt-5 text-xl font-bold text-slate-950">
+                Delete notification?
+            </h2>
+
+            <p class="mt-3 leading-6 text-slate-600">
+                The selected notification will be permanently removed from the
+                notification center.
+            </p>
+
+
+            <div class="mt-7 flex justify-end gap-3">
+
+                <button id="cancelDeleteButton" type="button"
+                    class="rounded-lg border border-slate-300 px-5 py-2.5 font-bold hover:bg-slate-50">
+                    Cancel
+                </button>
+
+                <button id="confirmDeleteButton" type="button"
+                    class="rounded-lg bg-red-600 px-5 py-2.5 font-bold text-white hover:bg-red-700">
+                    Delete
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Toast -->
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[90] hidden max-w-sm rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl"
+        role="status" aria-live="polite">
+
+        <div class="flex items-start gap-3">
+
+            <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+                ✓
+            </div>
+
+            <div>
+
+                <p class="font-bold text-slate-900">
+                    Success
+                </p>
+
+                <p id="toastMessage" class="mt-1 text-sm text-slate-500">
+                    Notification updated.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     JAVASCRIPT
+========================================================== -->
+    <script>
+        let notifications = [
+            {
+                id: 1,
+                title: "New 96% compatibility match found",
+                message:
+                    "Green Cement Co. matches your Blast Furnace Slag listing. The buyer requires 420 tonnes and is located 48 km from the Pune Manufacturing Plant.",
+                category: "Exchange",
+                priority: "High",
+                time: "20 minutes ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "Green Cement Co.",
+                reference: "MAT-2026-1082",
+                actionUrl: "industry-exchange.html"
+            },
+            {
+                id: 2,
+                title: "Payment received for completed sale",
+                message:
+                    "A payment of ₹5,25,000 was received from Green Cement Co. for transaction TXN-10482.",
+                category: "Transaction",
+                priority: "High",
+                time: "1 hour ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "Green Cement Co.",
+                reference: "TXN-10482",
+                actionUrl: "industry-transactions.html"
+            },
+            {
+                id: 3,
+                title: "Exchange proposal accepted",
+                message:
+                    "Metro Alloy Works accepted your proposal for 180 tonnes of Mill Scale. Create a transaction to continue with payment and dispatch.",
+                category: "Exchange",
+                priority: "High",
+                time: "2 hours ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "Metro Alloy Works",
+                reference: "MAT-2026-1076",
+                actionUrl: "industry-exchange.html"
+            },
+            {
+                id: 4,
+                title: "Monthly compliance return due",
+                message:
+                    "The October 2026 Waste Management Return for the Pune Manufacturing Plant is due on 16 November 2026.",
+                category: "Compliance",
+                priority: "High",
+                time: "3 hours ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "ABC Steel Ltd.",
+                reference: "CMP-WST-2026-10",
+                actionUrl: "industry-compliance.html"
+            },
+            {
+                id: 5,
+                title: "New Fly Ash listing available",
+                message:
+                    "Clean Energy Plant published 680 tonnes of Class F Fly Ash at ₹720 per tonne in Nashik, Maharashtra.",
+                category: "Marketplace",
+                priority: "Normal",
+                time: "5 hours ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "Clean Energy Plant",
+                reference: "MKT-2026-1048",
+                actionUrl: "industry-marketplace.html"
+            },
+            {
+                id: 6,
+                title: "Dispatch confirmation required",
+                message:
+                    "Transaction TXN-10482 is ready for dispatch. Add vehicle, driver, transporter and e-way bill information.",
+                category: "Transaction",
+                priority: "Medium",
+                time: "6 hours ago",
+                dateGroup: "Today",
+                unread: true,
+                organization: "Green Cement Co.",
+                reference: "TXN-10482",
+                actionUrl: "industry-transactions.html"
+            },
+            {
+                id: 7,
+                title: "Hazardous Waste Authorization expires soon",
+                message:
+                    "The Hazardous Waste Authorization for the Pune Manufacturing Plant expires on 2 December 2026.",
+                category: "Compliance",
+                priority: "High",
+                time: "Yesterday",
+                dateGroup: "Week",
+                unread: false,
+                organization: "Maharashtra Pollution Control Board",
+                reference: "MPCB/HWA/2023/472",
+                actionUrl: "industry-compliance.html"
+            },
+            {
+                id: 8,
+                title: "Waste listing quantity updated",
+                message:
+                    "The available quantity for Blast Furnace Slag was updated from 480 tonnes to 520 tonnes.",
+                category: "Marketplace",
+                priority: "Normal",
+                time: "2 days ago",
+                dateGroup: "Week",
+                unread: false,
+                organization: "ABC Steel Ltd.",
+                reference: "WST-2026-1048",
+                actionUrl: "industry-waste-management.html"
+            },
+            {
+                id: 9,
+                title: "Material delivery completed",
+                message:
+                    "ReMetal Industries confirmed delivery of 95 tonnes of Scrap Metal. The transaction is now complete.",
+                category: "Transaction",
+                priority: "Normal",
+                time: "4 days ago",
+                dateGroup: "Week",
+                unread: false,
+                organization: "ReMetal Industries",
+                reference: "TXN-10452",
+                actionUrl: "industry-transactions.html"
+            },
+            {
+                id: 10,
+                title: "Platform maintenance completed",
+                message:
+                    "Scheduled platform maintenance was completed successfully. All Circuforge services are operational.",
+                category: "System",
+                priority: "Normal",
+                time: "9 days ago",
+                dateGroup: "Month",
+                unread: false,
+                organization: "Circuforge Platform",
+                reference: "SYS-2026-111",
+                actionUrl: "industry-dashboard.html"
+            }
+        ];
+
+
+        let selectedCategory = "All";
+        let selectedNotification = null;
+        let notificationPendingDeletion = null;
+
+
+        const notificationList =
+            document.getElementById("notificationList");
+
+        const notificationSearch =
+            document.getElementById("notificationSearch");
+
+        const headerSearch =
+            document.getElementById("headerSearch");
+
+        const priorityFilter =
+            document.getElementById("priorityFilter");
+
+        const dateFilter =
+            document.getElementById("dateFilter");
+
+        const resultCount =
+            document.getElementById("resultCount");
+
+        const paginationText =
+            document.getElementById("paginationText");
+
+        const emptyState =
+            document.getElementById("emptyState");
+
+        const bulkActionBar =
+            document.getElementById("bulkActionBar");
+
+        const selectedNotificationCount =
+            document.getElementById("selectedNotificationCount");
+
+        const detailsModal =
+            document.getElementById("notificationDetailsModal");
+
+        const preferencesModal =
+            document.getElementById("preferencesModal");
+
+        const deleteModal =
+            document.getElementById("deleteModal");
+
+        const toast =
+            document.getElementById("toast");
+
+        const toastMessage =
+            document.getElementById("toastMessage");
+
+
+        function renderNotifications() {
+            const search =
+                notificationSearch.value
+                    .trim()
+                    .toLowerCase();
+
+            const priority =
+                priorityFilter.value;
+
+            const date =
+                dateFilter.value;
+
+
+            const filtered =
+                notifications.filter(function (notification) {
+                    const matchesSearch =
+                        notification.title
+                            .toLowerCase()
+                            .includes(search) ||
+                        notification.message
+                            .toLowerCase()
+                            .includes(search) ||
+                        notification.organization
+                            .toLowerCase()
+                            .includes(search) ||
+                        notification.reference
+                            .toLowerCase()
+                            .includes(search);
+
+                    const matchesPriority =
+                        priority === "All" ||
+                        notification.priority === priority;
+
+                    const matchesDate =
+                        date === "All" ||
+                        notification.dateGroup === date;
+
+                    let matchesCategory =
+                        selectedCategory === "All" ||
+                        notification.category === selectedCategory;
+
+                    if (selectedCategory === "Unread") {
+                        matchesCategory =
+                            notification.unread;
+                    }
+
+                    return (
+                        matchesSearch &&
+                        matchesPriority &&
+                        matchesDate &&
+                        matchesCategory
+                    );
+                });
+
+
+            notificationList.innerHTML = "";
+
+
+            filtered.forEach(function (notification) {
+                const row =
+                    document.createElement("article");
+
+                row.className =
+                    notification.unread
+                        ? "bg-brand-50/60 p-5 transition hover:bg-brand-50"
+                        : "bg-white p-5 transition hover:bg-slate-50";
+
+                const categoryStyle =
+                    getCategoryStyle(
+                        notification.category
+                    );
+
+                row.innerHTML = `
+        <div class="flex items-start gap-4">
+
+          <input
+            type="checkbox"
+            class="notification-checkbox mt-2 h-4 w-4 shrink-0 accent-brand-700"
+            data-id="${notification.id}"
+            aria-label="Select notification"
+          >
+
+          <button
+            type="button"
+            class="notification-icon view-notification flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${categoryStyle.iconClass}"
+            data-id="${notification.id}"
+            aria-label="View notification"
+          >
+            ${categoryStyle.icon}
+          </button>
+
+          <div class="min-w-0 flex-1">
+
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+
+              <div>
+
+                <div class="flex flex-wrap items-center gap-2">
+
+                  <button
+                    type="button"
+                    class="view-notification text-left font-bold text-slate-900 hover:text-brand-700"
+                    data-id="${notification.id}"
+                  >
+                    ${escapeHtml(notification.title)}
+                  </button>
+
+                  ${notification.unread
+                        ? `
+                        <span class="h-2.5 w-2.5 rounded-full bg-brand-600" title="Unread"></span>
+                      `
+                        : ""
+                    }
+
+                  <span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${categoryStyle.badgeClass}">
+                    ${escapeHtml(notification.category)}
+                  </span>
+
+                  <span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${getPriorityClass(notification.priority)}">
+                    ${escapeHtml(notification.priority)}
+                  </span>
+
+                </div>
+
+                <p class="mt-2 max-w-4xl text-sm leading-6 text-slate-600">
+                  ${escapeHtml(notification.message)}
+                </p>
+
+                <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+
+                  <span>
+                    ${escapeHtml(notification.time)}
+                  </span>
+
+                  <span>
+                    ${escapeHtml(notification.organization)}
+                  </span>
+
+                  <span class="font-mono">
+                    ${escapeHtml(notification.reference)}
+                  </span>
+
+                </div>
+
+              </div>
+
+
+              <div class="flex shrink-0 items-center gap-2">
+
+                <button
+                  type="button"
+                  class="toggle-read rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-50"
+                  data-id="${notification.id}"
+                >
+                  ${notification.unread
+                        ? "Mark Read"
+                        : "Mark Unread"
+                    }
+                </button>
+
+                <a
+                  href="${escapeHtml(notification.actionUrl)}"
+                  class="rounded-lg bg-brand-700 px-3 py-2 text-xs font-bold text-white hover:bg-brand-800"
+                >
+                  Open
+                </a>
+
+                <button
+                  type="button"
+                  class="delete-notification rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"
+                  data-id="${notification.id}"
+                >
+                  Delete
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      `;
+
+                notificationList.appendChild(row);
+            });
+
+
+            const count =
+                filtered.length;
+
+            resultCount.textContent =
+                `${count} notification${count === 1 ? "" : "s"} found`;
+
+            paginationText.textContent =
+                count > 0
+                    ? `Showing 1 to ${count} of ${count} notifications`
+                    : "Showing 0 notifications";
+
+            notificationList.classList.toggle(
+                "hidden",
+                count === 0
+            );
+
+            emptyState.classList.toggle(
+                "hidden",
+                count !== 0
+            );
+
+            document.getElementById(
+                "selectAllNotifications"
+            ).checked = false;
+
+            updateCounts();
+            updateBulkActionBar();
+            bindNotificationActions();
+        }
+
+
+        function getCategoryStyle(category) {
+            const styles = {
+                Marketplace: {
+                    icon: "⌑",
+                    iconClass:
+                        "bg-violet-100 text-violet-700",
+                    badgeClass:
+                        "bg-violet-100 text-violet-800"
+                },
+
+                Exchange: {
+                    icon: "⇄",
+                    iconClass:
+                        "bg-brand-100 text-brand-700",
+                    badgeClass:
+                        "bg-brand-100 text-brand-800"
+                },
+
+                Transaction: {
+                    icon: "▤",
+                    iconClass:
+                        "bg-sky-100 text-sky-700",
+                    badgeClass:
+                        "bg-sky-100 text-sky-800"
+                },
+
+                Compliance: {
+                    icon: "✓",
+                    iconClass:
+                        "bg-amber-100 text-amber-700",
+                    badgeClass:
+                        "bg-amber-100 text-amber-800"
+                },
+
+                System: {
+                    icon: "⚙",
+                    iconClass:
+                        "bg-slate-200 text-slate-700",
+                    badgeClass:
+                        "bg-slate-200 text-slate-700"
+                }
+            };
+
+            return styles[category] ||
+                styles.System;
+        }
+
+
+        function getPriorityClass(priority) {
+            const classes = {
+                High:
+                    "bg-red-100 text-red-700",
+
+                Medium:
+                    "bg-amber-100 text-amber-800",
+
+                Normal:
+                    "bg-slate-100 text-slate-600"
+            };
+
+            return classes[priority] ||
+                classes.Normal;
+        }
+
+
+        function bindNotificationActions() {
+            document
+                .querySelectorAll(
+                    ".view-notification"
+                )
+                .forEach(function (button) {
+                    button.onclick = function () {
+                        openNotificationDetails(
+                            Number(button.dataset.id)
+                        );
+                    };
+                });
+
+
+            document
+                .querySelectorAll(".toggle-read")
+                .forEach(function (button) {
+                    button.onclick = function () {
+                        toggleReadStatus(
+                            Number(button.dataset.id)
+                        );
+                    };
+                });
+
+
+            document
+                .querySelectorAll(
+                    ".delete-notification"
+                )
+                .forEach(function (button) {
+                    button.onclick = function () {
+                        openDeleteModal(
+                            Number(button.dataset.id)
+                        );
+                    };
+                });
+
+
+            document
+                .querySelectorAll(
+                    ".notification-checkbox"
+                )
+                .forEach(function (checkbox) {
+                    checkbox.addEventListener(
+                        "change",
+                        updateBulkActionBar
+                    );
+                });
+        }
+
+
+        function updateCounts() {
+            const unreadCount =
+                notifications.filter(function (
+                    notification
+                ) {
+                    return notification.unread;
+                }).length;
+
+            const total =
+                notifications.length;
+
+            document.getElementById(
+                "totalNotificationCount"
+            ).textContent =
+                total;
+
+            document.getElementById(
+                "unreadNotificationCount"
+            ).textContent =
+                unreadCount;
+
+            document.getElementById(
+                "sidebarUnreadCount"
+            ).textContent =
+                unreadCount;
+
+            document.getElementById(
+                "headerUnreadCount"
+            ).textContent =
+                unreadCount;
+
+            document.getElementById(
+                "unreadTabCount"
+            ).textContent =
+                unreadCount;
+
+            document.getElementById(
+                "allTabCount"
+            ).textContent =
+                total;
+
+            document.getElementById(
+                "headerUnreadCount"
+            ).classList.toggle(
+                "hidden",
+                unreadCount === 0
+            );
+        }
+
+
+        function toggleReadStatus(notificationId) {
+            const notification =
+                notifications.find(function (item) {
+                    return item.id === notificationId;
+                });
+
+            if (!notification) {
+                return;
+            }
+
+            notification.unread =
+                !notification.unread;
+
+            renderNotifications();
+
+            showToast(
+                notification.unread
+                    ? "Notification marked as unread."
+                    : "Notification marked as read."
+            );
+        }
+
+
+        function markAllAsRead() {
+            notifications.forEach(function (
+                notification
+            ) {
+                notification.unread = false;
+            });
+
+            renderNotifications();
+
+            showToast(
+                "All notifications marked as read."
+            );
+        }
+
+
+        function openNotificationDetails(
+            notificationId
+        ) {
+            selectedNotification =
+                notifications.find(function (item) {
+                    return item.id === notificationId;
+                });
+
+            if (!selectedNotification) {
+                return;
+            }
+
+            selectedNotification.unread = false;
+
+            document.getElementById(
+                "modalNotificationCategory"
+            ).textContent =
+                selectedNotification.category;
+
+            document.getElementById(
+                "modalNotificationTitle"
+            ).textContent =
+                selectedNotification.title;
+
+            document.getElementById(
+                "modalNotificationPriority"
+            ).textContent =
+                `${selectedNotification.priority} Priority`;
+
+            document.getElementById(
+                "modalNotificationPriority"
+            ).className =
+                `rounded-full px-3 py-1 text-xs font-bold ${getPriorityClass(selectedNotification.priority)}`;
+
+            document.getElementById(
+                "modalNotificationTime"
+            ).textContent =
+                selectedNotification.time;
+
+            document.getElementById(
+                "modalNotificationMessage"
+            ).textContent =
+                selectedNotification.message;
+
+            document.getElementById(
+                "modalOrganization"
+            ).textContent =
+                selectedNotification.organization;
+
+            document.getElementById(
+                "modalReference"
+            ).textContent =
+                selectedNotification.reference;
+
+            document.getElementById(
+                "modalActionLink"
+            ).href =
+                selectedNotification.actionUrl;
+
+            detailsModal.classList.add("open");
+            document.body.style.overflow =
+                "hidden";
+
+            updateCounts();
+        }
+
+
+        function closeDetailsModal() {
+            detailsModal.classList.remove("open");
+            document.body.style.overflow = "";
+
+            renderNotifications();
+        }
+
+
+        function openDeleteModal(notificationId) {
+            notificationPendingDeletion =
+                notifications.find(function (item) {
+                    return item.id === notificationId;
+                });
+
+            if (!notificationPendingDeletion) {
+                return;
+            }
+
+            detailsModal.classList.remove("open");
+            deleteModal.classList.add("open");
+
+            document.body.style.overflow =
+                "hidden";
+        }
+
+
+        function closeDeleteModal() {
+            deleteModal.classList.remove("open");
+
+            notificationPendingDeletion =
+                null;
+
+            document.body.style.overflow =
+                "";
+        }
+
+
+        function getSelectedIds() {
+            return Array.from(
+                document.querySelectorAll(
+                    ".notification-checkbox:checked"
+                )
+            ).map(function (checkbox) {
+                return Number(
+                    checkbox.dataset.id
+                );
+            });
+        }
+
+
+        function updateBulkActionBar() {
+            const selectedIds =
+                getSelectedIds();
+
+            bulkActionBar.classList.toggle(
+                "hidden",
+                selectedIds.length === 0
+            );
+
+            bulkActionBar.classList.toggle(
+                "flex",
+                selectedIds.length > 0
+            );
+
+            selectedNotificationCount.textContent =
+                `${selectedIds.length} notification` +
+                `${selectedIds.length === 1 ? "" : "s"} selected`;
+        }
+
+
+        function applyBulkReadStatus(unread) {
+            const selectedIds =
+                getSelectedIds();
+
+            notifications.forEach(function (
+                notification
+            ) {
+                if (
+                    selectedIds.includes(
+                        notification.id
+                    )
+                ) {
+                    notification.unread =
+                        unread;
+                }
+            });
+
+            renderNotifications();
+
+            showToast(
+                unread
+                    ? "Selected notifications marked as unread."
+                    : "Selected notifications marked as read."
+            );
+        }
+
+
+        document
+            .querySelectorAll(".notification-tab")
+            .forEach(function (tab) {
+                tab.addEventListener(
+                    "click",
+                    function () {
+                        selectedCategory =
+                            tab.dataset.category;
+
+                        document
+                            .querySelectorAll(
+                                ".notification-tab"
+                            )
+                            .forEach(function (item) {
+                                item.classList.remove(
+                                    "active"
+                                );
+                            });
+
+                        tab.classList.add(
+                            "active"
+                        );
+
+                        document.getElementById(
+                            "notificationListTitle"
+                        ).textContent =
+                            selectedCategory === "All"
+                                ? "All Notifications"
+                                : `${selectedCategory} Notifications`;
+
+                        renderNotifications();
+                    }
+                );
+            });
+
+
+        notificationSearch.addEventListener(
+            "input",
+            renderNotifications
+        );
+
+        priorityFilter.addEventListener(
+            "change",
+            renderNotifications
+        );
+
+        dateFilter.addEventListener(
+            "change",
+            renderNotifications
+        );
+
+
+        headerSearch.addEventListener(
+            "input",
+            function () {
+                notificationSearch.value =
+                    headerSearch.value;
+
+                renderNotifications();
+            }
+        );
+
+
+        document
+            .getElementById(
+                "resetFiltersButton"
+            )
+            .addEventListener(
+                "click",
+                function () {
+                    notificationSearch.value =
+                        "";
+
+                    headerSearch.value =
+                        "";
+
+                    priorityFilter.value =
+                        "All";
+
+                    dateFilter.value =
+                        "All";
+
+                    selectedCategory =
+                        "All";
+
+                    document
+                        .querySelectorAll(
+                            ".notification-tab"
+                        )
+                        .forEach(function (tab) {
+                            tab.classList.toggle(
+                                "active",
+                                tab.dataset.category ===
+                                "All"
+                            );
+                        });
+
+                    document.getElementById(
+                        "notificationListTitle"
+                    ).textContent =
+                        "All Notifications";
+
+                    renderNotifications();
+                }
+            );
+
+
+        document
+            .getElementById(
+                "selectAllNotifications"
+            )
+            .addEventListener(
+                "change",
+                function (event) {
+                    document
+                        .querySelectorAll(
+                            ".notification-checkbox"
+                        )
+                        .forEach(function (checkbox) {
+                            checkbox.checked =
+                                event.target.checked;
+                        });
+
+                    updateBulkActionBar();
+                }
+            );
+
+
+        document
+            .getElementById("bulkReadButton")
+            .addEventListener(
+                "click",
+                function () {
+                    applyBulkReadStatus(false);
+                }
+            );
+
+
+        document
+            .getElementById(
+                "bulkUnreadButton"
+            )
+            .addEventListener(
+                "click",
+                function () {
+                    applyBulkReadStatus(true);
+                }
+            );
+
+
+        document
+            .getElementById(
+                "bulkDeleteButton"
+            )
+            .addEventListener(
+                "click",
+                function () {
+                    const selectedIds =
+                        getSelectedIds();
+
+                    notifications =
+                        notifications.filter(
+                            function (notification) {
+                                return !selectedIds.includes(
+                                    notification.id
+                                );
+                            }
+                        );
+
+                    renderNotifications();
+
+                    showToast(
+                        "Selected notifications deleted."
+                    );
+                }
+            );
+
+
+        document
+            .getElementById(
+                "markAllReadButton"
+            )
+            .addEventListener(
+                "click",
+                markAllAsRead
+            );
+
+
+        document
+            .getElementById(
+                "quickMarkReadButton"
+            )
+            .addEventListener(
+                "click",
+                markAllAsRead
+            );
+
+
+        document
+            .getElementById(
+                "markAllReadHeaderButton"
+            )
+            .addEventListener(
+                "click",
+                markAllAsRead
+            );
+
+
+        document
+            .getElementById(
+                "closeDetailsModalButton"
+            )
+            .addEventListener(
+                "click",
+                closeDetailsModal
+            );
+
+
+        document
+            .getElementById(
+                "deleteFromDetailsButton"
+            )
+            .addEventListener(
+                "click",
+                function () {
+                    if (selectedNotification) {
+                        openDeleteModal(
+                            selectedNotification.id
+                        );
+                    }
+                }
+            );
+
+
+        document
+            .getElementById(
+                "cancelDeleteButton"
+            )
+            .addEventListener(
+                "click",
+                closeDeleteModal
+            );
+
+
+        document
+            .getElementById(
+                "confirmDeleteButton"
+            )
+            .addEventListener(
+                "click",
+                function () {
+                    if (
+                        !notificationPendingDeletion
+                    ) {
+                        return;
+                    }
+
+                    notifications =
+                        notifications.filter(
+                            function (notification) {
+                                return (
+                                    notification.id !==
+                                    notificationPendingDeletion.id
+                                );
+                            }
+                        );
+
+                    closeDeleteModal();
+                    renderNotifications();
+
+                    showToast(
+                        "Notification deleted."
+                    );
+                }
+            );
+
+
+        // Preferences
+        function openPreferencesModal() {
+            preferencesModal.classList.add(
+                "open"
+            );
+
+            document.body.style.overflow =
+                "hidden";
+        }
+
+
+        function closePreferencesModal() {
+            preferencesModal.classList.remove(
+                "open"
+            );
+
+            document.body.style.overflow =
+                "";
+        }
+
+
+        document
+            .getElementById(
+                "openPreferencesButton"
+            )
+            .addEventListener(
+                "click",
+                openPreferencesModal
+            );
+
+
+        document
+            .getElementById(
+                "quickPreferencesButton"
+            )
+            .addEventListener(
+                "click",
+                openPreferencesModal
+            );
+
+
+        document
+            .getElementById(
+                "profilePreferencesButton"
+            )
+            .addEventListener(
+                "click",
+                openPreferencesModal
+            );
+
+
+        document
+            .getElementById(
+                "closePreferencesButton"
+            )
+            .addEventListener(
+                "click",
+                closePreferencesModal
+            );
+
+
+        document
+            .getElementById(
+                "cancelPreferencesButton"
+            )
+            .addEventListener(
+                "click",
+                closePreferencesModal
+            );
+
+
+        document
+            .getElementById(
+                "preferencesForm"
+            )
+            .addEventListener(
+                "submit",
+                function (event) {
+                    event.preventDefault();
+
+                    closePreferencesModal();
+
+                    showToast(
+                        "Notification preferences saved."
+                    );
+                }
+            );
+
+
+        // Sidebar and Profile
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const mobileOverlay =
+            document.getElementById(
+                "mobileOverlay"
+            );
+
+        const profileMenu =
+            document.getElementById(
+                "profileMenu"
+            );
+
+
+        function openSidebar() {
+            sidebar.classList.add("open");
+
+            mobileOverlay.classList.add(
+                "open"
+            );
+
+            document.body.style.overflow =
+                "hidden";
+        }
+
+
+
+        document
+            .getElementById(
+                "openSidebarButton"
+            )
+            .addEventListener(
+                "click",
+                openSidebar
+            );
+
+
+
+
+        document
+            .getElementById(
+                "profileButton"
+            )
+            .addEventListener(
+                "click",
+                function (event) {
+                    event.stopPropagation();
+
+                    profileMenu.classList.toggle(
+                        "open"
+                    );
+                }
+            );
+
+
+        profileMenu.addEventListener(
+            "click",
+            function (event) {
+                event.stopPropagation();
+            }
+        );
+
+
+        document.addEventListener(
+            "click",
+            function () {
+                profileMenu.classList.remove(
+                    "open"
+                );
+            }
+        );
+
+
+        // Modal Overlay Closing
+        detailsModal.addEventListener(
+            "click",
+            function (event) {
+                if (event.target === detailsModal) {
+                    closeDetailsModal();
+                }
+            }
+        );
+
+
+        preferencesModal.addEventListener(
+            "click",
+            function (event) {
+                if (
+                    event.target === preferencesModal
+                ) {
+                    closePreferencesModal();
+                }
+            }
+        );
+
+
+        deleteModal.addEventListener(
+            "click",
+            function (event) {
+                if (event.target === deleteModal) {
+                    closeDeleteModal();
+                }
+            }
+        );
+
+
+        function showToast(message) {
+            toastMessage.textContent =
+                message;
+
+            toast.classList.remove(
+                "hidden"
+            );
+
+            clearTimeout(
+                window.toastTimer
+            );
+
+            window.toastTimer =
+                setTimeout(function () {
+                    toast.classList.add(
+                        "hidden"
+                    );
+                }, 3200);
+        }
+
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+
+        document.addEventListener(
+            "keydown",
+            function (event) {
+                if (event.key === "Escape") {
+                    closeDetailsModal();
+                    closePreferencesModal();
+                    closeDeleteModal();
+
+                    profileMenu.classList.remove(
+                        "open"
+                    );
+                }
+            }
+        );
+
+
+
+
+        renderNotifications();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,3737 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Compliance & Sustainability | Circuforge</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: "#ecfdf5",
+                            100: "#d1fae5",
+                            200: "#a7f3d0",
+                            300: "#6ee7b7",
+                            400: "#34d399",
+                            500: "#10b981",
+                            600: "#059669",
+                            700: "#047857",
+                            800: "#065f46",
+                            900: "#064e3b"
+                        }
+                    },
+                    boxShadow: {
+                        soft: "0 10px 35px rgba(15, 23, 42, 0.07)"
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+        }
+
+        .sidebar-link {
+            border-left: 4px solid transparent;
+            transition: 0.2s ease;
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+        }
+
+        .sidebar-link.active {
+            border-left-color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.13);
+            color: white;
+        }
+
+        .page-tab {
+            border-bottom: 3px solid transparent;
+            color: #64748b;
+        }
+
+        .page-tab:hover {
+            background: #f8fafc;
+            color: #047857;
+        }
+
+        .page-tab.active {
+            border-bottom-color: #047857;
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .chart-grid {
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.18) 1px,
+                    transparent 1px),
+                linear-gradient(90deg,
+                    rgba(148, 163, 184, 0.1) 1px,
+                    transparent 1px);
+
+            background-size: 100% 25%, 12.5% 100%;
+        }
+
+        #mobileOverlay,
+        #notificationPanel,
+        #profileMenu,
+        #submissionModal,
+        #certificateModal,
+        #targetModal,
+        #detailsModal {
+            display: none;
+        }
+
+        #mobileOverlay.open,
+        #notificationPanel.open,
+        #profileMenu.open {
+            display: block;
+        }
+
+        #submissionModal.open,
+        #certificateModal.open,
+        #targetModal.open,
+        #detailsModal.open {
+            display: flex;
+        }
+
+        @media (max-width: 1023px) {
+            #sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+            }
+
+            #sidebar.open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+
+    <!-- Mobile Overlay -->
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+
+
+    <!-- =========================================================
+     SIDEBAR
+========================================================== -->
+    <div id="sidebar">
+        <script>
+            fetch('../../components/industry/sidebar.html')
+                .then(response => {
+                    console.log('Status:', response.status);
+                    return response.text();
+                })
+                .then(data => {
+                    // console.log(data);
+
+                    const el = document.getElementById('sidebar');
+
+                    if (!el) {
+                        console.error('Sidebar container not found');
+                        return;
+                    }
+
+                    el.innerHTML = data;
+                })
+                .catch(err => {
+                    console.error(err);
+                });
+        </script>
+    </div>
+
+
+    <!-- =========================================================
+     MAIN APPLICATION
+========================================================== -->
+    <div class="min-h-screen lg:pl-72">
+
+        <!-- Header -->
+        <header
+            class="sticky top-0 z-30 flex h-20 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 xl:px-8">
+
+            <button id="openSidebarButton" type="button" aria-label="Open sidebar"
+                class="mr-3 rounded-lg border border-slate-200 p-2 lg:hidden">
+                ☰
+            </button>
+
+
+            <!-- Search -->
+            <div class="hidden w-full max-w-md md:block">
+
+                <label class="relative block">
+
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                        ⌕
+                    </span>
+
+                    <input type="search" placeholder="Search compliance reports and certificates..."
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2.5 pl-11 pr-4 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-100">
+
+                </label>
+
+            </div>
+
+
+            <div class="ml-auto flex items-center gap-3">
+
+                <select
+                    class="hidden rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none xl:block">
+                    <option>Pune Manufacturing Plant</option>
+                    <option>Mumbai Processing Unit</option>
+                    <option>All Plants</option>
+                </select>
+
+
+                <!-- Notification -->
+                <div class="relative">
+
+                    <button id="notificationButton" type="button" aria-label="Notifications"
+                        class="relative flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50">
+                        ●
+
+                        <span
+                            class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                            6
+                        </span>
+                    </button>
+
+
+                    <div id="notificationPanel"
+                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                        <div class="border-b border-slate-200 px-4 py-3">
+
+                            <p class="font-bold text-slate-900">
+                                Notifications
+                            </p>
+
+                            <p class="text-xs text-slate-500">
+                                6 unread notifications
+                            </p>
+
+                        </div>
+
+                        <a href="industry-compliance.html"
+                            class="block border-b border-slate-100 bg-amber-50 p-4 hover:bg-amber-100">
+                            <p class="text-sm font-semibold">
+                                Monthly filing due in five days
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                                Submit the October waste-management return.
+                            </p>
+                        </a>
+
+                        <a href="industry-compliance.html"
+                            class="block border-b border-slate-100 p-4 hover:bg-slate-50">
+                            <p class="text-sm font-semibold">
+                                Certificate expires soon
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                                Hazardous Waste Authorization expires in 28 days.
+                            </p>
+                        </a>
+
+                        <a href="industry-notifications.html"
+                            class="block px-4 py-3 text-center text-sm font-bold text-brand-700 hover:bg-brand-50">
+                            Open Notification Center
+                        </a>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Profile -->
+                <div class="relative">
+
+                    <button id="profileButton" type="button"
+                        class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-2 py-1.5 hover:bg-slate-50">
+                        <div
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">
+                            RK
+                        </div>
+
+                        <div class="hidden text-left sm:block">
+
+                            <p class="text-sm font-semibold leading-tight">
+                                Ramesh Kumar
+                            </p>
+
+                            <p class="text-[11px] text-slate-500">
+                                Industry Administrator
+                            </p>
+
+                        </div>
+
+                        <span class="hidden sm:block">⌄</span>
+
+                    </button>
+
+
+                    <div id="profileMenu"
+                        class="absolute right-0 mt-3 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-2xl">
+                        <a href="industry-profile.html" class="block px-4 py-2.5 text-sm hover:bg-slate-50">
+                            Company Profile
+                        </a>
+
+                        <a href="industry-compliance.html" class="block px-4 py-2.5 text-sm hover:bg-slate-50">
+                            Compliance Settings
+                        </a>
+
+                        <a href="industry-notifications.html" class="block px-4 py-2.5 text-sm hover:bg-slate-50">
+                            Notification Preferences
+                        </a>
+
+                        <div class="my-2 border-t border-slate-200"></div>
+
+                        <a href="/pages/login.html"
+                            class="block px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50">
+                            Logout
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- =====================================================
+       CONTENT
+  ====================================================== -->
+        <main class="px-4 py-6 sm:px-6 xl:px-8">
+
+            <!-- Heading -->
+            <section class="mb-7 flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+
+                <div>
+
+                    <div class="mb-2 text-sm text-slate-500">
+                        Industry Portal / Compliance & Sustainability
+                    </div>
+
+                    <h1 class="text-3xl font-extrabold text-slate-950">
+                        Compliance & Sustainability
+                    </h1>
+
+                    <p class="mt-2 max-w-3xl text-slate-500">
+                        Manage regulatory submissions, environmental certificates,
+                        corrective actions, ESG targets and measurable circular-economy impact.
+                    </p>
+
+                </div>
+
+
+                <div class="flex flex-wrap gap-3">
+
+                    <button id="exportReportButton" type="button"
+                        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold hover:bg-slate-50">
+                        ↓ Export ESG Report
+                    </button>
+
+                    <button id="openSubmissionButton" type="button"
+                        class="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">
+                        + Submit Compliance Return
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+         KPI CARDS
+    ================================================== -->
+            <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-xl text-brand-700">
+                        ✓
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Compliance Score
+                    </p>
+
+                    <div class="mt-1 flex items-end justify-between">
+
+                        <p class="text-3xl font-extrabold text-slate-950">
+                            92%
+                        </p>
+
+                        <span class="text-xs font-bold text-brand-700">
+                            +4.2%
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-xl text-sky-700">
+                        ▤
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Submitted Reports
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        24
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-amber-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-xl text-amber-700">
+                        ◷
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Upcoming Filings
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        3
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+
+                    <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-xl text-violet-700">
+                        ◆
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Valid Certificates
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        8
+                    </p>
+
+                </article>
+
+
+                <article class="rounded-2xl border border-red-200 bg-white p-5 shadow-soft">
+
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-xl text-red-700">
+                        !
+                    </div>
+
+                    <p class="mt-4 text-sm text-slate-500">
+                        Open Actions
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold text-slate-950">
+                        2
+                    </p>
+
+                </article>
+
+            </section>
+
+
+            <!-- Sustainability KPIs -->
+            <section class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+                <article class="rounded-xl border border-slate-200 bg-white p-4">
+
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Carbon Avoided
+                    </p>
+
+                    <div class="mt-2 flex items-center justify-between">
+
+                        <p class="text-xl font-extrabold">
+                            486 T CO₂e
+                        </p>
+
+                        <span class="text-2xl text-brand-700">●</span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="rounded-xl border border-slate-200 bg-white p-4">
+
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Water Saved
+                    </p>
+
+                    <div class="mt-2 flex items-center justify-between">
+
+                        <p class="text-xl font-extrabold">
+                            2.8 ML
+                        </p>
+
+                        <span class="text-2xl text-sky-700">◆</span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="rounded-xl border border-slate-200 bg-white p-4">
+
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Landfill Diversion
+                    </p>
+
+                    <div class="mt-2 flex items-center justify-between">
+
+                        <p class="text-xl font-extrabold">
+                            74%
+                        </p>
+
+                        <span class="text-2xl text-brand-700">♻</span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="rounded-xl border border-slate-200 bg-white p-4">
+
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Circularity Score
+                    </p>
+
+                    <div class="mt-2 flex items-center justify-between">
+
+                        <p class="text-xl font-extrabold">
+                            82%
+                        </p>
+
+                        <span class="text-2xl text-violet-700">◎</span>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- =================================================
+         TABBED WORKSPACE
+    ================================================== -->
+            <section class="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+
+                <!-- Tabs -->
+                <div class="overflow-x-auto border-b border-slate-200">
+
+                    <div class="flex min-w-max">
+
+                        <button type="button" class="page-tab active px-5 py-4 text-sm font-bold" data-tab="dashboard">
+                            Compliance Dashboard
+                        </button>
+
+                        <button type="button" class="page-tab px-5 py-4 text-sm font-bold" data-tab="filings">
+                            Regulatory Filings
+
+                            <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">
+                                3
+                            </span>
+                        </button>
+
+                        <button type="button" class="page-tab px-5 py-4 text-sm font-bold" data-tab="certificates">
+                            Certificates
+
+                            <span class="ml-1 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] text-brand-800">
+                                8
+                            </span>
+                        </button>
+
+                        <button type="button" class="page-tab px-5 py-4 text-sm font-bold" data-tab="actions">
+                            Corrective Actions
+
+                            <span class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] text-red-700">
+                                2
+                            </span>
+                        </button>
+
+                        <button type="button" class="page-tab px-5 py-4 text-sm font-bold" data-tab="sustainability">
+                            Sustainability Analytics
+                        </button>
+
+                        <button type="button" class="page-tab px-5 py-4 text-sm font-bold" data-tab="reports">
+                            ESG Reports
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           DASHBOARD PANEL
+      ================================================== -->
+                <div id="dashboardPanel" class="tab-panel active p-5 sm:p-7">
+
+                    <div class="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+
+                        <!-- Compliance Trend -->
+                        <article class="rounded-2xl border border-slate-200">
+
+                            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+
+                                <div>
+
+                                    <h2 class="font-bold text-slate-900">
+                                        Compliance Performance
+                                    </h2>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Monthly compliance score
+                                    </p>
+
+                                </div>
+
+                                <select class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                                    <option>Last 12 Months</option>
+                                    <option>Last 6 Months</option>
+                                </select>
+
+                            </div>
+
+
+                            <div class="p-5">
+
+                                <div class="grid grid-cols-[42px_1fr]">
+
+                                    <div
+                                        class="flex h-64 flex-col justify-between pb-7 pr-2 text-right text-[10px] text-slate-400">
+                                        <span>100%</span>
+                                        <span>75%</span>
+                                        <span>50%</span>
+                                        <span>25%</span>
+                                        <span>0%</span>
+                                    </div>
+
+
+                                    <div>
+
+                                        <div class="chart-grid relative h-64 border-b border-l border-slate-300">
+
+                                            <svg viewBox="0 0 1000 260" preserveAspectRatio="none"
+                                                class="absolute inset-0 h-full w-full">
+                                                <defs>
+
+                                                    <linearGradient id="complianceArea" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
+
+                                                        <stop offset="100%" stop-color="#10B981" stop-opacity="0.02" />
+                                                    </linearGradient>
+
+                                                </defs>
+
+                                                <path
+                                                    d="M0 110 L90 100 L180 106 L270 84 L360 78 L450 70 L540 76 L630 58 L720 50 L810 42 L900 36 L1000 28 L1000 260 L0 260 Z"
+                                                    fill="url(#complianceArea)"></path>
+
+                                                <polyline
+                                                    points="0,110 90,100 180,106 270,84 360,78 450,70 540,76 630,58 720,50 810,42 900,36 1000,28"
+                                                    fill="none" stroke="#047857" stroke-width="4" stroke-linecap="round"
+                                                    stroke-linejoin="round"></polyline>
+
+                                            </svg>
+
+                                        </div>
+
+
+                                        <div class="mt-2 grid grid-cols-12 text-center text-[10px] text-slate-400">
+                                            <span>Dec</span>
+                                            <span>Jan</span>
+                                            <span>Feb</span>
+                                            <span>Mar</span>
+                                            <span>Apr</span>
+                                            <span>May</span>
+                                            <span>Jun</span>
+                                            <span>Jul</span>
+                                            <span>Aug</span>
+                                            <span>Sep</span>
+                                            <span>Oct</span>
+                                            <span>Nov</span>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+
+                        <!-- Compliance Breakdown -->
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div class="flex items-center justify-between">
+
+                                <div>
+
+                                    <p class="text-sm font-semibold text-slate-500">
+                                        Overall Compliance
+                                    </p>
+
+                                    <p class="mt-2 text-3xl font-extrabold text-slate-950">
+                                        92%
+                                    </p>
+
+                                </div>
+
+
+                                <div class="flex h-24 w-24 items-center justify-center rounded-full"
+                                    style="background:conic-gradient(#059669 0deg 331deg,#e2e8f0 331deg 360deg);">
+                                    <div
+                                        class="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-white text-sm font-bold text-brand-700">
+                                        92%
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+                            <div class="mt-6 space-y-4">
+
+                                <div>
+
+                                    <div class="mb-2 flex justify-between text-sm">
+
+                                        <span>
+                                            Waste Management
+                                        </span>
+
+                                        <strong>
+                                            96%
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="h-2.5 rounded-full bg-slate-100">
+
+                                        <div class="h-full w-[96%] rounded-full bg-brand-700"></div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div>
+
+                                    <div class="mb-2 flex justify-between text-sm">
+
+                                        <span>
+                                            Environmental Filings
+                                        </span>
+
+                                        <strong>
+                                            91%
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="h-2.5 rounded-full bg-slate-100">
+
+                                        <div class="h-full w-[91%] rounded-full bg-sky-600"></div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div>
+
+                                    <div class="mb-2 flex justify-between text-sm">
+
+                                        <span>
+                                            Certificates
+                                        </span>
+
+                                        <strong>
+                                            88%
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="h-2.5 rounded-full bg-slate-100">
+
+                                        <div class="h-full w-[88%] rounded-full bg-violet-600"></div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div>
+
+                                    <div class="mb-2 flex justify-between text-sm">
+
+                                        <span>
+                                            Corrective Actions
+                                        </span>
+
+                                        <strong>
+                                            82%
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="h-2.5 rounded-full bg-slate-100">
+
+                                        <div class="h-full w-[82%] rounded-full bg-amber-500"></div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- Upcoming Deadlines -->
+                    <div class="mt-6 grid gap-5 xl:grid-cols-[1.45fr_1fr]">
+
+                        <article class="overflow-hidden rounded-2xl border border-slate-200">
+
+                            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+
+                                <div>
+
+                                    <h2 class="font-bold text-slate-900">
+                                        Upcoming Compliance Deadlines
+                                    </h2>
+
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        Filings and renewals requiring attention
+                                    </p>
+
+                                </div>
+
+                                <button id="dashboardSubmitButton" type="button"
+                                    class="text-sm font-bold text-brand-700">
+                                    Submit Return →
+                                </button>
+
+                            </div>
+
+
+                            <div class="divide-y divide-slate-100">
+
+                                <div class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+
+                                    <div class="flex items-start gap-4">
+
+                                        <div class="rounded-xl bg-red-100 px-3 py-2 text-center">
+
+                                            <p class="text-lg font-bold text-red-700">
+                                                16
+                                            </p>
+
+                                            <p class="text-[10px] uppercase text-red-600">
+                                                Nov
+                                            </p>
+
+                                        </div>
+
+                                        <div>
+
+                                            <p class="font-semibold text-slate-900">
+                                                Monthly Waste Management Return
+                                            </p>
+
+                                            <p class="mt-1 text-sm text-slate-500">
+                                                Pune Manufacturing Plant • October 2026
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                    <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                                        Due in 5 days
+                                    </span>
+
+                                </div>
+
+
+                                <div class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+
+                                    <div class="flex items-start gap-4">
+
+                                        <div class="rounded-xl bg-amber-100 px-3 py-2 text-center">
+
+                                            <p class="text-lg font-bold text-amber-800">
+                                                02
+                                            </p>
+
+                                            <p class="text-[10px] uppercase text-amber-700">
+                                                Dec
+                                            </p>
+
+                                        </div>
+
+                                        <div>
+
+                                            <p class="font-semibold text-slate-900">
+                                                Hazardous Waste Authorization Renewal
+                                            </p>
+
+                                            <p class="mt-1 text-sm text-slate-500">
+                                                Maharashtra Pollution Control Board
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                                        Renewal required
+                                    </span>
+
+                                </div>
+
+
+                                <div class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+
+                                    <div class="flex items-start gap-4">
+
+                                        <div class="rounded-xl bg-sky-100 px-3 py-2 text-center">
+
+                                            <p class="text-lg font-bold text-sky-800">
+                                                31
+                                            </p>
+
+                                            <p class="text-[10px] uppercase text-sky-700">
+                                                Dec
+                                            </p>
+
+                                        </div>
+
+                                        <div>
+
+                                            <p class="font-semibold text-slate-900">
+                                                Quarterly Environmental Performance Report
+                                            </p>
+
+                                            <p class="mt-1 text-sm text-slate-500">
+                                                All plants • Q3 FY 2026-27
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                    <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
+                                        Scheduled
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+
+                        <!-- Recent Activity -->
+                        <article class="rounded-2xl border border-slate-200">
+
+                            <div class="border-b border-slate-200 px-5 py-4">
+
+                                <h2 class="font-bold text-slate-900">
+                                    Recent Compliance Activity
+                                </h2>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Latest submission events
+                                </p>
+
+                            </div>
+
+
+                            <div class="divide-y divide-slate-100 px-5">
+
+                                <div class="flex gap-3 py-4">
+
+                                    <div
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                                        ✓
+                                    </div>
+
+                                    <div>
+
+                                        <p class="text-sm font-semibold">
+                                            Return accepted
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            September waste return was verified.
+                                        </p>
+
+                                        <p class="mt-1 text-[11px] text-slate-400">
+                                            2 days ago
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="flex gap-3 py-4">
+
+                                    <div
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+                                        ↑
+                                    </div>
+
+                                    <div>
+
+                                        <p class="text-sm font-semibold">
+                                            Certificate uploaded
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            ISO 14001 certificate was updated.
+                                        </p>
+
+                                        <p class="mt-1 text-[11px] text-slate-400">
+                                            5 days ago
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="flex gap-3 py-4">
+
+                                    <div
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                                        !
+                                    </div>
+
+                                    <div>
+
+                                        <p class="text-sm font-semibold">
+                                            Clarification requested
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            Additional disposal details are required.
+                                        </p>
+
+                                        <p class="mt-1 text-[11px] text-slate-400">
+                                            8 days ago
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           FILINGS PANEL
+      ================================================== -->
+                <div id="filingsPanel" class="tab-panel">
+
+                    <div class="border-b border-slate-200 bg-slate-50 p-4">
+
+                        <div class="grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]">
+
+                            <label class="relative block">
+
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                                    ⌕
+                                </span>
+
+                                <input id="filingSearch" type="search"
+                                    placeholder="Search filing, period or reference ID..."
+                                    class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                            </label>
+
+
+                            <select id="filingStatusFilter"
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                                <option value="All">All Statuses</option>
+                                <option value="Accepted">Accepted</option>
+                                <option value="Under Review">Under Review</option>
+                                <option value="Due">Due</option>
+                                <option value="Clarification">Clarification</option>
+                            </select>
+
+
+                            <select id="filingPlantFilter"
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                                <option value="All">All Plants</option>
+                                <option>Pune Manufacturing Plant</option>
+                                <option>Mumbai Processing Unit</option>
+                                <option>All Plants</option>
+                            </select>
+
+
+                            <button id="filingSubmitButton" type="button"
+                                class="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">
+                                + New Submission
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="overflow-x-auto">
+
+                        <table class="w-full min-w-[1120px] text-left text-sm">
+
+                            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+
+                                <tr>
+                                    <th class="px-5 py-3">Filing</th>
+                                    <th class="px-5 py-3">Plant</th>
+                                    <th class="px-5 py-3">Reporting Period</th>
+                                    <th class="px-5 py-3">Submitted</th>
+                                    <th class="px-5 py-3">Reference</th>
+                                    <th class="px-5 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Actions</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="filingTableBody" class="divide-y divide-slate-100"></tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           CERTIFICATES PANEL
+      ================================================== -->
+                <div id="certificatesPanel" class="tab-panel p-5 sm:p-7">
+
+                    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+                        <div>
+
+                            <h2 class="text-lg font-bold text-slate-900">
+                                Certificates and Environmental Licences
+                            </h2>
+
+                            <p class="mt-1 text-sm text-slate-500">
+                                Track statutory approvals, certification and renewal status.
+                            </p>
+
+                        </div>
+
+                        <button id="openCertificateButton" type="button"
+                            class="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">
+                            + Upload Certificate
+                        </button>
+
+                    </div>
+
+
+                    <div class="mt-7 overflow-x-auto rounded-xl border border-slate-200">
+
+                        <table class="w-full min-w-[1000px] text-left text-sm">
+
+                            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+
+                                <tr>
+                                    <th class="px-5 py-3">Certificate</th>
+                                    <th class="px-5 py-3">Authority</th>
+                                    <th class="px-5 py-3">Plant</th>
+                                    <th class="px-5 py-3">Certificate Number</th>
+                                    <th class="px-5 py-3">Expiry</th>
+                                    <th class="px-5 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Actions</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody class="divide-y divide-slate-100">
+
+                                <tr class="hover:bg-slate-50">
+
+                                    <td class="px-5 py-4">
+
+                                        <p class="font-semibold">
+                                            Consent to Operate
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-400">
+                                            Environmental authorization
+                                        </p>
+
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        MPCB
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        Pune Manufacturing Plant
+                                    </td>
+
+                                    <td class="px-5 py-4 font-mono text-xs">
+                                        MPCB/CTO/2024/8891
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        14 Jan 2027
+                                    </td>
+
+                                    <td class="px-5 py-4">
+
+                                        <span
+                                            class="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-800">
+                                            Valid
+                                        </span>
+
+                                    </td>
+
+                                    <td class="px-5 py-4 text-right">
+
+                                        <button class="font-bold text-brand-700">
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+                                <tr class="hover:bg-slate-50">
+
+                                    <td class="px-5 py-4">
+
+                                        <p class="font-semibold">
+                                            Hazardous Waste Authorization
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-400">
+                                            Waste authorization
+                                        </p>
+
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        MPCB
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        Pune Manufacturing Plant
+                                    </td>
+
+                                    <td class="px-5 py-4 font-mono text-xs">
+                                        MPCB/HWA/2023/472
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        02 Dec 2026
+                                    </td>
+
+                                    <td class="px-5 py-4">
+
+                                        <span
+                                            class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                                            Expiring Soon
+                                        </span>
+
+                                    </td>
+
+                                    <td class="px-5 py-4 text-right">
+
+                                        <button class="font-bold text-brand-700">
+                                            Renew
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+                                <tr class="hover:bg-slate-50">
+
+                                    <td class="px-5 py-4">
+
+                                        <p class="font-semibold">
+                                            ISO 14001:2015
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-400">
+                                            Environmental management
+                                        </p>
+
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        Certification Body
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        All Plants
+                                    </td>
+
+                                    <td class="px-5 py-4 font-mono text-xs">
+                                        ISO14/IN/2025/1820
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        17 Mar 2028
+                                    </td>
+
+                                    <td class="px-5 py-4">
+
+                                        <span
+                                            class="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-800">
+                                            Valid
+                                        </span>
+
+                                    </td>
+
+                                    <td class="px-5 py-4 text-right">
+
+                                        <button class="font-bold text-brand-700">
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+
+                                <tr class="hover:bg-slate-50">
+
+                                    <td class="px-5 py-4">
+
+                                        <p class="font-semibold">
+                                            Water Consumption Approval
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-slate-400">
+                                            Resource authorization
+                                        </p>
+
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        State Water Authority
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        Mumbai Processing Unit
+                                    </td>
+
+                                    <td class="px-5 py-4 font-mono text-xs">
+                                        SWA/WA/2025/0144
+                                    </td>
+
+                                    <td class="px-5 py-4">
+                                        30 Jun 2027
+                                    </td>
+
+                                    <td class="px-5 py-4">
+
+                                        <span
+                                            class="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-800">
+                                            Valid
+                                        </span>
+
+                                    </td>
+
+                                    <td class="px-5 py-4 text-right">
+
+                                        <button class="font-bold text-brand-700">
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           CORRECTIVE ACTIONS PANEL
+      ================================================== -->
+                <div id="actionsPanel" class="tab-panel p-5 sm:p-7">
+
+                    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+                        <div>
+
+                            <h2 class="text-lg font-bold text-slate-900">
+                                Corrective Actions
+                            </h2>
+
+                            <p class="mt-1 text-sm text-slate-500">
+                                Resolve observations raised during audits and regulatory review.
+                            </p>
+
+                        </div>
+
+                        <button id="addActionButton" type="button"
+                            class="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">
+                            + Add Internal Action
+                        </button>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 xl:grid-cols-2">
+
+                        <article class="rounded-2xl border border-red-200 bg-red-50/50 p-5">
+
+                            <div class="flex items-start justify-between gap-4">
+
+                                <div>
+
+                                    <p class="font-mono text-xs text-red-500">
+                                        CAR-2026-014
+                                    </p>
+
+                                    <h3 class="mt-2 font-bold text-slate-900">
+                                        Waste storage labelling incomplete
+                                    </h3>
+
+                                </div>
+
+                                <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                                    High Priority
+                                </span>
+
+                            </div>
+
+                            <p class="mt-4 text-sm leading-6 text-slate-600">
+                                Hazardous-waste containers in Storage Area B require updated
+                                labels and handling instructions.
+                            </p>
+
+                            <div class="mt-5 grid grid-cols-2 gap-3 text-sm">
+
+                                <div class="rounded-lg bg-white p-3">
+
+                                    <p class="text-xs text-slate-400">
+                                        Assigned To
+                                    </p>
+
+                                    <p class="mt-1 font-semibold">
+                                        Plant Manager
+                                    </p>
+
+                                </div>
+
+                                <div class="rounded-lg bg-white p-3">
+
+                                    <p class="text-xs text-slate-400">
+                                        Due Date
+                                    </p>
+
+                                    <p class="mt-1 font-semibold text-red-700">
+                                        14 Nov 2026
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="mt-5 flex gap-3">
+
+                                <button
+                                    class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold">
+                                    View Details
+                                </button>
+
+                                <button
+                                    class="complete-action flex-1 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white">
+                                    Mark Complete
+                                </button>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
+
+                            <div class="flex items-start justify-between gap-4">
+
+                                <div>
+
+                                    <p class="font-mono text-xs text-amber-600">
+                                        CAR-2026-011
+                                    </p>
+
+                                    <h3 class="mt-2 font-bold text-slate-900">
+                                        Monthly water meter verification
+                                    </h3>
+
+                                </div>
+
+                                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                                    Medium Priority
+                                </span>
+
+                            </div>
+
+                            <p class="mt-4 text-sm leading-6 text-slate-600">
+                                Verify flow-meter calibration and attach the service certificate
+                                to the environmental report.
+                            </p>
+
+                            <div class="mt-5 grid grid-cols-2 gap-3 text-sm">
+
+                                <div class="rounded-lg bg-white p-3">
+
+                                    <p class="text-xs text-slate-400">
+                                        Assigned To
+                                    </p>
+
+                                    <p class="mt-1 font-semibold">
+                                        Utilities Team
+                                    </p>
+
+                                </div>
+
+                                <div class="rounded-lg bg-white p-3">
+
+                                    <p class="text-xs text-slate-400">
+                                        Due Date
+                                    </p>
+
+                                    <p class="mt-1 font-semibold text-amber-700">
+                                        22 Nov 2026
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="mt-5 flex gap-3">
+
+                                <button
+                                    class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold">
+                                    View Details
+                                </button>
+
+                                <button
+                                    class="complete-action flex-1 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white">
+                                    Mark Complete
+                                </button>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-brand-200 bg-brand-50/50 p-5">
+
+                            <div class="flex items-start justify-between gap-4">
+
+                                <div>
+
+                                    <p class="font-mono text-xs text-brand-600">
+                                        CAR-2026-008
+                                    </p>
+
+                                    <h3 class="mt-2 font-bold text-slate-900">
+                                        Update emergency response display
+                                    </h3>
+
+                                </div>
+
+                                <span class="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-800">
+                                    Completed
+                                </span>
+
+                            </div>
+
+                            <p class="mt-4 text-sm leading-6 text-slate-600">
+                                Updated emergency contacts and waste-spill procedures were
+                                displayed in the storage facility.
+                            </p>
+
+                            <div class="mt-5 rounded-lg bg-white p-3 text-sm">
+
+                                <p class="text-xs text-slate-400">
+                                    Completed On
+                                </p>
+
+                                <p class="mt-1 font-semibold">
+                                    04 Nov 2026
+                                </p>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           SUSTAINABILITY PANEL
+      ================================================== -->
+                <div id="sustainabilityPanel" class="tab-panel p-5 sm:p-7">
+
+                    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+                        <div>
+
+                            <h2 class="text-lg font-bold text-slate-900">
+                                Sustainability Analytics
+                            </h2>
+
+                            <p class="mt-1 text-sm text-slate-500">
+                                Track progress against circularity and ESG targets.
+                            </p>
+
+                        </div>
+
+                        <button id="openTargetButton" type="button"
+                            class="rounded-lg border border-brand-700 px-5 py-2.5 text-sm font-bold text-brand-700 hover:bg-brand-50">
+                            Edit Sustainability Targets
+                        </button>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <p class="text-sm font-semibold text-slate-500">
+                                Waste Diversion
+                            </p>
+
+                            <p class="mt-3 text-3xl font-extrabold text-brand-700">
+                                74%
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Target: 90% by 2030
+                            </p>
+
+                            <div class="mt-4 h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[74%] rounded-full bg-brand-600"></div>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <p class="text-sm font-semibold text-slate-500">
+                                Carbon Reduction
+                            </p>
+
+                            <p class="mt-3 text-3xl font-extrabold text-sky-700">
+                                28%
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Target: 45% by 2030
+                            </p>
+
+                            <div class="mt-4 h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[62%] rounded-full bg-sky-600"></div>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <p class="text-sm font-semibold text-slate-500">
+                                Water Recycling
+                            </p>
+
+                            <p class="mt-3 text-3xl font-extrabold text-cyan-700">
+                                61%
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Target: 80% by 2030
+                            </p>
+
+                            <div class="mt-4 h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[76%] rounded-full bg-cyan-600"></div>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <p class="text-sm font-semibold text-slate-500">
+                                Renewable Energy
+                            </p>
+
+                            <p class="mt-3 text-3xl font-extrabold text-violet-700">
+                                42%
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Target: 65% by 2032
+                            </p>
+
+                            <div class="mt-4 h-2.5 rounded-full bg-slate-100">
+
+                                <div class="h-full w-[65%] rounded-full bg-violet-600"></div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 xl:grid-cols-2">
+
+                        <!-- Carbon Chart -->
+                        <article class="rounded-2xl border border-slate-200">
+
+                            <div class="border-b border-slate-200 px-5 py-4">
+
+                                <h3 class="font-bold text-slate-900">
+                                    Carbon Avoidance Trend
+                                </h3>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    CO₂e avoided through material recovery
+                                </p>
+
+                            </div>
+
+
+                            <div class="p-5">
+
+                                <div
+                                    class="chart-grid flex h-60 items-end justify-around gap-4 border-b border-l border-slate-300 px-5">
+
+                                    <div class="w-10 rounded-t bg-brand-200" style="height:32%"></div>
+                                    <div class="w-10 rounded-t bg-brand-300" style="height:42%"></div>
+                                    <div class="w-10 rounded-t bg-brand-400" style="height:51%"></div>
+                                    <div class="w-10 rounded-t bg-brand-500" style="height:62%"></div>
+                                    <div class="w-10 rounded-t bg-brand-600" style="height:74%"></div>
+                                    <div class="w-10 rounded-t bg-brand-700" style="height:88%"></div>
+
+                                </div>
+
+                                <div class="mt-2 grid grid-cols-6 text-center text-[10px] text-slate-400">
+                                    <span>Jun</span>
+                                    <span>Jul</span>
+                                    <span>Aug</span>
+                                    <span>Sep</span>
+                                    <span>Oct</span>
+                                    <span>Nov</span>
+                                </div>
+
+                            </div>
+
+                        </article>
+
+
+                        <!-- Circularity -->
+                        <article class="rounded-2xl border border-slate-200">
+
+                            <div class="border-b border-slate-200 px-5 py-4">
+
+                                <h3 class="font-bold text-slate-900">
+                                    Circularity Performance
+                                </h3>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Current resource-circularity indicators
+                                </p>
+
+                            </div>
+
+
+                            <div class="p-5">
+
+                                <div class="grid grid-cols-2 gap-4 text-center">
+
+                                    <div class="rounded-xl bg-brand-50 p-5">
+
+                                        <p class="text-3xl font-extrabold text-brand-800">
+                                            1,240 T
+                                        </p>
+
+                                        <p class="mt-2 text-xs text-brand-700">
+                                            Waste Sold
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-xl bg-sky-50 p-5">
+
+                                        <p class="text-3xl font-extrabold text-sky-800">
+                                            360 T
+                                        </p>
+
+                                        <p class="mt-2 text-xs text-sky-700">
+                                            Secondary Material Used
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-xl bg-violet-50 p-5">
+
+                                        <p class="text-3xl font-extrabold text-violet-800">
+                                            42
+                                        </p>
+
+                                        <p class="mt-2 text-xs text-violet-700">
+                                            Completed Exchanges
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-xl bg-amber-50 p-5">
+
+                                        <p class="text-3xl font-extrabold text-amber-800">
+                                            ₹18.6L
+                                        </p>
+
+                                        <p class="mt-2 text-xs text-amber-700">
+                                            Circular Revenue
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+           REPORTS PANEL
+      ================================================== -->
+                <div id="reportsPanel" class="tab-panel p-5 sm:p-7">
+
+                    <div>
+
+                        <h2 class="text-lg font-bold text-slate-900">
+                            ESG and Sustainability Reports
+                        </h2>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            Generate periodic compliance and environmental-performance reports.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-xl text-brand-700">
+                                ▤
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Annual ESG Report
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                Consolidated ESG, circularity, waste, carbon and water performance.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white"
+                                data-report="Annual ESG Report">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-100 text-xl text-sky-700">
+                                ●
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Carbon Reduction Report
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                CO₂e avoided through exchanges, recycling and process improvements.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg border border-brand-700 px-4 py-2.5 text-sm font-bold text-brand-700"
+                                data-report="Carbon Reduction Report">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-100 text-xl text-cyan-700">
+                                ◆
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Water Savings Report
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                Plant-wise consumption, recycled-water use and savings performance.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg border border-brand-700 px-4 py-2.5 text-sm font-bold text-brand-700"
+                                data-report="Water Savings Report">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-xl text-violet-700">
+                                ♻
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Landfill Diversion Report
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                Waste generated, reused, exchanged, recycled and sent to landfill.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg border border-brand-700 px-4 py-2.5 text-sm font-bold text-brand-700"
+                                data-report="Landfill Diversion Report">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-xl text-amber-700">
+                                ◎
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Circularity Index Report
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                Material inputs, recovered outputs, exchange value and score trends.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg border border-brand-700 px-4 py-2.5 text-sm font-bold text-brand-700"
+                                data-report="Circularity Index Report">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+
+                        <article class="rounded-2xl border border-slate-200 p-5">
+
+                            <div
+                                class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-xl text-slate-700">
+                                ✓
+                            </div>
+
+                            <h3 class="mt-4 font-bold text-slate-900">
+                                Compliance Summary
+                            </h3>
+
+                            <p class="mt-2 text-sm leading-6 text-slate-500">
+                                Filings, audit observations, certificates and corrective actions.
+                            </p>
+
+                            <button
+                                class="generate-report mt-5 w-full rounded-lg border border-brand-700 px-4 py-2.5 text-sm font-bold text-brand-700"
+                                data-report="Compliance Summary">
+                                Generate Report
+                            </button>
+
+                        </article>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+
+        <!-- Footer -->
+        <footer class="mt-7 border-t border-slate-200 bg-white px-4 py-5 sm:px-6 xl:px-8">
+
+            <div class="flex flex-col justify-between gap-2 text-xs text-slate-500 sm:flex-row">
+
+                <p>
+                    © 2026 Circuforge Circular Economy Platform
+                </p>
+
+                <div class="flex gap-4">
+
+                    <a href="#" class="hover:text-brand-700">
+                        Privacy Policy
+                    </a>
+
+                    <a href="#" class="hover:text-brand-700">
+                        Help & Support
+                    </a>
+
+                </div>
+
+            </div>
+
+        </footer>
+
+    </div>
+
+
+    <!-- =========================================================
+     COMPLIANCE SUBMISSION MODAL
+========================================================== -->
+    <div id="submissionModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8">
+
+        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <h2 class="text-xl font-bold text-slate-950">
+                        Submit Compliance Return
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Enter the reporting-period waste and environmental data.
+                    </p>
+
+                </div>
+
+                <button id="closeSubmissionButton" type="button"
+                    class="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <form id="submissionForm" class="p-6" novalidate>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Report type
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <select id="reportType" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <option value="">Select report type</option>
+                            <option>Monthly Waste Management Return</option>
+                            <option>Quarterly Environmental Report</option>
+                            <option>Annual Compliance Return</option>
+                            <option>Hazardous Waste Return</option>
+                        </select>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Plant
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <select id="reportPlant" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <option value="">Select plant</option>
+                            <option>Pune Manufacturing Plant</option>
+                            <option>Mumbai Processing Unit</option>
+                            <option>All Plants</option>
+                        </select>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Reporting period
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <input id="reportPeriod" type="month" required
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Submission date
+                        </label>
+
+                        <input id="submissionDate" type="date"
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none">
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Waste generated
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <div class="grid grid-cols-[1fr_100px]">
+
+                            <input id="wasteGenerated" type="number" min="0" required placeholder="1850"
+                                class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                            <select class="rounded-r-lg border border-slate-300 bg-slate-50 px-3">
+                                <option>T</option>
+                                <option>Kg</option>
+                                <option>KL</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Waste recovered
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <div class="grid grid-cols-[1fr_100px]">
+
+                            <input id="wasteRecovered" type="number" min="0" required placeholder="1240"
+                                class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                            <select class="rounded-r-lg border border-slate-300 bg-slate-50 px-3">
+                                <option>T</option>
+                                <option>Kg</option>
+                                <option>KL</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Water consumption
+                        </label>
+
+                        <div class="grid grid-cols-[1fr_100px]">
+
+                            <input id="waterConsumption" type="number" min="0" placeholder="4.6"
+                                class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                            <select class="rounded-r-lg border border-slate-300 bg-slate-50 px-3">
+                                <option>ML</option>
+                                <option>KL</option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            CO₂ emissions
+                        </label>
+
+                        <div class="grid grid-cols-[1fr_110px]">
+
+                            <input id="carbonEmissions" type="number" min="0" placeholder="1280"
+                                class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                            <div
+                                class="flex items-center rounded-r-lg border border-slate-300 bg-slate-50 px-3 text-sm">
+                                T CO₂e
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="sm:col-span-2">
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Remarks
+                        </label>
+
+                        <textarea id="submissionRemarks" rows="4"
+                            placeholder="Enter explanations, exceptions or supporting information."
+                            class="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></textarea>
+
+                    </div>
+
+
+                    <div class="sm:col-span-2">
+
+                        <label
+                            class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-brand-500 hover:bg-brand-50">
+
+                            <input id="submissionFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png"
+                                class="hidden">
+
+                            <span class="text-2xl text-slate-400">
+                                ↑
+                            </span>
+
+                            <span class="mt-2 block font-semibold">
+                                Upload supporting document
+                            </span>
+
+                            <span id="submissionFileName" class="mt-1 block text-xs text-slate-500">
+                                PDF, Excel, CSV, JPG or PNG
+                            </span>
+
+                        </label>
+
+                    </div>
+
+
+                    <div class="sm:col-span-2">
+
+                        <label
+                            class="flex cursor-pointer items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">
+
+                            <input type="checkbox" required class="mt-1 h-4 w-4 accent-brand-700">
+
+                            <span class="text-sm leading-6 text-brand-900">
+                                The submitted information is complete and accurate to the best
+                                of the authorized representative's knowledge.
+                            </span>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-7 flex justify-end gap-3 border-t border-slate-200 pt-5">
+
+                    <button id="cancelSubmissionButton" type="button"
+                        class="rounded-lg border border-slate-300 px-5 py-2.5 font-bold hover:bg-slate-50">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                        class="rounded-lg bg-brand-700 px-6 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Submit Return
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     CERTIFICATE MODAL
+========================================================== -->
+    <div id="certificateModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8">
+
+        <div class="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <h2 class="text-xl font-bold text-slate-950">
+                        Upload Certificate
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Add or renew an environmental certificate.
+                    </p>
+
+                </div>
+
+                <button id="closeCertificateButton" type="button" class="rounded-lg p-2 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <form id="certificateForm" class="p-6" novalidate>
+
+                <div class="space-y-5">
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Certificate name
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <input id="certificateName" type="text" required placeholder="Example: Consent to Operate"
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                    </div>
+
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+
+                        <div>
+
+                            <label class="mb-2 block text-sm font-semibold">
+                                Issuing authority
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <input id="certificateAuthority" type="text" required placeholder="Example: MPCB"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                        </div>
+
+
+                        <div>
+
+                            <label class="mb-2 block text-sm font-semibold">
+                                Certificate number
+                            </label>
+
+                            <input type="text" placeholder="Certificate number"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+
+                        </div>
+
+
+                        <div>
+
+                            <label class="mb-2 block text-sm font-semibold">
+                                Plant
+                            </label>
+
+                            <select class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3">
+                                <option>Pune Manufacturing Plant</option>
+                                <option>Mumbai Processing Unit</option>
+                                <option>All Plants</option>
+                            </select>
+
+                        </div>
+
+
+                        <div>
+
+                            <label class="mb-2 block text-sm font-semibold">
+                                Expiry date
+                            </label>
+
+                            <input type="date" class="w-full rounded-lg border border-slate-300 px-4 py-3">
+
+                        </div>
+
+                    </div>
+
+
+                    <label
+                        class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-brand-500 hover:bg-brand-50">
+
+                        <input id="certificateFile" type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden">
+
+                        <span class="text-2xl text-slate-400">
+                            ↑
+                        </span>
+
+                        <span class="mt-2 block font-semibold">
+                            Select certificate file
+                        </span>
+
+                        <span id="certificateFileName" class="mt-1 block text-xs text-slate-500">
+                            PDF, JPG or PNG
+                        </span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="mt-7 flex justify-end gap-3 border-t border-slate-200 pt-5">
+
+                    <button id="cancelCertificateButton" type="button"
+                        class="rounded-lg border border-slate-300 px-5 py-2.5 font-bold hover:bg-slate-50">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                        class="rounded-lg bg-brand-700 px-6 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Upload Certificate
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     SUSTAINABILITY TARGET MODAL
+========================================================== -->
+    <div id="targetModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8">
+
+        <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <h2 class="text-xl font-bold text-slate-950">
+                        Edit Sustainability Targets
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Set measurable environmental targets.
+                    </p>
+
+                </div>
+
+                <button id="closeTargetButton" type="button" class="rounded-lg p-2 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <form id="targetForm" class="p-6">
+
+                <div class="grid gap-5 sm:grid-cols-2">
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Waste diversion target
+                        </label>
+
+                        <div class="relative">
+
+                            <input type="number" min="0" max="100" value="90"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 pr-12">
+
+                            <span class="absolute inset-y-0 right-4 flex items-center">
+                                %
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Target year
+                        </label>
+
+                        <input type="number" value="2030" min="2026"
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3">
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Carbon-reduction target
+                        </label>
+
+                        <div class="relative">
+
+                            <input type="number" min="0" max="100" value="45"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 pr-12">
+
+                            <span class="absolute inset-y-0 right-4 flex items-center">
+                                %
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Water-recycling target
+                        </label>
+
+                        <div class="relative">
+
+                            <input type="number" min="0" max="100" value="80"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 pr-12">
+
+                            <span class="absolute inset-y-0 right-4 flex items-center">
+                                %
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Renewable-energy target
+                        </label>
+
+                        <div class="relative">
+
+                            <input type="number" min="0" max="100" value="65"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 pr-12">
+
+                            <span class="absolute inset-y-0 right-4 flex items-center">
+                                %
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <label class="mb-2 block text-sm font-semibold">
+                            Net-zero target year
+                        </label>
+
+                        <input type="number" value="2045" min="2026"
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3">
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-7 flex justify-end gap-3 border-t border-slate-200 pt-5">
+
+                    <button id="cancelTargetButton" type="button"
+                        class="rounded-lg border border-slate-300 px-5 py-2.5 font-bold hover:bg-slate-50">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                        class="rounded-lg bg-brand-700 px-6 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Save Targets
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     DETAILS MODAL
+========================================================== -->
+    <div id="detailsModal" class="fixed inset-0 z-[75] items-center justify-center bg-slate-950/60 px-4">
+
+        <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
+
+            <div class="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+
+                <div>
+
+                    <p id="detailReference" class="font-mono text-xs text-slate-400">
+                        CMP-2026-001
+                    </p>
+
+                    <h2 id="detailTitle" class="mt-1 text-xl font-bold text-slate-950">
+                        Compliance Filing
+                    </h2>
+
+                </div>
+
+                <button id="closeDetailsButton" type="button" class="rounded-lg p-2 hover:bg-slate-100">
+                    ✕
+                </button>
+
+            </div>
+
+
+            <div class="p-6">
+
+                <div class="grid gap-4 sm:grid-cols-2">
+
+                    <div class="rounded-xl bg-slate-50 p-4">
+
+                        <p class="text-xs text-slate-400">
+                            Plant
+                        </p>
+
+                        <p id="detailPlant" class="mt-1 font-semibold"></p>
+
+                    </div>
+
+
+                    <div class="rounded-xl bg-slate-50 p-4">
+
+                        <p class="text-xs text-slate-400">
+                            Reporting Period
+                        </p>
+
+                        <p id="detailPeriod" class="mt-1 font-semibold"></p>
+
+                    </div>
+
+
+                    <div class="rounded-xl bg-slate-50 p-4">
+
+                        <p class="text-xs text-slate-400">
+                            Submitted
+                        </p>
+
+                        <p id="detailSubmitted" class="mt-1 font-semibold"></p>
+
+                    </div>
+
+
+                    <div class="rounded-xl bg-slate-50 p-4">
+
+                        <p class="text-xs text-slate-400">
+                            Status
+                        </p>
+
+                        <p id="detailStatus" class="mt-1 font-semibold text-brand-700"></p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-5 rounded-xl border border-slate-200 p-4">
+
+                    <h3 class="font-bold text-slate-900">
+                        Submission Timeline
+                    </h3>
+
+                    <div class="mt-4 space-y-4 text-sm">
+
+                        <div class="flex gap-3">
+
+                            <span
+                                class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+                                ✓
+                            </span>
+
+                            <div>
+
+                                <p class="font-semibold">
+                                    Report prepared
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Environmental information compiled by the plant team.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="flex gap-3">
+
+                            <span
+                                class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+                                ✓
+                            </span>
+
+                            <div>
+
+                                <p class="font-semibold">
+                                    Report submitted
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Submission sent for government review.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="flex gap-3">
+
+                            <span
+                                class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 font-bold text-sky-700">
+                                ◷
+                            </span>
+
+                            <div>
+
+                                <p class="font-semibold">
+                                    Review or acceptance
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Current regulatory-review status.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="mt-6 flex justify-end">
+
+                    <button id="downloadFilingButton" type="button"
+                        class="rounded-lg bg-brand-700 px-5 py-2.5 font-bold text-white hover:bg-brand-800">
+                        Download Submission
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Toast -->
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[90] hidden max-w-sm rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl"
+        role="status" aria-live="polite">
+
+        <div class="flex items-start gap-3">
+
+            <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
+                ✓
+            </div>
+
+            <div>
+
+                <p class="font-bold text-slate-900">
+                    Success
+                </p>
+
+                <p id="toastMessage" class="mt-1 text-sm text-slate-500">
+                    Compliance information updated.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+     JAVASCRIPT
+========================================================== -->
+    <script>
+        const filings = [
+            {
+                id: 1,
+                title: "Monthly Waste Management Return",
+                plant: "Pune Manufacturing Plant",
+                period: "September 2026",
+                submitted: "05 Oct 2026",
+                reference: "CMP-WST-2026-091",
+                status: "Accepted"
+            },
+            {
+                id: 2,
+                title: "Monthly Waste Management Return",
+                plant: "Mumbai Processing Unit",
+                period: "September 2026",
+                submitted: "06 Oct 2026",
+                reference: "CMP-WST-2026-092",
+                status: "Accepted"
+            },
+            {
+                id: 3,
+                title: "Quarterly Environmental Report",
+                plant: "All Plants",
+                period: "Q2 FY 2026-27",
+                submitted: "12 Oct 2026",
+                reference: "CMP-ENV-2026-Q2",
+                status: "Under Review"
+            },
+            {
+                id: 4,
+                title: "Hazardous Waste Return",
+                plant: "Pune Manufacturing Plant",
+                period: "FY 2025-26",
+                submitted: "28 Apr 2026",
+                reference: "CMP-HW-2026-014",
+                status: "Clarification"
+            },
+            {
+                id: 5,
+                title: "Monthly Waste Management Return",
+                plant: "Pune Manufacturing Plant",
+                period: "October 2026",
+                submitted: "Not submitted",
+                reference: "Pending",
+                status: "Due"
+            }
+        ];
+
+
+        const filingTableBody =
+            document.getElementById("filingTableBody");
+
+        const filingSearch =
+            document.getElementById("filingSearch");
+
+        const filingStatusFilter =
+            document.getElementById("filingStatusFilter");
+
+        const filingPlantFilter =
+            document.getElementById("filingPlantFilter");
+
+        const submissionModal =
+            document.getElementById("submissionModal");
+
+        const certificateModal =
+            document.getElementById("certificateModal");
+
+        const targetModal =
+            document.getElementById("targetModal");
+
+        const detailsModal =
+            document.getElementById("detailsModal");
+
+        const toast =
+            document.getElementById("toast");
+
+        const toastMessage =
+            document.getElementById("toastMessage");
+
+
+        function renderFilings() {
+            const search =
+                filingSearch.value.trim().toLowerCase();
+
+            const status =
+                filingStatusFilter.value;
+
+            const plant =
+                filingPlantFilter.value;
+
+            const filtered =
+                filings.filter(function (filing) {
+                    const matchesSearch =
+                        filing.title.toLowerCase().includes(search) ||
+                        filing.period.toLowerCase().includes(search) ||
+                        filing.reference.toLowerCase().includes(search);
+
+                    const matchesStatus =
+                        status === "All" ||
+                        filing.status === status;
+
+                    const matchesPlant =
+                        plant === "All" ||
+                        filing.plant === plant;
+
+                    return (
+                        matchesSearch &&
+                        matchesStatus &&
+                        matchesPlant
+                    );
+                });
+
+
+            filingTableBody.innerHTML = "";
+
+
+            filtered.forEach(function (filing) {
+                const row =
+                    document.createElement("tr");
+
+                row.className =
+                    "hover:bg-slate-50";
+
+                row.innerHTML = `
+        <td class="px-5 py-4">
+
+          <p class="font-semibold text-slate-900">
+            ${escapeHtml(filing.title)}
+          </p>
+
+        </td>
+
+        <td class="px-5 py-4 text-slate-600">
+          ${escapeHtml(filing.plant)}
+        </td>
+
+        <td class="px-5 py-4">
+          ${escapeHtml(filing.period)}
+        </td>
+
+        <td class="px-5 py-4 text-slate-600">
+          ${escapeHtml(filing.submitted)}
+        </td>
+
+        <td class="px-5 py-4 font-mono text-xs">
+          ${escapeHtml(filing.reference)}
+        </td>
+
+        <td class="px-5 py-4">
+
+          <span class="rounded-full px-3 py-1 text-xs font-bold ${getFilingStatusClass(filing.status)}">
+            ${escapeHtml(filing.status)}
+          </span>
+
+        </td>
+
+        <td class="px-5 py-4">
+
+          <div class="flex justify-end gap-2">
+
+            <button
+              type="button"
+              class="view-filing rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold hover:border-brand-500 hover:text-brand-700"
+              data-id="${filing.id}"
+            >
+              View
+            </button>
+
+            ${filing.status === "Due"
+                        ? `
+                  <button
+                    type="button"
+                    class="submit-filing rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    Submit
+                  </button>
+                `
+                        : ""
+                    }
+
+          </div>
+
+        </td>
+      `;
+
+                filingTableBody.appendChild(row);
+            });
+
+
+            document
+                .querySelectorAll(".view-filing")
+                .forEach(function (button) {
+                    button.addEventListener("click", function () {
+                        openFilingDetails(
+                            Number(button.dataset.id)
+                        );
+                    });
+                });
+
+
+            document
+                .querySelectorAll(".submit-filing")
+                .forEach(function (button) {
+                    button.addEventListener(
+                        "click",
+                        openSubmissionModal
+                    );
+                });
+        }
+
+
+        function getFilingStatusClass(status) {
+            const classes = {
+                "Accepted":
+                    "bg-brand-100 text-brand-800",
+
+                "Under Review":
+                    "bg-sky-100 text-sky-800",
+
+                "Due":
+                    "bg-red-100 text-red-700",
+
+                "Clarification":
+                    "bg-amber-100 text-amber-800"
+            };
+
+            return classes[status] ||
+                "bg-slate-100 text-slate-700";
+        }
+
+
+        // Tabs
+        document
+            .querySelectorAll(".page-tab")
+            .forEach(function (tab) {
+                tab.addEventListener("click", function () {
+                    document
+                        .querySelectorAll(".page-tab")
+                        .forEach(function (item) {
+                            item.classList.remove("active");
+                        });
+
+                    document
+                        .querySelectorAll(".tab-panel")
+                        .forEach(function (panel) {
+                            panel.classList.remove("active");
+                        });
+
+                    tab.classList.add("active");
+
+                    document
+                        .getElementById(
+                            tab.dataset.tab + "Panel"
+                        )
+                        .classList.add("active");
+                });
+            });
+
+
+        // Generic Modal Functions
+        function openModal(modal) {
+            modal.classList.add("open");
+            document.body.style.overflow = "hidden";
+        }
+
+
+        function closeModal(modal) {
+            modal.classList.remove("open");
+            document.body.style.overflow = "";
+        }
+
+
+        function openSubmissionModal() {
+            document
+                .getElementById("submissionForm")
+                .reset();
+
+            document.getElementById(
+                "submissionDate"
+            ).value =
+                new Date().toISOString().split("T")[0];
+
+            document.getElementById(
+                "reportPeriod"
+            ).value =
+                "2026-10";
+
+            openModal(submissionModal);
+        }
+
+
+        document
+            .getElementById("openSubmissionButton")
+            .addEventListener(
+                "click",
+                openSubmissionModal
+            );
+
+
+        document
+            .getElementById("dashboardSubmitButton")
+            .addEventListener(
+                "click",
+                openSubmissionModal
+            );
+
+
+        document
+            .getElementById("filingSubmitButton")
+            .addEventListener(
+                "click",
+                openSubmissionModal
+            );
+
+
+        document
+            .getElementById("closeSubmissionButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(submissionModal);
+                }
+            );
+
+
+        document
+            .getElementById("cancelSubmissionButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(submissionModal);
+                }
+            );
+
+
+        document
+            .getElementById("submissionFile")
+            .addEventListener(
+                "change",
+                function (event) {
+                    const file =
+                        event.target.files[0];
+
+                    document.getElementById(
+                        "submissionFileName"
+                    ).textContent =
+                        file
+                            ? file.name
+                            : "PDF, Excel, CSV, JPG or PNG";
+                }
+            );
+
+
+        document
+            .getElementById("submissionForm")
+            .addEventListener(
+                "submit",
+                function (event) {
+                    event.preventDefault();
+
+                    if (!event.target.checkValidity()) {
+                        event.target.reportValidity();
+                        return;
+                    }
+
+                    closeModal(submissionModal);
+
+                    showToast(
+                        "Compliance return submitted successfully."
+                    );
+                }
+            );
+
+
+        // Certificate Modal
+        document
+            .getElementById("openCertificateButton")
+            .addEventListener(
+                "click",
+                function () {
+                    document
+                        .getElementById("certificateForm")
+                        .reset();
+
+                    openModal(certificateModal);
+                }
+            );
+
+
+        document
+            .getElementById("closeCertificateButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(certificateModal);
+                }
+            );
+
+
+        document
+            .getElementById("cancelCertificateButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(certificateModal);
+                }
+            );
+
+
+        document
+            .getElementById("certificateFile")
+            .addEventListener(
+                "change",
+                function (event) {
+                    const file =
+                        event.target.files[0];
+
+                    document.getElementById(
+                        "certificateFileName"
+                    ).textContent =
+                        file
+                            ? file.name
+                            : "PDF, JPG or PNG";
+                }
+            );
+
+
+        document
+            .getElementById("certificateForm")
+            .addEventListener(
+                "submit",
+                function (event) {
+                    event.preventDefault();
+
+                    if (!event.target.checkValidity()) {
+                        event.target.reportValidity();
+                        return;
+                    }
+
+                    closeModal(certificateModal);
+
+                    showToast(
+                        "Certificate uploaded successfully."
+                    );
+                }
+            );
+
+
+        // Target Modal
+        document
+            .getElementById("openTargetButton")
+            .addEventListener(
+                "click",
+                function () {
+                    openModal(targetModal);
+                }
+            );
+
+
+        document
+            .getElementById("closeTargetButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(targetModal);
+                }
+            );
+
+
+        document
+            .getElementById("cancelTargetButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(targetModal);
+                }
+            );
+
+
+        document
+            .getElementById("targetForm")
+            .addEventListener(
+                "submit",
+                function (event) {
+                    event.preventDefault();
+
+                    closeModal(targetModal);
+
+                    showToast(
+                        "Sustainability targets updated successfully."
+                    );
+                }
+            );
+
+
+        // Filing Details
+        function openFilingDetails(filingId) {
+            const filing =
+                filings.find(function (item) {
+                    return item.id === filingId;
+                });
+
+            if (!filing) {
+                return;
+            }
+
+            document.getElementById(
+                "detailReference"
+            ).textContent =
+                filing.reference;
+
+            document.getElementById(
+                "detailTitle"
+            ).textContent =
+                filing.title;
+
+            document.getElementById(
+                "detailPlant"
+            ).textContent =
+                filing.plant;
+
+            document.getElementById(
+                "detailPeriod"
+            ).textContent =
+                filing.period;
+
+            document.getElementById(
+                "detailSubmitted"
+            ).textContent =
+                filing.submitted;
+
+            document.getElementById(
+                "detailStatus"
+            ).textContent =
+                filing.status;
+
+            openModal(detailsModal);
+        }
+
+
+        document
+            .getElementById("closeDetailsButton")
+            .addEventListener(
+                "click",
+                function () {
+                    closeModal(detailsModal);
+                }
+            );
+
+
+        document
+            .getElementById("downloadFilingButton")
+            .addEventListener(
+                "click",
+                function () {
+                    downloadTextFile(
+                        "compliance-submission.txt",
+                        "Circuforge compliance submission document."
+                    );
+
+                    showToast(
+                        "Compliance submission downloaded."
+                    );
+                }
+            );
+
+
+        // Filters
+        filingSearch.addEventListener(
+            "input",
+            renderFilings
+        );
+
+        filingStatusFilter.addEventListener(
+            "change",
+            renderFilings
+        );
+
+        filingPlantFilter.addEventListener(
+            "change",
+            renderFilings
+        );
+
+
+        // Corrective Actions
+        document
+            .querySelectorAll(".complete-action")
+            .forEach(function (button) {
+                button.addEventListener(
+                    "click",
+                    function () {
+                        button.textContent =
+                            "Completed";
+
+                        button.disabled =
+                            true;
+
+                        button.className =
+                            "complete-action flex-1 rounded-lg bg-brand-100 px-4 py-2.5 text-sm font-bold text-brand-800";
+
+                        showToast(
+                            "Corrective action marked complete."
+                        );
+                    }
+                );
+            });
+
+
+        document
+            .getElementById("addActionButton")
+            .addEventListener(
+                "click",
+                function () {
+                    showToast(
+                        "Internal corrective action created."
+                    );
+                }
+            );
+
+
+        // Report Generation
+        document
+            .querySelectorAll(".generate-report")
+            .forEach(function (button) {
+                button.addEventListener(
+                    "click",
+                    function () {
+                        const reportName =
+                            button.dataset.report;
+
+                        downloadTextFile(
+                            reportName
+                                .toLowerCase()
+                                .replaceAll(" ", "-") +
+                            ".txt",
+
+                            `
+Circuforge
+${reportName}
+
+Organization: ABC Steel Limited
+Reporting Year: FY 2026-27
+Compliance Score: 92%
+Circularity Score: 82%
+Waste Diverted: 74%
+Carbon Avoided: 486 T CO2e
+Water Saved: 2.8 ML
+            `.trim()
+                        );
+
+                        showToast(
+                            `${reportName} generated successfully.`
+                        );
+                    }
+                );
+            });
+
+
+        document
+            .getElementById("exportReportButton")
+            .addEventListener(
+                "click",
+                function () {
+                    downloadTextFile(
+                        "circuforge-esg-report.txt",
+                        `
+Circuforge ESG Report
+
+Organization: ABC Steel Limited
+Compliance Score: 92%
+Circularity Score: 82%
+Carbon Avoided: 486 T CO2e
+Water Saved: 2.8 ML
+Landfill Diversion: 74%
+          `.trim()
+                    );
+
+                    showToast(
+                        "ESG report exported successfully."
+                    );
+                }
+            );
+
+
+        function downloadTextFile(fileName, content) {
+            const blob =
+                new Blob(
+                    [content],
+                    {
+                        type: "text/plain;charset=utf-8"
+                    }
+                );
+
+            const url =
+                URL.createObjectURL(blob);
+
+            const link =
+                document.createElement("a");
+
+            link.href =
+                url;
+
+            link.download =
+                fileName;
+
+            link.click();
+
+            URL.revokeObjectURL(url);
+        }
+
+
+        // Sidebar and Header
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const mobileOverlay =
+            document.getElementById("mobileOverlay");
+
+        const notificationPanel =
+            document.getElementById("notificationPanel");
+
+        const profileMenu =
+            document.getElementById("profileMenu");
+
+
+        function openSidebar() {
+            sidebar.classList.add("open");
+            mobileOverlay.classList.add("open");
+            document.body.style.overflow = "hidden";
+        }
+
+
+
+        document
+            .getElementById("openSidebarButton")
+            .addEventListener(
+                "click",
+                openSidebar
+            );
+
+
+
+        document
+            .getElementById("notificationButton")
+            .addEventListener(
+                "click",
+                function (event) {
+                    event.stopPropagation();
+
+                    notificationPanel.classList.toggle(
+                        "open"
+                    );
+
+                    profileMenu.classList.remove(
+                        "open"
+                    );
+                }
+            );
+
+
+        document
+            .getElementById("profileButton")
+            .addEventListener(
+                "click",
+                function (event) {
+                    event.stopPropagation();
+
+                    profileMenu.classList.toggle(
+                        "open"
+                    );
+
+                    notificationPanel.classList.remove(
+                        "open"
+                    );
+                }
+            );
+
+
+        notificationPanel.addEventListener(
+            "click",
+            function (event) {
+                event.stopPropagation();
+            }
+        );
+
+
+        profileMenu.addEventListener(
+            "click",
+            function (event) {
+                event.stopPropagation();
+            }
+        );
+
+
+        document.addEventListener(
+            "click",
+            function () {
+                notificationPanel.classList.remove(
+                    "open"
+                );
+
+                profileMenu.classList.remove(
+                    "open"
+                );
+            }
+        );
+
+
+        // Modal Overlay Closing
+        [
+            submissionModal,
+            certificateModal,
+            targetModal,
+            detailsModal
+        ].forEach(function (modal) {
+            modal.addEventListener(
+                "click",
+                function (event) {
+                    if (event.target === modal) {
+                        closeModal(modal);
+                    }
+                }
+            );
+        });
+
+
+        function showToast(message) {
+            toastMessage.textContent =
+                message;
+
+            toast.classList.remove(
+                "hidden"
+            );
+
+            clearTimeout(
+                window.toastTimer
+            );
+
+            window.toastTimer =
+                setTimeout(function () {
+                    toast.classList.add(
+                        "hidden"
+                    );
+                }, 3200);
+        }
+
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+
+        document.addEventListener(
+            "keydown",
+            function (event) {
+                if (event.key === "Escape") {
+                    closeModal(submissionModal);
+                    closeModal(certificateModal);
+                    closeModal(targetModal);
+                    closeModal(detailsModal);
+
+                    notificationPanel.classList.remove(
+                        "open"
+                    );
+
+                    profileMenu.classList.remove(
+                        "open"
+                    );
+                }
+            }
+        );
+
+
+
+
+        renderFilings();
+    </script>
+
+</body>
+
+</html>

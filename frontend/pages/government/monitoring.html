@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Circuforge Government Waste Monitoring">
+    <title>Waste Monitoring | Circuforge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' }, eco: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857' } } } } };
+    </script>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        html,
+        body {
+            width: 100%;
+            margin: 0;
+            overflow-x: hidden
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155
+        }
+
+        button,
+        input,
+        select {
+            font: inherit
+        }
+
+        :root {
+            --sidebar-width: 250px
+        }
+
+        .sidebar-link {
+            border-left: 3px solid transparent;
+            transition: .2s
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, .08);
+            color: #fff
+        }
+
+        .sidebar-link.active {
+            border-left-color: #60a5fa;
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            font-weight: 700
+        }
+
+        .thin-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, .5) transparent
+        }
+
+        .thin-scrollbar::-webkit-scrollbar {
+            width: 4px;
+            height: 4px
+        }
+
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(148, 163, 184, .48)
+        }
+
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .03), 0 6px 18px rgba(15, 23, 42, .035)
+        }
+
+        .card-hover {
+            transition: .2s
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            border-color: #bfdbfe;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .07)
+        }
+
+        .page {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        .breadcrumb {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .page-title {
+            margin-top: 2px;
+            font-size: 22px;
+            line-height: 29px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: #0f172a
+        }
+
+        .page-description {
+            margin-top: 3px;
+            font-size: 12px;
+            color: #64748b
+        }
+
+        .compact-button {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .compact-control {
+            height: 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 10px;
+            font-size: 11px;
+            color: #475569;
+            outline: none
+        }
+
+        .compact-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .1)
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            padding: 14px
+        }
+
+        .kpi-icon {
+            display: flex;
+            width: 36px;
+            height: 36px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 15px
+        }
+
+        .kpi-label {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .kpi-value {
+            margin-top: 2px;
+            font-size: 23px;
+            line-height: 29px;
+            font-weight: 800;
+            letter-spacing: -.025em;
+            color: #0f172a
+        }
+
+        .kpi-note {
+            font-size: 9px;
+            font-weight: 700
+        }
+
+        .panel-header {
+            min-height: 58px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a
+        }
+
+        .panel-description {
+            margin-top: 1px;
+            font-size: 11px;
+            color: #64748b
+        }
+
+        .section-gap {
+            margin-top: 18px
+        }
+
+        .chart-grid {
+            background-image: linear-gradient(rgba(148, 163, 184, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .12) 1px, transparent 1px);
+            background-size: 100% 25%, 12.5% 100%
+        }
+
+        .compact-table {
+            width: 100%;
+            min-width: 1100px;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 11px
+        }
+
+        .compact-table thead {
+            background: #f8fafc;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #64748b
+        }
+
+        .compact-table th,
+        .compact-table td {
+            padding: 9px 14px
+        }
+
+        .compact-table tbody tr {
+            border-top: 1px solid #f1f5f9
+        }
+
+        .compact-table tbody tr:hover {
+            background: #f8fafc
+        }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 120px 1fr 38px;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px
+        }
+
+        .bar-track {
+            height: 7px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            overflow: hidden
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px
+        }
+
+        #mobileOverlay,
+        #notificationPanel,
+        #profileMenu,
+        #movementModal {
+            display: none
+        }
+
+        #mobileOverlay.open,
+        #notificationPanel.open,
+        #profileMenu.open {
+            display: block
+        }
+
+        #movementModal.open {
+            display: flex
+        }
+
+        @media(min-width:1024px) {
+            #sidebar {
+                width: var(--sidebar-width)
+            }
+
+            .app-shell {
+                padding-left: var(--sidebar-width)
+            }
+        }
+
+        @media(max-width:1023px) {
+            #sidebar {
+                width: 250px;
+                transform: translateX(-100%);
+                transition: transform .25s
+            }
+
+            #sidebar.open {
+                transform: translateX(0)
+            }
+        }
+
+        @media(max-width:1199px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media(max-width:639px) {
+            .page {
+                padding: 14px
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr
+            }
+
+            .page-title {
+                font-size: 20px
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-slate-950 text-slate-300">
+        <div class="flex h-16 items-center justify-between border-b border-white/10 px-4"><a href="index.html"
+                class="flex items-center gap-3"><svg width="38" height="38" viewBox="0 0 46 46" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <rect width="46" height="46" rx="12" fill="#2563EB" />
+                    <path
+                        d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+                        stroke="white" stroke-width="4" stroke-linecap="round" />
+                    <path d="M27.6 11.8L32.3 16.1L27.2 19.8" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+                <div>
+                    <p class="text-[15px] font-bold text-white">Circuforge</p>
+                    <p class="text-[10px] text-slate-400">Government Portal</p>
+                </div>
+            </a><button id="closeSidebarButton" class="rounded-lg p-2 hover:bg-white/10 lg:hidden"
+                type="button">✕</button></div>
+        <nav class="thin-scrollbar flex-1 overflow-y-auto px-3 py-5">
+            <p class="mb-2 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Overview</p><a
+                href="dashboard.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▦</span>Dashboard</a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Monitoring</p><a
+                href="industry-registery.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▥</span>Industry
+                Registry</a><a href="monitoring.html"
+                class="sidebar-link active mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>♻</span>Waste
+                Monitoring</a><a href="analytics.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
+                    class="flex items-center gap-3"><span>✓</span>Compliance Analytics</span><span
+                    class="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-slate-950">18</span></a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Information</p><a
+                href="reports.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▤</span>Reports</a><a
+                href="notifications.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
+                    class="flex items-center gap-3"><span>●</span>Notifications</span><span
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+        </nav>
+        <div class="border-t border-white/10 p-3">
+            <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                <div
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                    GU</div>
+                <div>
+                    <p class="text-xs font-semibold text-white">Government User</p>
+                    <p class="text-[10px] text-slate-400">authority@gov.in</p>
+                </div>
+            </div><a href="../login.html"
+                class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold">Logout</a>
+        </div>
+    </aside>
+
+    <div class="app-shell min-h-screen">
+        <header
+            class="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+            <button id="openSidebarButton" class="mr-3 rounded-lg border border-slate-200 p-2 lg:hidden"
+                type="button">☰</button>
+            <div class="hidden w-full max-w-md md:block"><label class="relative block"><span
+                        class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">⌕</span><input
+                        id="headerSearch" type="search" placeholder="Search movement, industry or material..."
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-11 pr-4 text-[12px] outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></label>
+            </div>
+            <div class="ml-auto flex items-center gap-2"><select class="compact-control hidden xl:block">
+                    <option>All India Overview</option>
+                    <option>Maharashtra</option>
+                    <option>Gujarat</option>
+                    <option>Karnataka</option>
+                </select>
+                <div class="relative"><button id="notificationButton" type="button"
+                        class="relative flex h-9 w-9 items-center justify-center rounded-lg border bg-white">●<span
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
+                    <div id="notificationPanel"
+                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] rounded-xl border bg-white shadow-2xl">
+                        <div class="border-b p-3">
+                            <p class="text-[13px] font-bold">Government Notifications</p>
+                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
+                        </div><a href="#" class="block bg-brand-50 p-3 text-[11px]">11 waste movements require
+                            verification</a><a href="notifications.html"
+                            class="block border-t p-3 text-center text-[11px] font-bold text-brand-700">Open
+                            Notification Center</a>
+                    </div>
+                </div>
+                <div class="relative"><button id="profileButton" type="button"
+                        class="flex items-center gap-2 rounded-lg border bg-white px-2 py-1">
+                        <div
+                            class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
+                            GU</div>
+                        <div class="hidden text-left sm:block">
+                            <p class="text-[12px] font-semibold">Government User</p>
+                            <p class="text-[9px] text-slate-500">National Authority</p>
+                        </div><span class="hidden sm:block">⌄</span>
+                    </button>
+                    <div id="profileMenu" class="absolute right-0 mt-3 w-48 rounded-xl border bg-white py-2 shadow-2xl">
+                        <a href="#" class="block px-4 py-2 text-[11px]">My Profile</a><a href="#"
+                            class="block px-4 py-2 text-[11px]">Portal Settings</a><a href="../login.html"
+                            class="block px-4 py-2 text-[11px] font-semibold text-red-600">Logout</a></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="page">
+            <section class="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+                <div>
+                    <div class="breadcrumb">Government Portal / Waste Monitoring</div>
+                    <h1 class="page-title">Waste Flow Monitoring</h1>
+                    <p class="page-description">Monitor waste generation, recovery, exchange, transportation and
+                        destination activity.</p>
+                </div>
+                <div class="flex flex-wrap gap-2"><select class="compact-control">
+                        <option>Last 30 Days</option>
+                        <option>Last 3 Months</option>
+                        <option>Financial Year 2026-27</option>
+                    </select><button id="exportButton" class="compact-button border border-slate-300 bg-white"
+                        type="button">↓ Export Report</button><a href="government-analytics.html"
+                        class="compact-button bg-brand-700 text-white">Compliance Analytics →</a></div>
+            </section>
+            <section id="kpiGrid" class="kpi-grid"></section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header">
+                    <h2 class="panel-title">Waste Flow Filters</h2>
+                    <p class="panel-description">Filter material movements by type, sector, source state and status.</p>
+                </div>
+                <div class="grid gap-2 p-4 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]"><label
+                        class="relative"><span
+                            class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">⌕</span><input
+                            id="movementSearch" class="compact-control w-full pl-9" type="search"
+                            placeholder="Transaction, industry or material..."></label><select id="wasteTypeFilter"
+                        class="compact-control">
+                        <option value="all">All Waste Types</option>
+                        <option>Steel Slag</option>
+                        <option>Fly Ash</option>
+                        <option>Bagasse</option>
+                        <option>Plastic Waste</option>
+                        <option>Paper Sludge</option>
+                    </select><select id="sectorFilter" class="compact-control">
+                        <option value="all">All Sectors</option>
+                        <option>Steel</option>
+                        <option>Power</option>
+                        <option>Sugar</option>
+                        <option>Textile</option>
+                        <option>Paper</option>
+                    </select><select id="stateFilter" class="compact-control">
+                        <option value="all">All Source States</option>
+                        <option>Maharashtra</option>
+                        <option>Gujarat</option>
+                        <option>Karnataka</option>
+                        <option>Tamil Nadu</option>
+                        <option>Uttar Pradesh</option>
+                        <option>Madhya Pradesh</option>
+                    </select><select id="statusFilter" class="compact-control">
+                        <option value="all">All Statuses</option>
+                        <option>In Transit</option>
+                        <option>Completed</option>
+                        <option>Pending</option>
+                        <option>Delayed</option>
+                    </select><button id="resetFiltersButton" class="compact-button border border-slate-300 bg-white"
+                        type="button">Reset</button></div>
+            </section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header flex items-center justify-between">
+                    <div>
+                        <h2 class="panel-title">National Waste Flow Map</h2>
+                        <p class="panel-description">Active source-to-destination industrial material routes</p>
+                    </div><span class="rounded-full bg-eco-100 px-3 py-1 text-[9px] font-bold text-eco-700">Live</span>
+                </div>
+                <div class="grid lg:grid-cols-[1.7fr_1fr]">
+                    <div class="relative min-h-[300px] overflow-hidden bg-gradient-to-br from-sky-50 to-slate-100"><svg
+                            viewBox="0 0 900 500" class="h-full min-h-[300px] w-full">
+                            <rect width="900" height="500" fill="#F1F5F9" />
+                            <g stroke="#CBD5E1" opacity=".45">
+                                <path
+                                    d="M0 100H900M0 200H900M0 300H900M0 400H900M100 0V500M200 0V500M300 0V500M400 0V500M500 0V500M600 0V500M700 0V500M800 0V500" />
+                            </g>
+                            <path
+                                d="M355 30L465 42L505 83L585 102L552 145L525 177L540 220L498 250L478 300L440 345L407 430L368 362L328 320L309 271L257 239L280 185L246 138L295 94Z"
+                                fill="#BFDBFE" stroke="#60A5FA" stroke-width="3" />
+                            <g fill="none" stroke-linecap="round" stroke-width="5" stroke-dasharray="10 8">
+                                <path d="M320 190Q410 115 520 145" stroke="#2563EB" />
+                                <path d="M520 145Q545 240 455 305" stroke="#059669" />
+                                <path d="M455 305Q390 350 390 390" stroke="#7C3AED" />
+                                <path d="M320 190Q350 270 455 305" stroke="#D97706" />
+                            </g>
+                            <g>
+                                <circle cx="320" cy="190" r="14" fill="#1D4ED8" />
+                                <circle cx="520" cy="145" r="14" fill="#059669" />
+                                <circle cx="455" cy="305" r="14" fill="#7C3AED" />
+                                <circle cx="390" cy="390" r="14" fill="#D97706" />
+                            </g>
+                        </svg>
+                        <div class="absolute bottom-3 left-3 rounded-xl border bg-white/95 p-3 shadow-lg">
+                            <p class="text-[9px] font-bold uppercase text-slate-500">Legend</p>
+                            <div class="mt-2 space-y-1 text-[10px]">
+                                <div class="flex items-center gap-2"><span
+                                        class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>Mineral waste</div>
+                                <div class="flex items-center gap-2"><span
+                                        class="h-2.5 w-2.5 rounded-full bg-eco-600"></span>Recovered material</div>
+                                <div class="flex items-center gap-2"><span
+                                        class="h-2.5 w-2.5 rounded-full bg-violet-600"></span>Organic waste</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t p-4 lg:border-l lg:border-t-0">
+                        <h3 class="panel-title">Highest-Volume Routes</h3>
+                        <p class="panel-description">Current monitored movements</p>
+                        <div id="routeList" class="mt-4 space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-gap grid gap-4 xl:grid-cols-2">
+                <article class="card overflow-hidden">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Waste Generation by Sector</h2>
+                        <p class="panel-description">Quantity generated in tonnes</p>
+                    </div>
+                    <div class="p-4">
+                        <div id="sectorChart"
+                            class="chart-grid flex h-48 items-end gap-4 border-b border-l border-slate-300 px-5"></div>
+                        <div id="sectorLabels" class="mt-2 grid grid-cols-6 text-center text-[9px] text-slate-500">
+                        </div>
+                    </div>
+                </article>
+                <article class="card p-4">
+                    <h2 class="panel-title">Waste Type Distribution</h2>
+                    <p class="panel-description">Percentage of total recorded material</p>
+                    <div id="distributionBars" class="mt-5 space-y-4"></div>
+                </article>
+            </section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header flex items-center justify-between">
+                    <div>
+                        <h2 class="panel-title">Recent Waste Movements</h2>
+                        <p class="panel-description">Material routes from source industry to destination</p>
+                    </div><span id="recordCount" class="text-[11px] text-slate-500"></span>
+                </div>
+                <div id="tableContainer" class="thin-scrollbar overflow-x-auto">
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>Transaction</th>
+                                <th>Material</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Quantity</th>
+                                <th>Distance</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th class="text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="movementTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="emptyState" class="hidden px-5 py-12 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">⌕</div>
+                    <h3 class="mt-3 text-[13px] font-bold">No movements found</h3>
+                    <p class="mt-1 text-[11px] text-slate-500">Change the filters and try again.</p>
+                </div>
+                <div class="flex justify-between border-t px-4 py-3">
+                    <p id="paginationText" class="text-[10px] text-slate-500"></p>
+                    <div class="flex gap-1"><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg border">‹</button><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 font-bold text-white">1</button><button
+                            class="flex h-8 w-8 items-center justify-center rounded-lg border">›</button></div>
+                </div>
+            </section>
+        </main>
+        <footer class="mt-5 border-t bg-white px-5 py-4 text-[10px] text-slate-500">
+            <div class="flex justify-between">
+                <p>© 2026 Circuforge Circular Economy Platform</p>
+                <div class="flex gap-4"><a href="#">Privacy Policy</a><a href="#">Help & Support</a></div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="movementModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8">
+        <div class="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div class="flex justify-between border-b p-5">
+                <div>
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-brand-700">Waste Movement</p>
+                    <h2 id="modalTransaction" class="mt-1 text-lg font-bold"></h2>
+                    <p id="modalMaterial" class="text-[11px] text-slate-500"></p>
+                </div><button id="closeModalButton" class="rounded-lg p-2 hover:bg-slate-100">✕</button>
+            </div>
+            <div class="p-5">
+                <div class="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+                    <div class="rounded-xl border p-4">
+                        <p class="text-[9px] font-bold uppercase text-slate-400">Source</p>
+                        <p id="modalSource" class="mt-2 text-[12px] font-bold"></p>
+                        <p id="modalSourceState" class="text-[10px] text-slate-500"></p>
+                    </div>
+                    <div class="text-xl text-brand-700">→</div>
+                    <div class="rounded-xl border p-4">
+                        <p class="text-[9px] font-bold uppercase text-slate-400">Destination</p>
+                        <p id="modalDestination" class="mt-2 text-[12px] font-bold"></p>
+                        <p id="modalDestinationState" class="text-[10px] text-slate-500"></p>
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Quantity</p>
+                        <p id="modalQuantity" class="text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Distance</p>
+                        <p id="modalDistance" class="text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Movement date</p>
+                        <p id="modalDate" class="text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Status</p>
+                        <p id="modalStatus" class="text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Transporter</p>
+                        <p id="modalTransporter" class="text-[12px] font-bold"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-3">
+                        <p class="text-[9px] text-slate-500">Vehicle</p>
+                        <p id="modalVehicle" class="text-[12px] font-bold"></p>
+                    </div>
+                </div>
+                <div class="mt-5 flex justify-end gap-2"><button id="modalCloseButton"
+                        class="compact-button border border-slate-300">Close</button><a href="government-analytics.html"
+                        class="compact-button bg-brand-700 text-white">Review Compliance</a></div>
+            </div>
+        </div>
+    </div>
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[80] hidden rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl">
+        <p class="text-[12px] font-bold">Export Complete</p>
+        <p id="toastMessage" class="mt-1 text-[10px] text-slate-500"></p>
+    </div>
+
+    <script>
+        const monitoringData = {
+            kpis: [{ label: 'Waste Generated', value: '28,540 T', icon: '♻', iconClass: 'bg-slate-100 text-slate-700', note: '+4.8%', noteClass: 'text-slate-600' }, { label: 'Waste Exchanged', value: '15,420 T', icon: '⇄', iconClass: 'bg-brand-100 text-brand-700', note: '+12.6%', noteClass: 'text-brand-700' }, { label: 'Waste Recovered', value: '9,850 T', icon: '✓', iconClass: 'bg-eco-100 text-eco-700', note: '67% recovery', noteClass: 'text-eco-700' }, { label: 'Active Movements', value: '164', icon: '◷', iconClass: 'bg-amber-100 text-amber-700', note: '11 pending review', noteClass: 'text-amber-700' }],
+            routes: [{ material: 'Steel Slag', route: 'Maharashtra → Gujarat', quantity: '420 T', progress: 88, color: 'bg-brand-600', text: 'text-brand-700' }, { material: 'Fly Ash', route: 'Gujarat → Karnataka', quantity: '680 T', progress: 72, color: 'bg-eco-600', text: 'text-eco-700' }, { material: 'Bagasse', route: 'Uttar Pradesh → Madhya Pradesh', quantity: '310 T', progress: 57, color: 'bg-violet-600', text: 'text-violet-700' }, { material: 'Plastic Waste', route: 'Tamil Nadu → Karnataka', quantity: '95 T', progress: 38, color: 'bg-amber-500', text: 'text-amber-700' }],
+            sectors: [{ name: 'Steel', value: 9200, color: 'bg-slate-800' }, { name: 'Power', value: 8000, color: 'bg-brand-700' }, { name: 'Cement', value: 6800, color: 'bg-eco-600' }, { name: 'Chemical', value: 5800, color: 'bg-violet-600' }, { name: 'Textile', value: 4700, color: 'bg-amber-500' }, { name: 'Others', value: 3900, color: 'bg-slate-400' }],
+            distribution: [{ name: 'Fly Ash', value: 31, color: 'bg-brand-700' }, { name: 'Industrial Slag', value: 24, color: 'bg-slate-800' }, { name: 'Organic Waste', value: 19, color: 'bg-eco-600' }, { name: 'Plastic Waste', value: 14, color: 'bg-violet-600' }, { name: 'Other Materials', value: 12, color: 'bg-amber-500' }],
+            movements: [
+                { id: 1, transaction: 'TXN-10482', material: 'Steel Slag', sector: 'Steel', source: 'ABC Steel Ltd.', sourceState: 'Maharashtra', destination: 'Green Cement Co.', destinationState: 'Gujarat', quantity: '420 T', distance: '610 km', date: '12 Nov 2026', status: 'In Transit', transporter: 'Bharat Logistics', vehicle: 'MH-12-AB-4582' },
+                { id: 2, transaction: 'TXN-10475', material: 'Fly Ash', sector: 'Power', source: 'Clean Energy Plant', sourceState: 'Gujarat', destination: 'Bharat Cement', destinationState: 'Karnataka', quantity: '680 T', distance: '840 km', date: '11 Nov 2026', status: 'Completed', transporter: 'Green Route Transport', vehicle: 'GJ-05-KL-2281' },
+                { id: 3, transaction: 'TXN-10461', material: 'Bagasse', sector: 'Sugar', source: 'Unity Sugar Mills', sourceState: 'Uttar Pradesh', destination: 'Bharat Paper Ltd.', destinationState: 'Madhya Pradesh', quantity: '310 T', distance: '525 km', date: '10 Nov 2026', status: 'Completed', transporter: 'Circular Freight Services', vehicle: 'UP-32-CD-1176' },
+                { id: 4, transaction: 'TXN-10452', material: 'Plastic Waste', sector: 'Textile', source: 'Sunrise Textiles', sourceState: 'Tamil Nadu', destination: 'Future Plastics', destinationState: 'Karnataka', quantity: '95 T', distance: '345 km', date: '09 Nov 2026', status: 'Pending', transporter: 'Not Assigned', vehicle: 'Not Assigned' },
+                { id: 5, transaction: 'TXN-10438', material: 'Paper Sludge', sector: 'Paper', source: 'Bharat Paper Ltd.', sourceState: 'Madhya Pradesh', destination: 'Eco Bricks Ltd.', destinationState: 'Maharashtra', quantity: '180 T', distance: '475 km', date: '08 Nov 2026', status: 'Delayed', transporter: 'National Cargo Services', vehicle: 'MP-09-ZX-6612' },
+                { id: 6, transaction: 'TXN-10421', material: 'Fly Ash', sector: 'Power', source: 'Western Thermal Plant', sourceState: 'Maharashtra', destination: 'Green Cement Co.', destinationState: 'Gujarat', quantity: '540 T', distance: '590 km', date: '07 Nov 2026', status: 'Completed', transporter: 'Bharat Logistics', vehicle: 'MH-14-PQ-8724' }
+            ]
+        };
+        const el = id => document.getElementById(id), movements = monitoringData.movements; function esc(v) { return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;') }
+        function renderKpis() { el('kpiGrid').innerHTML = monitoringData.kpis.map(k => `<article class="card card-hover kpi-card"><div class="flex items-start justify-between"><div class="kpi-icon ${k.iconClass}">${k.icon}</div><span class="kpi-note ${k.noteClass}">${k.note}</span></div><p class="kpi-label">${k.label}</p><p class="kpi-value">${k.value}</p></article>`).join('') }
+        function renderRoutes() { el('routeList').innerHTML = monitoringData.routes.map(r => `<div class="rounded-xl border p-3"><div class="flex justify-between"><div><p class="text-[12px] font-semibold">${r.material}</p><p class="text-[10px] text-slate-500">${r.route}</p></div><strong class="text-[11px] ${r.text}">${r.quantity}</strong></div><div class="mt-2 h-1.5 rounded-full bg-slate-100"><div class="h-full rounded-full ${r.color}" style="width:${r.progress}%"></div></div></div>`).join('') }
+        function renderCharts() { const max = Math.max(...monitoringData.sectors.map(s => s.value)); el('sectorChart').innerHTML = monitoringData.sectors.map(s => `<div class="flex h-full flex-1 items-end" title="${s.name}: ${s.value} T"><div class="w-full rounded-t ${s.color}" style="height:${s.value / max * 100}%"></div></div>`).join(''); el('sectorLabels').innerHTML = monitoringData.sectors.map(s => `<span>${s.name}</span>`).join(''); el('distributionBars').innerHTML = monitoringData.distribution.map(d => `<div><div class="mb-2 flex justify-between text-[11px]"><span>${d.name}</span><strong>${d.value}%</strong></div><div class="bar-track"><div class="bar-fill ${d.color}" style="width:${d.value}%"></div></div></div>`).join('') }
+        function statusClass(s) { return s === 'Completed' ? 'bg-eco-100 text-eco-700' : s === 'In Transit' ? 'bg-brand-100 text-brand-700' : s === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' }
+        function renderMovements() { const q = el('movementSearch').value.trim().toLowerCase(), type = el('wasteTypeFilter').value, sector = el('sectorFilter').value, state = el('stateFilter').value, status = el('statusFilter').value; const filtered = movements.filter(m => ([m.transaction, m.material, m.source, m.destination].join(' ').toLowerCase().includes(q)) && (type === 'all' || m.material === type) && (sector === 'all' || m.sector === sector) && (state === 'all' || m.sourceState === state) && (status === 'all' || m.status === status)); el('movementTableBody').innerHTML = filtered.map(m => `<tr><td><span class="rounded bg-slate-100 px-2 py-1 font-mono text-[9px] font-bold">${m.transaction}</span></td><td><p class="font-semibold">${m.material}</p><p class="text-[9px] text-slate-400">${m.sector}</p></td><td><p>${m.source}</p><p class="text-[9px] text-slate-400">${m.sourceState}</p></td><td><p>${m.destination}</p><p class="text-[9px] text-slate-400">${m.destinationState}</p></td><td class="font-bold">${m.quantity}</td><td>${m.distance}</td><td>${m.date}</td><td><span class="rounded-full px-2.5 py-1 text-[9px] font-bold ${statusClass(m.status)}">${m.status}</span></td><td class="text-right"><button class="view-button rounded-lg border border-brand-200 px-3 py-1.5 text-[10px] font-bold text-brand-700" data-id="${m.id}">View Details</button></td></tr>`).join(''); el('recordCount').textContent = `${filtered.length} movement${filtered.length === 1 ? '' : 's'}`; el('paginationText').textContent = filtered.length ? `Showing 1 to ${filtered.length} of ${filtered.length} movements` : 'Showing 0 movements'; el('tableContainer').classList.toggle('hidden', !filtered.length); el('emptyState').classList.toggle('hidden', !!filtered.length); document.querySelectorAll('.view-button').forEach(b => b.addEventListener('click', () => openModal(Number(b.dataset.id)))) }
+        function openModal(id) { const m = movements.find(x => x.id === id); if (!m) return;['Transaction', 'Material', 'Source', 'SourceState', 'Destination', 'DestinationState', 'Quantity', 'Distance', 'Date', 'Status', 'Transporter', 'Vehicle'].forEach(k => el('modal' + k).textContent = m[k.charAt(0).toLowerCase() + k.slice(1)]); el('movementModal').classList.add('open'); document.body.style.overflow = 'hidden' } function closeModal() { el('movementModal').classList.remove('open'); document.body.style.overflow = '' }
+        ['movementSearch', 'wasteTypeFilter', 'sectorFilter', 'stateFilter', 'statusFilter'].forEach(id => el(id).addEventListener(id === 'movementSearch' ? 'input' : 'change', renderMovements)); el('headerSearch').addEventListener('input', e => { el('movementSearch').value = e.target.value; renderMovements() }); el('resetFiltersButton').addEventListener('click', () => { el('movementSearch').value = ''; el('headerSearch').value = '';['wasteTypeFilter', 'sectorFilter', 'stateFilter', 'statusFilter'].forEach(id => el(id).value = 'all'); renderMovements() }); el('closeModalButton').addEventListener('click', closeModal); el('modalCloseButton').addEventListener('click', closeModal); el('movementModal').addEventListener('click', e => { if (e.target === el('movementModal')) closeModal() });
+        function exportCsv() { const h = ['Transaction', 'Material', 'Sector', 'Source', 'Source State', 'Destination', 'Destination State', 'Quantity', 'Distance', 'Date', 'Status', 'Transporter', 'Vehicle']; const rows = movements.map(m => [m.transaction, m.material, m.sector, m.source, m.sourceState, m.destination, m.destinationState, m.quantity, m.distance, m.date, m.status, m.transporter, m.vehicle]); const csv = [h, ...rows].map(r => r.map(c => '"' + String(c).replaceAll('"', '""') + '"').join(',')).join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'government-waste-monitoring.csv'; a.click(); URL.revokeObjectURL(url); showToast('Waste monitoring report was exported.') }; function showToast(m) { el('toastMessage').textContent = m; el('toast').classList.remove('hidden'); clearTimeout(window.t); window.t = setTimeout(() => el('toast').classList.add('hidden'), 3000) } el('exportButton').addEventListener('click', exportCsv);
+        const sidebar = el('sidebar'), overlay = el('mobileOverlay'), np = el('notificationPanel'), pm = el('profileMenu'); function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden' } function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = '' } el('openSidebarButton').addEventListener('click', openSidebar); el('closeSidebarButton').addEventListener('click', closeSidebar); overlay.addEventListener('click', closeSidebar); el('notificationButton').addEventListener('click', e => { e.stopPropagation(); np.classList.toggle('open'); pm.classList.remove('open') }); el('profileButton').addEventListener('click', e => { e.stopPropagation(); pm.classList.toggle('open'); np.classList.remove('open') }); np.addEventListener('click', e => e.stopPropagation()); pm.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { np.classList.remove('open'); pm.classList.remove('open') }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); np.classList.remove('open'); pm.classList.remove('open') } }); window.addEventListener('resize', () => { if (innerWidth >= 1024) closeSidebar() });
+        renderKpis(); renderRoutes(); renderCharts(); renderMovements();
+    </script>
+</body>
+
+</html>

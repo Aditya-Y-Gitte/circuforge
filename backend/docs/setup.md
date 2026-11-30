@@ -287,6 +287,54 @@ dotnet ef database update `
 
 ---
 
+## Seed Industry Mock Data
+
+The repeatable mock-data command creates a connected demo dataset across the
+business and reference tables for Sugar, Paper, Steel, and Cement. It includes
+demo login accounts, marketplace/exchange/transaction workflows, compliance,
+notifications, and registration-review examples. Security tokens and audit
+history are deliberately not seeded. Records use `DEMO-` identifiers;
+rerunning refreshes these records and resets their demo passwords without
+duplicating them.
+
+Run this only against an authorized development or test database that already
+has the current migrations applied. The command does not apply migrations.
+`ApplicationDbContext` currently uses the fixed `dev` schema; do not use this
+against staging or production.
+For an existing database, apply the
+`FixComplianceReviewReviewerForeignKey` migration before seeding so compliance
+reviews reference reviewers through `ReviewerUserId`.
+
+From the repository root, set the connection string for the database you
+intend to seed in the current PowerShell session. For an Aiven PostgreSQL
+database, replace every placeholder below with the values for your authorized
+development or test database:
+
+```powershell
+$env:ConnectionStrings__PostgresConnection = "Host=<AIVEN_HOST>;Port=<PORT>;Database=<DATABASE>;Username=<USERNAME>;Password=<ROTATED_DATABASE_PASSWORD>;SSL Mode=Require"
+
+# Preview the target; this does not seed data.
+.\backend\scripts\seed-mock-data.ps1 -WhatIf
+
+# Seed after confirming the preview identifies the intended dev/test database.
+.\backend\scripts\seed-mock-data.ps1
+```
+
+The script shows the target host and database and asks for confirmation before
+writing. Keep the connection string private; do not commit it or paste it into
+chat. The seeder generates a unique, cryptographically random password for
+each of the six demo accounts and prints the email/password pairs after the
+database save succeeds. Save the output securely; passwords are stored only as
+hashes in the database and cannot be recovered later. Rerunning the seed resets
+all six demo passwords and prints the newly generated values. The accounts are
+`demo.admin`, `demo.government`, and
+`demo.sugar`, `demo.paper`, `demo.steel`, and `demo.cement` at
+`circuforge.example.invalid`. The supported roles are `SUPER_ADMIN`,
+`GOVERNMENT_USER`, and `INDUSTRY_ADMIN`. Seeded document references are
+metadata only; no document files are created.
+
+---
+
 ## Run Application
 
 Build the application from the repository root:

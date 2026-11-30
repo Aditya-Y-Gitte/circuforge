@@ -30,9 +30,8 @@ public class LoginRequestDto
     /// Gets or sets the role selected for the authenticated session.
     /// </summary>
     /// <remarks>
-    /// Example values include SUPER_ADMIN, INDUSTRY_ADMIN,
-    /// PLANT_USER, GOVERNMENT_USER, COMPLIANCE_OFFICER,
-    /// and VIEWER.
+    /// Supported values are SUPER_ADMIN, INDUSTRY_ADMIN,
+    /// and GOVERNMENT_USER.
     /// </remarks>
     public string Role { get; set; }
         = string.Empty;

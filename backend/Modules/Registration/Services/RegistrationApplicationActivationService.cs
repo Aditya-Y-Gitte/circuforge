@@ -90,12 +90,12 @@ public sealed class RegistrationApplicationActivationService
         }
 
         var role = await _db.Roles.SingleOrDefaultAsync(existingRole =>
-            existingRole.Name == AuthRoles.OrganizationAdmin &&
+            existingRole.Name == AuthRoles.IndustryAdmin &&
             existingRole.IsActive &&
             !existingRole.IsDeleted,
             cancellationToken)
             ?? throw new InvalidOperationException(
-                $"The required role '{AuthRoles.OrganizationAdmin}' is not available.");
+                $"The required role '{AuthRoles.IndustryAdmin}' is not available.");
 
         var email = application.PrimaryContactEmail.Trim().ToLowerInvariant();
         var existingUser = await _db.Users.SingleOrDefaultAsync(user =>

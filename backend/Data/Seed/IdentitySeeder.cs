@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace backend.Data.Seed;
 
 /// <summary>
-/// Seeds Phase 1 and preserved legacy Circuforge roles and initial platform users.
+/// Seeds the supported Circuforge roles and initial administrative users.
 ///
 /// The operation is idempotent:
 /// existing roles, users, and role assignments are reused.
@@ -14,9 +14,9 @@ namespace backend.Data.Seed;
 public static class IdentitySeeder
 {
     /// <summary>
-    /// Creates platform roles, a Government Super Administrator, and a Government Officer.
+    /// Creates the supported roles, a Super Admin, and a Government User.
     /// </summary>
-    public static async Task SeedAsync(
+    public static async Task<IReadOnlyList<SeededAccountCredential>> SeedAsync(
         IServiceProvider serviceProvider,
         CancellationToken cancellationToken = default)
     {
@@ -37,7 +37,8 @@ public static class IdentitySeeder
             dbContext,
             cancellationToken);
 
-        await SeedUserAsync(
+        var credentials = new List<SeededAccountCredential>();
+        var superAdminCredential = await SeedUserAsync(
             dbContext,
             passwordHasher,
             new SeedUserRequest
@@ -45,23 +46,31 @@ public static class IdentitySeeder
                 FirstName = "Circuforge",
                 LastName = "Administrator",
                 Email = "admin@circuforge.com",
-                Password = "Admin@123456",
-                RoleName = AuthRoles.GovernmentSuperAdmin
+                RoleName = AuthRoles.SuperAdmin
             },
             cancellationToken);
+        if (superAdminCredential is not null)
+        {
+            credentials.Add(superAdminCredential);
+        }
 
-        await SeedUserAsync(
+        var governmentCredential = await SeedUserAsync(
             dbContext,
             passwordHasher,
             new SeedUserRequest
             {
                 FirstName = "Government",
-                LastName = "Officer",
+                LastName = "User",
                 Email = "government@circuforge.com",
-                Password = "Government@123456",
-                RoleName = AuthRoles.GovernmentOfficer
+                RoleName = AuthRoles.GovernmentUser
             },
             cancellationToken);
+        if (governmentCredential is not null)
+        {
+            credentials.Add(governmentCredential);
+        }
+
+        return credentials;
     }
 
     private static async Task SeedRolesAsync(
@@ -71,54 +80,19 @@ public static class IdentitySeeder
         var definitions = new[]
         {
             new RoleDefinition(
-                AuthRoles.GovernmentSuperAdmin,
-                "Government Super Administrator",
-                "Government platform administrator with full Phase 1 access."),
-
-            new RoleDefinition(
-                AuthRoles.GovernmentOfficer,
-                "Government Officer",
-                "Government officer with Phase 1 review and monitoring access."),
-
-            new RoleDefinition(
-                AuthRoles.OrganizationAdmin,
-                "Organization Administrator",
-                "Administrator for an approved participating organization."),
-
-            new RoleDefinition(
-                AuthRoles.OrganizationMember,
-                "Organization Member",
-                "Member with limited organization-level operational access."),
-
-            new RoleDefinition(
                 AuthRoles.SuperAdmin,
-                "Legacy Super Administrator",
-                "Legacy role retained for existing assignments; maps to Government Super Administrator access."),
-
-            new RoleDefinition(
-                AuthRoles.IndustryAdmin,
-                "Legacy Industry Administrator",
-                "Legacy role retained for existing assignments; maps to Organization Administrator access."),
-
-            new RoleDefinition(
-                AuthRoles.PlantUser,
-                "Legacy Plant User",
-                "Legacy role retained for existing assignments; maps to Organization Member access."),
+                "Super Admin",
+                "Platform administrator with full access."),
 
             new RoleDefinition(
                 AuthRoles.GovernmentUser,
-                "Legacy Government User",
-                "Legacy role retained for existing assignments; maps to Government Officer access."),
+                "Government User",
+                "Government access for review and monitoring workflows."),
 
             new RoleDefinition(
-                AuthRoles.ComplianceOfficer,
-                "Legacy Compliance Officer",
-                "Legacy role retained without an automatic Phase 1 privilege mapping."),
-
-            new RoleDefinition(
-                AuthRoles.Viewer,
-                "Legacy Viewer",
-                "Legacy role retained without an automatic Phase 1 privilege mapping.")
+                AuthRoles.IndustryAdmin,
+                "Industry Admin",
+                "Administrator and user access for a participating industry.")
         };
 
         var utcNow = DateTime.UtcNow;
@@ -157,7 +131,7 @@ public static class IdentitySeeder
             cancellationToken);
     }
 
-    private static async Task SeedUserAsync(
+    private static async Task<SeededAccountCredential?> SeedUserAsync(
         ApplicationDbContext dbContext,
         IPasswordHasher<User> passwordHasher,
         SeedUserRequest request,
@@ -187,9 +161,11 @@ public static class IdentitySeeder
                 cancellationToken);
 
         var utcNow = DateTime.UtcNow;
+        SeededAccountCredential? credential = null;
 
         if (user is null)
         {
+            var password = DemoPasswordGenerator.Generate();
             user = new User
             {
                 Id = Guid.NewGuid(),
@@ -209,13 +185,13 @@ public static class IdentitySeeder
             user.PasswordHash =
                 passwordHasher.HashPassword(
                     user,
-                    request.Password);
+                    password);
+            credential = new SeededAccountCredential(
+                email,
+                password);
 
             await dbContext.Users.AddAsync(
                 user,
-                cancellationToken);
-
-            await dbContext.SaveChangesAsync(
                 cancellationToken);
         }
         else
@@ -224,10 +200,6 @@ public static class IdentitySeeder
             user.EmailVerified = true;
             user.IsDeleted = false;
             user.UpdatedAt = utcNow;
-
-            // Existing passwords are intentionally not overwritten.
-            await dbContext.SaveChangesAsync(
-                cancellationToken);
         }
 
         var existingAssignment =
@@ -262,6 +234,7 @@ public static class IdentitySeeder
 
         await dbContext.SaveChangesAsync(
             cancellationToken);
+        return credential;
     }
 
     private sealed record RoleDefinition(
@@ -278,9 +251,6 @@ public static class IdentitySeeder
             = string.Empty;
 
         public string Email { get; init; }
-            = string.Empty;
-
-        public string Password { get; init; }
             = string.Empty;
 
         public string RoleName { get; init; }

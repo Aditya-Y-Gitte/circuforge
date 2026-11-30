@@ -62,7 +62,7 @@ public sealed class RegistrationApprovalProvisioningTests
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserIdHeader,
             Guid.NewGuid().ToString());
@@ -131,7 +131,7 @@ public sealed class RegistrationApprovalProvisioningTests
         var government = _factory.CreateClient();
         government.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         government.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserIdHeader,
             Guid.NewGuid().ToString());
@@ -153,7 +153,7 @@ public sealed class RegistrationApprovalProvisioningTests
         var submission = await SubmitPaperApplicationAsync();
         await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
-        var officer = CreateGovernmentOfficerClient();
+        var officer = CreateGovernmentUserClient();
 
         var review = await officer.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
@@ -221,7 +221,7 @@ public sealed class RegistrationApprovalProvisioningTests
         var submission = await SubmitPaperApplicationAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
 
-        var response = await CreateGovernmentOfficerClient().PostAsync(
+        var response = await CreateGovernmentUserClient().PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/approve",
             content: null);
 
@@ -248,7 +248,7 @@ public sealed class RegistrationApprovalProvisioningTests
         await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
         await SeedOperationalIdentityCollisionAsync(applicationId, identityField);
-        var officer = CreateGovernmentOfficerClient();
+        var officer = CreateGovernmentUserClient();
         var review = await officer.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
@@ -270,19 +270,19 @@ public sealed class RegistrationApprovalProvisioningTests
     [Fact]
     public async Task LegacyDirectApprovalRouteIsGone()
     {
-        var response = await CreateGovernmentOfficerClient().PostAsync(
+        var response = await CreateGovernmentUserClient().PostAsync(
             $"/api/v1/admin/industries/{Guid.NewGuid()}/approve",
             content: null);
 
         Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
     }
 
-    private HttpClient CreateGovernmentOfficerClient()
+    private HttpClient CreateGovernmentUserClient()
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         return client;
     }
 

@@ -76,9 +76,9 @@ public sealed class AuthorizationPipelineTests
     }
 
     [Fact]
-    public async Task OrganizationMemberCannotIssueAdministrativePasswordReset()
+    public async Task GovernmentUserCannotIssueAdministrativePasswordReset()
     {
-        var response = await CreateRoleClient(AuthRoles.OrganizationMember)
+        var response = await CreateRoleClient(AuthRoles.GovernmentUser)
             .PostAsync(
                 $"/api/auth/admin/password-reset/{Guid.NewGuid()}",
                 content: null);
@@ -121,45 +121,36 @@ public sealed class AuthorizationPipelineTests
     }
 
     [Fact]
-    public async Task OrganizationAdministratorCannotAccessGovernmentDashboard()
+    public async Task IndustryAdminCannotAccessGovernmentDashboard()
     {
-        var response = await CreateRoleClient(AuthRoles.OrganizationAdmin)
+        var response = await CreateRoleClient(AuthRoles.IndustryAdmin)
             .GetAsync("/api/government/dashboard");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task GovernmentOfficerCannotManageSectors()
+    public async Task GovernmentUserCannotManageSectors()
     {
-        var response = await CreateRoleClient(AuthRoles.GovernmentOfficer)
+        var response = await CreateRoleClient(AuthRoles.GovernmentUser)
             .GetAsync("/api/v1/admin/sectors");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task GovernmentSuperAdministratorCanManageSectors()
+    public async Task SuperAdminCanManageSectors()
     {
-        var response = await CreateRoleClient(AuthRoles.GovernmentSuperAdmin)
+        var response = await CreateRoleClient(AuthRoles.SuperAdmin)
             .GetAsync("/api/v1/admin/sectors");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
-    public async Task OrganizationMemberCannotAccessGovernmentDashboard()
+    public async Task GovernmentUserCanAccessGovernmentDashboard()
     {
-        var response = await CreateRoleClient(AuthRoles.OrganizationMember)
-            .GetAsync("/api/government/dashboard");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task GovernmentOfficerCanAccessGovernmentDashboard()
-    {
-        var response = await CreateRoleClient(AuthRoles.GovernmentOfficer)
+        var response = await CreateRoleClient(AuthRoles.GovernmentUser)
             .GetAsync("/api/government/dashboard");
 
         Assert.True(
@@ -168,36 +159,41 @@ public sealed class AuthorizationPipelineTests
     }
 
     [Fact]
-    public async Task OrganizationMemberCannotAccessAdministratorProfile()
+    public async Task IndustryAdminCanAccessIndustryProfile()
     {
-        var response = await CreateRoleClient(AuthRoles.OrganizationMember)
+        var industryId = Guid.NewGuid();
+        await _factory.SeedOrganizationsAsync(industryId, Guid.NewGuid());
+
+        var response = await CreateRoleClient(
+                AuthRoles.IndustryAdmin,
+                industryId)
             .GetAsync("/api/industry/profile");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
-    public async Task OrganizationMemberCannotVerifyTransactionPayments()
+    public async Task IndustryAdminIsAuthorizedToVerifyTransactionPayments()
     {
         var response = await CreateRoleClient(
-                AuthRoles.OrganizationMember,
+                AuthRoles.IndustryAdmin,
                 Guid.NewGuid())
             .PatchAsJsonAsync(
                 $"/api/transactions/{Guid.NewGuid()}/payments/{Guid.NewGuid()}/status",
                 new { status = "Paid" });
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task OrganizationPlantListIsScopedToClaimedOrganization()
+    public async Task IndustryPlantListIsScopedToClaimedIndustry()
     {
         var organizationA = Guid.NewGuid();
         var organizationB = Guid.NewGuid();
         await _factory.SeedOrganizationsAsync(organizationA, organizationB);
 
         var client = CreateRoleClient(
-            AuthRoles.OrganizationMember,
+            AuthRoles.IndustryAdmin,
             organizationA);
         var response = await client.GetAsync("/api/industry/plants");
         var content = await response.Content.ReadAsStringAsync();
@@ -229,7 +225,7 @@ public sealed class AuthorizationPipelineTests
 public sealed class IdentitySeederTests
 {
     [Fact]
-    public async Task SeedingIsIdempotentAndDoesNotReactivateLegacyRoles()
+    public async Task SeedingIsIdempotentAndCreatesOnlySupportedRoles()
     {
         var databaseName = Guid.NewGuid().ToString("N");
         var services = new ServiceCollection();
@@ -238,20 +234,11 @@ public sealed class IdentitySeederTests
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
         using var provider = services.BuildServiceProvider();
-        await IdentitySeeder.SeedAsync(provider);
+        var initialCredentials = await IdentitySeeder.SeedAsync(provider);
 
-        using (var changeScope = provider.CreateScope())
-        {
-            var db = changeScope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-            var legacyRole = await db.Roles.SingleAsync(role =>
-                role.Name == AuthRoles.ComplianceOfficer);
-            legacyRole.IsActive = false;
-            legacyRole.Description = "Preserved administrator decision.";
-            await db.SaveChangesAsync();
-        }
-
-        await IdentitySeeder.SeedAsync(provider);
+        var repeatedCredentials = await IdentitySeeder.SeedAsync(provider);
+        Assert.Equal(2, initialCredentials.Count);
+        Assert.Empty(repeatedCredentials);
 
         using var verificationScope = provider.CreateScope();
         var verificationDb = verificationScope.ServiceProvider
@@ -259,7 +246,15 @@ public sealed class IdentitySeederTests
         var roles = await verificationDb.Roles.ToListAsync();
         var assignments = await verificationDb.UserRoles.ToListAsync();
 
-        Assert.Equal(10, roles.Count);
+        Assert.Equal(
+            new[]
+            {
+                AuthRoles.GovernmentUser,
+                AuthRoles.IndustryAdmin,
+                AuthRoles.SuperAdmin
+            },
+            roles.Select(role => role.Name).OrderBy(name => name).ToArray());
+        Assert.Equal(2, await verificationDb.Users.CountAsync());
         Assert.Equal(
             assignments.Count,
             assignments.Select(assignment => new
@@ -267,12 +262,19 @@ public sealed class IdentitySeederTests
                 assignment.UserId,
                 assignment.RoleId
             }).Distinct().Count());
-        Assert.False(roles.Single(role =>
-            role.Name == AuthRoles.ComplianceOfficer).IsActive);
-        Assert.Equal(
-            "Preserved administrator decision.",
-            roles.Single(role => role.Name == AuthRoles.ComplianceOfficer)
-                .Description);
+        Assert.Equal(2, assignments.Count);
+        var passwordHasher = new PasswordHasher<User>();
+        foreach (var credential in initialCredentials)
+        {
+            var user = await verificationDb.Users.SingleAsync(
+                candidate => candidate.Email == credential.Email);
+            Assert.Equal(
+                PasswordVerificationResult.Success,
+                passwordHasher.VerifyHashedPassword(
+                    user,
+                    user.PasswordHash,
+                    credential.Password));
+        }
     }
 }
 
@@ -482,7 +484,7 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.OrganizationAdmin))
+        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.IndustryAdmin))
         {
             return;
         }
@@ -490,7 +492,7 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
         db.Roles.Add(new backend.Models.Identity.Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationAdmin,
+            Name = AuthRoles.IndustryAdmin,
             DisplayName = "Organization Administrator",
             IsActive = true,
             CreatedAt = DateTime.UtcNow

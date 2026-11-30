@@ -353,7 +353,7 @@ public class IndustryRegistrationService
                     user.UserRoles.Any(assignment =>
                         !assignment.IsDeleted &&
                         !assignment.Role.IsDeleted &&
-                        assignment.Role.Name == AuthRoles.OrganizationAdmin)),
+                        assignment.Role.Name == AuthRoles.IndustryAdmin)),
             SubmittedAt = application.CreatedAt,
             InformationRequests = await _context.RegistrationInformationRequests
                 .AsNoTracking()

@@ -8,13 +8,10 @@ namespace backend.Models.Identity;
 /// Controls application authorization
 /// and feature access.
 ///
-/// Examples:
+/// Supported role names:
 /// - SUPER_ADMIN
 /// - INDUSTRY_ADMIN
-/// - PLANT_USER
 /// - GOVERNMENT_USER
-/// - COMPLIANCE_OFFICER
-/// - VIEWER
 ///
 /// Roles are assigned to users
 /// through the UserRole bridge table.

@@ -13,8 +13,6 @@ public sealed class GovernmentAccessGuard : IGovernmentAccessGuard
     private static readonly HashSet<string> AllowedRoles = new(
         new[]
         {
-            AuthRoles.GovernmentSuperAdmin,
-            AuthRoles.GovernmentOfficer,
             AuthRoles.SuperAdmin,
             AuthRoles.GovernmentUser
         },

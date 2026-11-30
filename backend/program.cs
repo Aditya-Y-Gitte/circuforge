@@ -50,6 +50,35 @@ if (string.IsNullOrWhiteSpace(postgresConnectionString))
         "'ConnectionStrings:PostgresConnection'.");
 }
 
+if (
+    args.Length == 1 &&
+    args[0].Equals(
+        "seed-mock-data",
+        StringComparison.OrdinalIgnoreCase)
+)
+{
+    var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+        .UseNpgsql(postgresConnectionString)
+        .Options;
+
+    await using var dbContext =
+        new ApplicationDbContext(options);
+
+    var credentials = await MockDataSeeder.SeedAsync(dbContext);
+
+    Console.WriteLine(
+        "Circuforge demo data and accounts were seeded successfully.");
+    Console.WriteLine(
+        "Generated demo credentials (save them now; they are shown only for this run):");
+    foreach (var credential in credentials)
+    {
+        Console.WriteLine(
+            $"{credential.Email}: {credential.Password}");
+    }
+
+    return;
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(
     options =>
     {
@@ -511,7 +540,7 @@ if (
         StringComparison.OrdinalIgnoreCase)
 )
 {
-    await IdentitySeeder.SeedAsync(
+    var credentials = await IdentitySeeder.SeedAsync(
         app.Services);
 
     Console.ForegroundColor =
@@ -520,6 +549,16 @@ if (
     Console.WriteLine(
         "Roles and initial platform users " +
         "were seeded successfully.");
+    if (credentials.Count > 0)
+    {
+        Console.WriteLine(
+            "Generated initial-user credentials (save them now; they are shown only when created):");
+        foreach (var credential in credentials)
+        {
+            Console.WriteLine(
+                $"{credential.Email}: {credential.Password}");
+        }
+    }
 
     Console.ResetColor();
 

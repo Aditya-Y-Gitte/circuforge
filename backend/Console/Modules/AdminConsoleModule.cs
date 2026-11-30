@@ -193,15 +193,17 @@ public sealed class AdminConsoleModule
             "Loading assignable roles",
             () => roles.GetAllAsync(cancellationToken));
         var selectedRole = SelectRole(
-            availableRoles.Where(role => role.IsActive).ToList(),
+            availableRoles
+                .Where(role =>
+                    role.IsActive &&
+                    AuthRoles.IsSupported(role.Name))
+                .ToList(),
             "INITIAL ROLE");
         if (selectedRole is null) return;
 
-        var requiresOrganization =
-            selectedRole.Name.Equals(AuthRoles.OrganizationAdmin, StringComparison.OrdinalIgnoreCase) ||
-            selectedRole.Name.Equals(AuthRoles.OrganizationMember, StringComparison.OrdinalIgnoreCase) ||
-            selectedRole.Name.Equals(AuthRoles.IndustryAdmin, StringComparison.OrdinalIgnoreCase) ||
-            selectedRole.Name.Equals(AuthRoles.PlantUser, StringComparison.OrdinalIgnoreCase);
+        var requiresIndustry = selectedRole.Name.Equals(
+            AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
 
         ConsoleRenderer.Header("CREATE USER");
         System.Console.WriteLine(
@@ -214,7 +216,7 @@ public sealed class AdminConsoleModule
             Email = ConsolePrompt.RequiredEmail("Email"),
             Phone = EmptyToNull(ConsolePrompt.OptionalPhone("Phone")),
             RoleId = selectedRole.Id,
-            IndustryId = requiresOrganization
+            IndustryId = requiresIndustry
                 ? ConsolePrompt.GuidValue("Organization ID")
                 : ConsolePrompt.OptionalGuid("Organization ID")
         };
@@ -766,16 +768,7 @@ public sealed class AdminConsoleModule
     }
 
     private static bool IsSystemRole(string roleName) =>
-        roleName.Equals(AuthRoles.GovernmentSuperAdmin, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.GovernmentOfficer, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.OrganizationAdmin, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.OrganizationMember, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.IndustryAdmin, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.PlantUser, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.GovernmentUser, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.ComplianceOfficer, StringComparison.OrdinalIgnoreCase) ||
-        roleName.Equals(AuthRoles.Viewer, StringComparison.OrdinalIgnoreCase);
+        AuthRoles.IsSupported(roleName);
 
     private static string? EmptyToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

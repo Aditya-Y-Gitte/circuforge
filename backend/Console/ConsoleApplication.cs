@@ -210,9 +210,6 @@ public static class ConsoleApplication
         RenderSessionHeader(session);
 
         if (session.Role.Equals(
-                AuthRoles.GovernmentSuperAdmin,
-                StringComparison.OrdinalIgnoreCase) ||
-            session.Role.Equals(
                 AuthRoles.SuperAdmin,
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -228,9 +225,6 @@ public static class ConsoleApplication
         }
 
         if (session.Role.Equals(
-                AuthRoles.GovernmentOfficer,
-                StringComparison.OrdinalIgnoreCase) ||
-            session.Role.Equals(
                 AuthRoles.GovernmentUser,
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -380,14 +374,10 @@ public static class ConsoleApplication
                 "before accessing Industry services.");
         }
 
-        var isOrganizationAdmin =
-            session.Role.Equals(
-                AuthRoles.OrganizationAdmin,
-                StringComparison.OrdinalIgnoreCase) ||
-            session.Role.Equals(
-                AuthRoles.IndustryAdmin,
-                StringComparison.OrdinalIgnoreCase);
-        var options = isOrganizationAdmin
+        var isIndustryAdmin = session.Role.Equals(
+            AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
+        var options = isIndustryAdmin
             ? new[] { "Logout", "Industry Profile", "Industry operations" }
             : new[] { "Logout", "Industry operations" };
         var selection = ConsolePrompt.Menu(
@@ -405,7 +395,7 @@ public static class ConsoleApplication
 
                 break;
 
-            case 1 when isOrganizationAdmin:
+            case 1 when isIndustryAdmin:
                 // AsyncLocal-backed HttpContext can be lost when
                 // returning between asynchronous methods. Restore
                 // the console principal immediately before the
@@ -435,25 +425,9 @@ public static class ConsoleApplication
     private static bool IsIndustryRole(
         string role)
     {
-        return
-            role.Equals(
-                AuthRoles.OrganizationAdmin,
-                StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(
-                AuthRoles.OrganizationMember,
-                StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(
-                AuthRoles.IndustryAdmin,
-                StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(
-                AuthRoles.PlantUser,
-                StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(
-                AuthRoles.ComplianceOfficer,
-                StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(
-                AuthRoles.Viewer,
-                StringComparison.OrdinalIgnoreCase);
+        return role.Equals(
+            AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

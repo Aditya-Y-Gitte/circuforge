@@ -238,11 +238,11 @@ public sealed class RegistrationApplicationReviewService
             }
 
             var adminRole = await _db.Roles.SingleOrDefaultAsync(role =>
-                role.Name == AuthRoles.OrganizationAdmin &&
+                role.Name == AuthRoles.IndustryAdmin &&
                 role.IsActive &&
                 !role.IsDeleted)
                 ?? throw new InvalidOperationException(
-                    $"The required role '{AuthRoles.OrganizationAdmin}' is not available.");
+                    $"The required role '{AuthRoles.IndustryAdmin}' is not available.");
 
             var nameParts = application.PrimaryContactName.Split(
                 ' ',

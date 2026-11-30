@@ -20,10 +20,10 @@ public sealed class RegistrationReviewWorkflowTests
         _factory = factory;
 
     [Fact]
-    public async Task GovernmentOfficerCanRequestInformationWithSeparateRemarks()
+    public async Task GovernmentUserCanRequestInformationWithSeparateRemarks()
     {
         var applicationId = await SubmitPaperApplicationAsync();
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
 
         var queueResponse = await officerClient.GetAsync(
             "/api/v1/government/registration-applications");
@@ -110,7 +110,7 @@ public sealed class RegistrationReviewWorkflowTests
     public async Task ReviewEnforcesTheStatusTransitionMatrix()
     {
         var applicationId = await SubmitPaperApplicationAsync();
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
         var rejectRequest = new RejectRegistrationApplicationDto
         {
             ApplicantVisibleReason = "The registration cannot be accepted."
@@ -159,7 +159,7 @@ public sealed class RegistrationReviewWorkflowTests
             .Select(application => application.Id)
             .SingleAsync();
 
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
         await officerClient.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
@@ -264,12 +264,12 @@ public sealed class RegistrationReviewWorkflowTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private HttpClient CreateGovernmentOfficerClient()
+    private HttpClient CreateGovernmentUserClient()
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         return client;
     }
 

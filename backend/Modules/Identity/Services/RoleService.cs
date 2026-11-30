@@ -13,16 +13,9 @@ public sealed class RoleService : IRoleService
     private static readonly HashSet<string> SystemRoleNames =
         new(StringComparer.Ordinal)
         {
-            AuthRoles.GovernmentSuperAdmin,
-            AuthRoles.GovernmentOfficer,
-            AuthRoles.OrganizationAdmin,
-            AuthRoles.OrganizationMember,
             AuthRoles.SuperAdmin,
             AuthRoles.IndustryAdmin,
-            AuthRoles.PlantUser,
-            AuthRoles.GovernmentUser,
-            AuthRoles.ComplianceOfficer,
-            AuthRoles.Viewer
+            AuthRoles.GovernmentUser
         };
 
     private readonly ApplicationDbContext _db;
@@ -223,7 +216,6 @@ public sealed class RoleService : IRoleService
     }
 
     private bool IsPlatformAdministrator() =>
-        _currentUser.Role == AuthRoles.GovernmentSuperAdmin ||
         _currentUser.Role == AuthRoles.SuperAdmin;
 
     private void RequirePlatformAdministrator()

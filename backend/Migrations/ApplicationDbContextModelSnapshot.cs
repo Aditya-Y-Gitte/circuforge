@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130152440_AddRegistrationApplicantPassword";
+    public override string LastMigrationId => "20261130185600_FixComplianceReviewReviewerForeignKey";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -257,9 +257,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.Property<Guid>("ReviewerId")
-                    .HasColumnType("uuid");
-
                 b.Property<Guid>("ReviewerUserId")
                     .HasColumnType("uuid");
 
@@ -277,7 +274,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ComplianceSubmissionId");
 
-                b.HasIndex("ReviewerId");
+                b.HasIndex("ReviewerUserId");
 
                 b.ToTable("ComplianceReviews", "dev");
             });
@@ -2641,7 +2638,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasOne("backend.Models.Identity.User", "Reviewer")
                     .WithMany()
-                    .HasForeignKey("ReviewerId")
+                    .HasForeignKey("ReviewerUserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

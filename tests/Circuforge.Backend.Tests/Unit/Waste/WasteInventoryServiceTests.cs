@@ -91,7 +91,7 @@ public sealed class WasteInventoryServiceTests
         public bool IsAuthenticated => true;
         public Guid UserId => userId;
         public string Email => "admin@example.test";
-        public string Role => "ORGANIZATION_ADMIN";
+        public string Role => "INDUSTRY_ADMIN";
         public Guid? IndustryId => industryId;
     }
 }

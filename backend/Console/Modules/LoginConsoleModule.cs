@@ -31,16 +31,9 @@ public sealed class LoginConsoleModule
             "Choose the role assigned to your account. Your password will be masked as you type.");
         var supportedRoles = new[]
         {
-            AuthRoles.GovernmentSuperAdmin,
-            AuthRoles.GovernmentOfficer,
-            AuthRoles.OrganizationAdmin,
-            AuthRoles.OrganizationMember,
             AuthRoles.SuperAdmin,
-            AuthRoles.IndustryAdmin,
-            AuthRoles.PlantUser,
             AuthRoles.GovernmentUser,
-            AuthRoles.ComplianceOfficer,
-            AuthRoles.Viewer
+            AuthRoles.IndustryAdmin
         };
         var roleOptions = new[] { "Back" }
             .Concat(supportedRoles)

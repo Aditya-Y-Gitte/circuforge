@@ -35,23 +35,18 @@ public sealed class IndustryOperationsConsoleModule
         while (true)
         {
             claimsSession.Apply(session);
-            var isAdmin = HasRole(
+            var hasIndustryAccess = HasRole(
                 session,
-                AuthRoles.OrganizationAdmin,
                 AuthRoles.IndustryAdmin);
-            var hasOperationalAccess = isAdmin || HasRole(
-                session,
-                AuthRoles.OrganizationMember,
-                AuthRoles.PlantUser);
             var actions = new List<string> { "Back" };
-            if (hasOperationalAccess) actions.Add("Plants");
-            if (isAdmin) actions.Add("Industry documents");
-            if (isAdmin) actions.Add("Analytics");
+            if (hasIndustryAccess) actions.Add("Plants");
+            if (hasIndustryAccess) actions.Add("Industry documents");
+            if (hasIndustryAccess) actions.Add("Analytics");
             actions.Add("Notifications");
-            if (hasOperationalAccess) actions.Add("Waste and marketplace");
-            if (hasOperationalAccess) actions.Add("Exchange");
-            if (hasOperationalAccess) actions.Add("Transactions");
-            if (isAdmin) actions.Add("Compliance and reports");
+            if (hasIndustryAccess) actions.Add("Waste and marketplace");
+            if (hasIndustryAccess) actions.Add("Exchange");
+            if (hasIndustryAccess) actions.Add("Transactions");
+            if (hasIndustryAccess) actions.Add("Compliance and reports");
 
             var selection = ConsolePrompt.Menu("INDUSTRY OPERATIONS", actions.ToArray());
             if (selection == 0) return;

@@ -238,9 +238,7 @@ public sealed class RegistrationGovernmentNotificationTests
                     user.UserRoles.Any(assignment =>
                         !assignment.IsDeleted &&
                         assignment.Role.IsActive &&
-                        (assignment.Role.Name == AuthRoles.GovernmentOfficer ||
-                         assignment.Role.Name == AuthRoles.GovernmentSuperAdmin ||
-                         assignment.Role.Name == AuthRoles.GovernmentUser ||
+                        (assignment.Role.Name == AuthRoles.GovernmentUser ||
                          assignment.Role.Name == AuthRoles.SuperAdmin)))
                 .Select(user => user.Id)
                 .ToListAsync();
@@ -248,7 +246,7 @@ public sealed class RegistrationGovernmentNotificationTests
         var industryAdmin = _factory.CreateClient();
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.OrganizationHeader,
             industryId.ToString());
@@ -299,7 +297,7 @@ public sealed class RegistrationGovernmentNotificationTests
         var industryAdmin = _factory.CreateClient();
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.OrganizationHeader,
             industryId.ToString());
@@ -342,7 +340,7 @@ public sealed class RegistrationGovernmentNotificationTests
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserIdHeader,
             userId.ToString());
@@ -377,14 +375,14 @@ public sealed class RegistrationGovernmentNotificationTests
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var role = await db.Roles.SingleOrDefaultAsync(item =>
-            item.Name == AuthRoles.GovernmentOfficer);
+            item.Name == AuthRoles.GovernmentUser);
         if (role is null)
         {
             role = new Role
             {
                 Id = Guid.NewGuid(),
-                Name = AuthRoles.GovernmentOfficer,
-                DisplayName = "Government Officer",
+                Name = AuthRoles.GovernmentUser,
+                DisplayName = "Government User",
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };

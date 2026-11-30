@@ -24,7 +24,7 @@ public sealed class RegistrationActivationTests
         _factory = factory;
 
     [Fact]
-    public async Task ApprovedApplicantCanSignInAsOrganizationAdministratorAfterApproval()
+    public async Task ApprovedApplicantCanSignInAsIndustryAdminAfterApproval()
     {
         var submission = await SubmitAndApproveApplicationAsync();
         var tracked = await _factory.CreateClient().PostAsJsonAsync(
@@ -44,7 +44,7 @@ public sealed class RegistrationActivationTests
             item.ApplicationReference == submission.ApplicationReference);
         var user = await db.Users.SingleAsync(item =>
             item.Email == application.PrimaryContactEmail.ToLower());
-        var role = await db.Roles.SingleAsync(item => item.Name == AuthRoles.OrganizationAdmin);
+        var role = await db.Roles.SingleAsync(item => item.Name == AuthRoles.IndustryAdmin);
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 
         Assert.Equal(application.ApprovedIndustryId, user.IndustryId);
@@ -66,7 +66,7 @@ public sealed class RegistrationActivationTests
             {
                 Email = user.Email,
                 Password = ActivationPassword,
-                Role = AuthRoles.OrganizationAdmin
+                Role = AuthRoles.IndustryAdmin
             });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
@@ -100,13 +100,13 @@ public sealed class RegistrationActivationTests
             {
                 Email = application.PrimaryContactEmail,
                 Password = ActivationPassword,
-                Role = AuthRoles.OrganizationAdmin
+                Role = AuthRoles.IndustryAdmin
             });
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
 
     [Fact]
-    public async Task ActivationReplayDoesNotRestoreRemovedOrganizationAdministratorRole()
+    public async Task ActivationReplayDoesNotRestoreRemovedIndustryAdminRole()
     {
         var submission = await SubmitAndApproveApplicationAsync(legacyApplication: true);
         var request = ActivationRequestData.Create(submission, ActivationPassword);
@@ -128,7 +128,7 @@ public sealed class RegistrationActivationTests
                 .Select(item => item.Id)
                 .SingleAsync();
             roleId = await db.Roles
-                .Where(item => item.Name == AuthRoles.OrganizationAdmin)
+                .Where(item => item.Name == AuthRoles.IndustryAdmin)
                 .Select(item => item.Id)
                 .SingleAsync();
             var assignment = await db.UserRoles.SingleAsync(item =>
@@ -171,7 +171,7 @@ public sealed class RegistrationActivationTests
             {
                 Email = email,
                 Password = ActivationPassword,
-                Role = AuthRoles.OrganizationAdmin
+                Role = AuthRoles.IndustryAdmin
             });
         var session = await login.Content.ReadFromJsonAsync<LoginResponseDto>();
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
@@ -214,7 +214,7 @@ public sealed class RegistrationActivationTests
         var officer = _factory.CreateClient();
         officer.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
 
         var startReview = await officer.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
@@ -243,7 +243,7 @@ public sealed class RegistrationActivationTests
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.OrganizationAdmin))
+        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.IndustryAdmin))
         {
             return;
         }
@@ -251,7 +251,7 @@ public sealed class RegistrationActivationTests
         db.Roles.Add(new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationAdmin,
+            Name = AuthRoles.IndustryAdmin,
             DisplayName = "Organization Administrator",
             IsActive = true,
             CreatedAt = DateTime.UtcNow

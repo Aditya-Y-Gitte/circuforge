@@ -277,7 +277,7 @@ public sealed class RegistrationApplicationDocumentServiceTests
         public bool IsAuthenticated => true;
         public Guid UserId { get; } = Guid.NewGuid();
         public string Email => "officer@example.test";
-        public string Role => "GOVERNMENT_OFFICER";
+        public string Role => "GOVERNMENT_USER";
         public Guid? IndustryId => null;
     }
 

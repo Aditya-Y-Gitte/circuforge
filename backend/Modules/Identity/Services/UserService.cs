@@ -547,6 +547,12 @@ public sealed class UserService : IUserService
                 cancellationToken)
             ?? throw new KeyNotFoundException("Role was not found.");
 
+        if (!AuthRoles.IsSupported(role.Name))
+        {
+            throw new UnauthorizedAccessException(
+                "Only supported authentication roles can be assigned.");
+        }
+
         if (IsPlatformAdministrator())
         {
             if (IsPlatformRole(role.Name))
@@ -558,11 +564,10 @@ public sealed class UserService : IUserService
         else
         {
             RequireOrganizationAdministrator();
-            if (role.Name != AuthRoles.OrganizationMember &&
-                role.Name != AuthRoles.PlantUser)
+            if (role.Name != AuthRoles.IndustryAdmin)
             {
                 throw new UnauthorizedAccessException(
-                    "Organization administrators can only assign organization member roles.");
+                    "Industry administrators can only assign industry roles.");
             }
         }
 
@@ -588,27 +593,19 @@ public sealed class UserService : IUserService
     }
 
     private bool IsPlatformAdministrator() =>
-        _currentUser.Role == AuthRoles.GovernmentSuperAdmin ||
         _currentUser.Role == AuthRoles.SuperAdmin;
 
     private bool IsOrganizationAdministrator() =>
-        _currentUser.Role == AuthRoles.OrganizationAdmin ||
         _currentUser.Role == AuthRoles.IndustryAdmin;
 
     private static bool IsPlatformRole(string roleName) =>
-        roleName == AuthRoles.GovernmentSuperAdmin ||
         roleName == AuthRoles.SuperAdmin;
 
     private static bool RequiresOrganization(string roleName) =>
-        roleName == AuthRoles.OrganizationAdmin ||
-        roleName == AuthRoles.OrganizationMember ||
-        roleName == AuthRoles.IndustryAdmin ||
-        roleName == AuthRoles.PlantUser;
+        roleName == AuthRoles.IndustryAdmin;
 
     private static bool IsAdministratorRole(string roleName) =>
-        roleName == AuthRoles.GovernmentSuperAdmin ||
         roleName == AuthRoles.SuperAdmin ||
-        roleName == AuthRoles.OrganizationAdmin ||
         roleName == AuthRoles.IndustryAdmin;
 
     private async Task<bool> HasAnotherActiveAdministratorAsync(
@@ -617,12 +614,10 @@ public sealed class UserService : IUserService
         CancellationToken cancellationToken,
         Guid? ignoredAssignmentId = null)
     {
-        var organizationAdministrator =
-            roleName == AuthRoles.OrganizationAdmin ||
-            roleName == AuthRoles.IndustryAdmin;
+        var organizationAdministrator = roleName == AuthRoles.IndustryAdmin;
         var administratorRoles = organizationAdministrator
-            ? new[] { AuthRoles.OrganizationAdmin, AuthRoles.IndustryAdmin }
-            : new[] { AuthRoles.GovernmentSuperAdmin, AuthRoles.SuperAdmin };
+            ? new[] { AuthRoles.IndustryAdmin }
+            : new[] { AuthRoles.SuperAdmin };
         var assignments = _db.UserRoles.Where(userRole =>
             (userRole.UserId != user.Id ||
              (ignoredAssignmentId.HasValue &&

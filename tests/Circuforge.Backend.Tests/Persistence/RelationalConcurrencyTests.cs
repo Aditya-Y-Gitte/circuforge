@@ -101,7 +101,7 @@ public sealed class RelationalConcurrencyTests
                 UserId = user.Id,
                 User = user,
                 TokenHash = Convert.ToHexString(Guid.NewGuid().ToByteArray()),
-                Role = "GOVERNMENT_OFFICER",
+                Role = "GOVERNMENT_USER",
                 ExpiresAt = DateTime.UtcNow.AddHours(1)
             };
             context.AddRange(user, token);

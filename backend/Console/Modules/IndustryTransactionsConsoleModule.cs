@@ -51,7 +51,15 @@ public sealed class IndustryTransactionsConsoleModule
                     RenderTransaction,
                     async transaction => await ShowTransactionAsync(
                         transaction.Id,
-                        cancellationToken));
+                        cancellationToken),
+                    tableHeaders: ["#", "Transaction", "Seller", "Buyer", "Amount", "Status"],
+                    tableRow: (item, index) => [
+                        index.ToString(),
+                        item.TransactionNumber,
+                        item.SellerIndustryName,
+                        item.BuyerIndustryName,
+                        item.TotalAmount.ToString("N2"),
+                        item.Status.ToString()]);
             }
             else
             {

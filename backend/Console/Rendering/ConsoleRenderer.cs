@@ -7,6 +7,71 @@ namespace backend.ConsoleApp.Rendering;
 
 public static class ConsoleRenderer
 {
+    public static void Table(
+        IReadOnlyList<string> headers,
+        IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        ArgumentNullException.ThrowIfNull(headers);
+        ArgumentNullException.ThrowIfNull(rows);
+        if (headers.Count == 0)
+        {
+            throw new ArgumentException("At least one table column is required.", nameof(headers));
+        }
+
+        var columnWidths = headers
+            .Select((header, index) =>
+            {
+                var values = rows
+                    .Where(row => row.Count > index)
+                    .Select(row => row[index] ?? "-");
+                return Math.Max(
+                    header.Length,
+                    values.DefaultIfEmpty("-").Max(value => value.Length));
+            })
+            .ToArray();
+
+        void WriteSeparator()
+        {
+            System.Console.Write("+");
+            foreach (var width in columnWidths)
+            {
+                System.Console.Write("-");
+                System.Console.Write(new string('-', width));
+                System.Console.Write("-");
+                System.Console.Write("+");
+            }
+            System.Console.WriteLine();
+        }
+
+        void WriteRow(IReadOnlyList<string> values)
+        {
+            System.Console.Write("|");
+            for (var index = 0; index < headers.Count; index++)
+            {
+                var value = index < values.Count
+                    ? values[index]
+                    : "-";
+                var text = value ?? "-";
+                if (text.Length < columnWidths[index])
+                {
+                    text = text.PadRight(columnWidths[index]);
+                }
+                System.Console.Write($" {text} ");
+                System.Console.Write("|");
+            }
+            System.Console.WriteLine();
+        }
+
+        WriteSeparator();
+        WriteRow(headers);
+        WriteSeparator();
+        foreach (var row in rows)
+        {
+            WriteRow(row);
+        }
+        WriteSeparator();
+    }
+
     public static void Header(string title)
     {
         if (!System.Console.IsOutputRedirected)

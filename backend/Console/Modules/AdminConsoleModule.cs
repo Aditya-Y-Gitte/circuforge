@@ -568,7 +568,13 @@ public sealed class AdminConsoleModule
                     () => service.DeleteAsync(sector.Id));
                 ConsoleRenderer.Success("Sector deleted.");
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Name", "Description", "ID"],
+            tableRow: (sector, index) => [
+                index.ToString(),
+                sector.Name,
+                sector.Description ?? "-",
+                sector.Id.ToString()]);
     }
 
     private async Task RunUnitsAsync()
@@ -622,7 +628,14 @@ public sealed class AdminConsoleModule
                     () => service.DeleteAsync(unit.Id));
                 ConsoleRenderer.Success("Unit deleted.");
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Code", "Name", "Symbol", "ID"],
+            tableRow: (unit, index) => [
+                index.ToString(),
+                unit.Code,
+                unit.Name,
+                unit.Symbol ?? "-",
+                unit.Id.ToString()]);
     }
 
     private async Task RunWasteCategoriesAsync()
@@ -675,7 +688,13 @@ public sealed class AdminConsoleModule
                     () => service.DeleteAsync(category.Id));
                 ConsoleRenderer.Success("Waste category deleted.");
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Name", "Description", "ID"],
+            tableRow: (category, index) => [
+                index.ToString(),
+                category.Name,
+                category.Description ?? "-",
+                category.Id.ToString()]);
     }
 
     private static async Task RunCatalogAsync<T>(
@@ -685,7 +704,9 @@ public sealed class AdminConsoleModule
         Action<T, int> renderItem,
         Func<Task> createAsync,
         Func<T, Task> updateAsync,
-        Func<T, Task> deleteAsync)
+        Func<T, Task> deleteAsync,
+        IReadOnlyList<string>? tableHeaders = null,
+        Func<T, int, IReadOnlyList<string>>? tableRow = null)
     {
         while (true)
         {
@@ -699,9 +720,20 @@ public sealed class AdminConsoleModule
             }
             else
             {
-                for (var index = 0; index < items.Count; index++)
+                if (tableHeaders is not null && tableRow is not null)
                 {
-                    renderItem(items[index], index + 1);
+                    ConsoleRenderer.Table(
+                        tableHeaders,
+                        items
+                            .Select((item, index) => tableRow(item, index + 1))
+                            .ToList());
+                }
+                else
+                {
+                    for (var index = 0; index < items.Count; index++)
+                    {
+                        renderItem(items[index], index + 1);
+                    }
                 }
             }
 

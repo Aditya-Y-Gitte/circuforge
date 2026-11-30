@@ -101,7 +101,14 @@ public sealed class IndustryExchangeConsoleModule
                 }
 
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Target Industry", "Score", "Distance", "Confidence"],
+            tableRow: (item, index) => [
+                index.ToString(),
+                item.TargetIndustryName,
+                $"{item.CompatibilityScore}%",
+                $"{item.DistanceKm:N1} km",
+                item.MatchConfidence]);
     }
 
     private async Task CreateProposalAsync(
@@ -247,7 +254,16 @@ public sealed class IndustryExchangeConsoleModule
                 }
 
                 ConsoleRenderer.Pause();
-            });
+            },
+            tableHeaders: ["#", "Proposal", "Seller", "Buyer", "Quantity", "Status", "Expires"],
+            tableRow: (item, index) => [
+                index.ToString(),
+                item.Id.ToString(),
+                item.SellerIndustryName,
+                item.BuyerIndustryName,
+                item.ProposedQuantity.ToString("N2"),
+                item.Status,
+                item.ExpiryDate.ToString("yyyy-MM-dd")]);
     }
 
     private async Task AnalyzeCompatibilityAsync(CancellationToken cancellationToken)

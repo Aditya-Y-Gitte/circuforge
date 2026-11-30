@@ -10,7 +10,9 @@ public static class ConsoleListBrowser
         Func<T, string> searchableText,
         Action<T, int> renderItem,
         Func<T, Task>? openItemAsync = null,
-        int initialPageSize = 10)
+        int initialPageSize = 10,
+        IReadOnlyList<string>? tableHeaders = null,
+        Func<T, int, IReadOnlyList<string>>? tableRow = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(items);
@@ -53,9 +55,20 @@ public static class ConsoleListBrowser
             }
             else
             {
-                for (var index = 0; index < currentItems.Count; index++)
+                if (tableHeaders is not null && tableRow is not null)
                 {
-                    renderItem(currentItems[index], index + 1);
+                    ConsoleRenderer.Table(
+                        tableHeaders,
+                        currentItems
+                            .Select((item, index) => tableRow(item, index + 1))
+                            .ToList());
+                }
+                else
+                {
+                    for (var index = 0; index < currentItems.Count; index++)
+                    {
+                        renderItem(currentItems[index], index + 1);
+                    }
                 }
             }
 

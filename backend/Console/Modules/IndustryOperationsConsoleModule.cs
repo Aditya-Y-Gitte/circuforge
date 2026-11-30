@@ -117,7 +117,16 @@ public sealed class IndustryOperationsConsoleModule
                     plants,
                     plant => $"{plant.Name} {plant.PlantCode} {plant.PlantType} {plant.Address}",
                     RenderPlant,
-                    initialPageSize: 10);
+                    initialPageSize: 10,
+                    tableHeaders: ["#", "Name", "Code", "Type", "Status", "State", "Verification"],
+                    tableRow: (plant, index) => [
+                        index.ToString(),
+                        plant.Name,
+                        plant.PlantCode,
+                        plant.PlantType,
+                        plant.Status,
+                        plant.State,
+                        plant.IsVerified ? "Verified" : "Unverified"]);
             }
             else if (selection == 2)
             {
@@ -259,7 +268,15 @@ public sealed class IndustryOperationsConsoleModule
                     documents,
                     document => $"{document.DocumentName} {document.DocumentType} {document.Status}",
                     RenderDocument,
-                    initialPageSize: 10);
+                    initialPageSize: 10,
+                    tableHeaders: ["#", "Document", "Type", "Status", "Size", "Expiry"],
+                    tableRow: (item, index) => [
+                        index.ToString(),
+                        item.DocumentName,
+                        item.DocumentType,
+                        item.Status,
+                        $"{item.FileSize:N0} bytes",
+                        item.ExpiryDate?.ToString("yyyy-MM-dd") ?? "Not specified"]);
             }
             else if (selection == 2)
             {
@@ -494,7 +511,14 @@ public sealed class IndustryOperationsConsoleModule
                         }
 
                         ConsoleRenderer.Pause();
-                    });
+                    },
+                    tableHeaders: ["#", "Status", "Title", "Severity", "Created"],
+                    tableRow: (notification, index) => [
+                        index.ToString(),
+                        notification.IsRead ? "Read" : "Unread",
+                        notification.Title,
+                        notification.Severity.ToString(),
+                        notification.CreatedAt.ToLocalTime().ToString("g")]);
             }
             else if (selection == 2)
             {

@@ -151,6 +151,7 @@ public sealed class RegistrationApprovalProvisioningTests
     public async Task ApprovalProvisionsTheApplicationExactlyOnceAndRecordsItsAuditTrail()
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
         var officer = CreateGovernmentOfficerClient();
 
@@ -207,7 +208,11 @@ public sealed class RegistrationApprovalProvisioningTests
         Assert.Equal(1, await db.Industries.CountAsync(item => item.Id == industry.Id));
         Assert.Equal(1, await db.Plants.CountAsync(item => item.IndustryId == industry.Id));
         Assert.Equal(1, await db.ContactPersons.CountAsync(item => item.IndustryId == industry.Id));
-        Assert.False(await db.Users.AnyAsync(item => item.IndustryId == industry.Id));
+        var applicant = await db.Users.SingleAsync(item =>
+            item.IndustryId == industry.Id &&
+            item.Email == application.PrimaryContactEmail.ToLower());
+        Assert.False(string.IsNullOrWhiteSpace(applicant.PasswordHash));
+        Assert.Null(application.ApplicantPasswordHash);
     }
 
     [Fact]
@@ -240,6 +245,7 @@ public sealed class RegistrationApprovalProvisioningTests
         string identityField)
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
         await SeedOperationalIdentityCollisionAsync(applicationId, identityField);
         var officer = CreateGovernmentOfficerClient();

@@ -88,6 +88,38 @@ dotnet build
 dotnet run
 ```
 
+## Interactive service console
+
+From the repository root, start the terminal console with:
+
+```powershell
+dotnet run --project .\backend\backend.csproj -- console
+```
+
+The console uses the configured application database and existing application
+services. It supports login/logout, applicant registration tracking,
+registration-document uploads/downloads and replacements, information-request
+resubmission, and approved-account sign-in. Applicants choose a password during
+registration and can sign in with their primary-contact email and
+`OrganizationAdmin` role as soon as the application is approved. Applicants can
+track the review using their one-time reference and secret; pending applicants
+see the current status, while rejected applicants see the applicant-visible
+decision reason in their status history. Industry users can manage their
+profile, plants, documents, waste inventory, material passports, certificates,
+marketplace listings, favorites, inquiries, exchange recommendations and
+proposals, transactions, payments, shipments, transaction documents,
+compliance submissions and certificates, corrective actions, analytics,
+reports, notifications, and notification preferences. Platform administration
+covers users, roles, sectors, units, waste categories, and the legacy industry
+approval queue. Government users can review registration applications and
+documents, verify facilities, inspect industry/waste/compliance dashboards,
+manage notifications, and generate CSV reports. User creation displays a
+one-time password-reset code; verify the recipient independently and deliver
+the code only through a trusted channel. Direct legacy industry approval is
+retired and must be completed through Government registration-application
+review. Generated reports and downloaded documents are saved beneath
+`console-output/` in the current working directory.
+
 ---
 
 # Configuration

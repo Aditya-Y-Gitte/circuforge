@@ -16,9 +16,8 @@ using Microsoft.EntityFrameworkCore;
 namespace backend.Modules.Registration.Services;
 
 /// <summary>
-/// Activates the first administrator account after application approval.
-/// Possession of the application's tracking secret is required; no default
-/// password or externally delivered credential is created.
+/// Completes account activation for legacy approved applications that do not
+/// have a password hash from registration. The tracking secret is required.
 /// </summary>
 public sealed class RegistrationApplicationActivationService
     : IRegistrationApplicationActivationService

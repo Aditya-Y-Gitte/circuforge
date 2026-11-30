@@ -7,6 +7,7 @@ using backend.Modules.Identity;
 using backend.Services.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace backend.ConsoleApp;
 
@@ -32,6 +33,8 @@ public static class ConsoleApplication
         ArgumentNullException.ThrowIfNull(services);
 
         var session = new ConsoleSession();
+        var logger = services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Circuforge.Console");
 
         var httpContextAccessor =
             services.GetRequiredService<IHttpContextAccessor>();
@@ -49,8 +52,24 @@ public static class ConsoleApplication
             new IndustryRegistrationConsoleModule(
                 services);
 
+        var registrationApplicantModule =
+            new RegistrationApplicantConsoleModule(
+                services);
+
         var industryProfileModule =
             new IndustryProfileConsoleModule(
+                services);
+
+        var industryOperationsModule =
+            new IndustryOperationsConsoleModule(
+                services);
+
+        var adminModule =
+            new AdminConsoleModule(
+                services);
+
+        var governmentModule =
+            new GovernmentConsoleModule(
                 services);
 
         while (!cancellationToken.IsCancellationRequested)
@@ -62,6 +81,7 @@ public static class ConsoleApplication
                     await RunAnonymousMenuAsync(
                         loginModule,
                         registrationModule,
+                        registrationApplicantModule,
                         session,
                         claimsSession,
                         cancellationToken);
@@ -79,6 +99,9 @@ public static class ConsoleApplication
                     session,
                     claimsSession,
                     industryProfileModule,
+                    industryOperationsModule,
+                    adminModule,
+                    governmentModule,
                     cancellationToken);
             }
             catch (OperationCanceledException)
@@ -86,8 +109,16 @@ public static class ConsoleApplication
             {
                 break;
             }
+            catch (EndOfStreamException)
+            {
+                break;
+            }
             catch (Exception exception)
             {
+                logger.LogError(
+                    exception,
+                    "Console operation failed for role {Role}.",
+                    session.Role);
                 ConsoleRenderer.Error(exception);
                 ConsoleRenderer.Pause();
             }
@@ -107,6 +138,7 @@ public static class ConsoleApplication
     private static async Task RunAnonymousMenuAsync(
         LoginConsoleModule loginModule,
         IndustryRegistrationConsoleModule registrationModule,
+        RegistrationApplicantConsoleModule registrationApplicantModule,
         ConsoleSession session,
         ConsoleClaimsSession claimsSession,
         CancellationToken cancellationToken)
@@ -118,7 +150,8 @@ public static class ConsoleApplication
             "START",
             "Exit",
             "Login",
-            "Register Industry");
+            "Register Industry",
+            "Track registration");
 
         switch (choice)
         {
@@ -142,6 +175,11 @@ public static class ConsoleApplication
             case 2:
                 await registrationModule.RunAsync();
                 break;
+
+            case 3:
+                await registrationApplicantModule.RunAsync(
+                    cancellationToken);
+                break;
         }
     }
 
@@ -153,6 +191,9 @@ public static class ConsoleApplication
         ConsoleSession session,
         ConsoleClaimsSession claimsSession,
         IndustryProfileConsoleModule industryProfileModule,
+        IndustryOperationsConsoleModule industryOperationsModule,
+        AdminConsoleModule adminModule,
+        GovernmentConsoleModule governmentModule,
         CancellationToken cancellationToken)
     {
         RenderSessionHeader(session);
@@ -168,6 +209,8 @@ public static class ConsoleApplication
                 services,
                 session,
                 claimsSession,
+                adminModule,
+                governmentModule,
                 cancellationToken);
 
             return;
@@ -184,6 +227,7 @@ public static class ConsoleApplication
                 services,
                 session,
                 claimsSession,
+                governmentModule,
                 cancellationToken);
 
             return;
@@ -196,6 +240,7 @@ public static class ConsoleApplication
                 session,
                 claimsSession,
                 industryProfileModule,
+                industryOperationsModule,
                 cancellationToken);
 
             return;
@@ -244,14 +289,15 @@ public static class ConsoleApplication
         IServiceProvider services,
         ConsoleSession session,
         ConsoleClaimsSession claimsSession,
+        AdminConsoleModule adminModule,
+        GovernmentConsoleModule governmentModule,
         CancellationToken cancellationToken)
     {
         var selection = ConsolePrompt.Menu(
             "SUPER ADMIN MODULES",
             "Logout",
-            "Industry Approvals - coming next",
-            "Master Management - coming next",
-            "User Management - coming next");
+            "Platform administration",
+            "Government services");
 
         if (selection == 0)
         {
@@ -264,16 +310,14 @@ public static class ConsoleApplication
             return;
         }
 
-        System.Console.ForegroundColor =
-            ConsoleColor.Yellow;
-
-        System.Console.WriteLine(
-            "\nThe selected Super Admin module has not " +
-            "yet been added to the CLI.");
-
-        System.Console.ResetColor();
-
-        ConsoleRenderer.Pause();
+        if (selection == 1)
+        {
+            await adminModule.RunAsync(cancellationToken);
+        }
+        else
+        {
+            await governmentModule.RunAsync(cancellationToken);
+        }
     }
 
     /// <summary>
@@ -283,16 +327,13 @@ public static class ConsoleApplication
         IServiceProvider services,
         ConsoleSession session,
         ConsoleClaimsSession claimsSession,
+        GovernmentConsoleModule governmentModule,
         CancellationToken cancellationToken)
     {
         var selection = ConsolePrompt.Menu(
             "GOVERNMENT MODULES",
             "Logout",
-            "Government Dashboard - coming next",
-            "Industry Registry - coming next",
-            "Waste Monitoring - coming next",
-            "Compliance - coming next",
-            "Reports - coming next");
+            "Government services");
 
         if (selection == 0)
         {
@@ -305,16 +346,7 @@ public static class ConsoleApplication
             return;
         }
 
-        System.Console.ForegroundColor =
-            ConsoleColor.Yellow;
-
-        System.Console.WriteLine(
-            "\nThe selected Government module has not " +
-            "yet been added to the CLI.");
-
-        System.Console.ResetColor();
-
-        ConsoleRenderer.Pause();
+        await governmentModule.RunAsync(cancellationToken);
     }
 
     /// <summary>
@@ -325,6 +357,7 @@ public static class ConsoleApplication
         ConsoleSession session,
         ConsoleClaimsSession claimsSession,
         IndustryProfileConsoleModule industryProfileModule,
+        IndustryOperationsConsoleModule industryOperationsModule,
         CancellationToken cancellationToken)
     {
         if (!session.IndustryId.HasValue ||
@@ -336,10 +369,19 @@ public static class ConsoleApplication
                 "before accessing Industry services.");
         }
 
+        var isOrganizationAdmin =
+            session.Role.Equals(
+                AuthRoles.OrganizationAdmin,
+                StringComparison.OrdinalIgnoreCase) ||
+            session.Role.Equals(
+                AuthRoles.IndustryAdmin,
+                StringComparison.OrdinalIgnoreCase);
+        var options = isOrganizationAdmin
+            ? new[] { "Logout", "Industry Profile", "Industry operations" }
+            : new[] { "Logout", "Industry operations" };
         var selection = ConsolePrompt.Menu(
             "INDUSTRY SERVICE MODULES",
-            "Logout",
-            "Industry Profile");
+            options);
 
         switch (selection)
         {
@@ -352,7 +394,7 @@ public static class ConsoleApplication
 
                 break;
 
-            case 1:
+            case 1 when isOrganizationAdmin:
                 // AsyncLocal-backed HttpContext can be lost when
                 // returning between asynchronous methods. Restore
                 // the console principal immediately before the
@@ -363,6 +405,15 @@ public static class ConsoleApplication
                     session,
                     claimsSession);
 
+                break;
+
+            case 1:
+            case 2:
+                claimsSession.Apply(session);
+                await industryOperationsModule.RunAsync(
+                    session,
+                    claimsSession,
+                    cancellationToken);
                 break;
         }
     }
@@ -441,13 +492,15 @@ public static class ConsoleApplication
                 scope.ServiceProvider
                     .GetRequiredService<IAuthService>();
 
-            await authService.LogoutAsync(
-                new RefreshTokenDto
-                {
-                    RefreshToken =
-                        session.RefreshToken
-                },
-                cancellationToken);
+            await ConsoleRenderer.WithLoadingAsync(
+                "Ending session",
+                () => authService.LogoutAsync(
+                    new RefreshTokenDto
+                    {
+                        RefreshToken =
+                            session.RefreshToken
+                    },
+                    cancellationToken));
         }
 
         ConsoleRenderer.Success(

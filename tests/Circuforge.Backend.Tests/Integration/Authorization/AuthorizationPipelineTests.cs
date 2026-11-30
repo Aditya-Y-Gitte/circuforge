@@ -343,7 +343,9 @@ public sealed class RegistrationScopeTests
             ContactName = "Registration Contact",
             ContactEmail = $"contact-{Guid.NewGuid():N}@example.test",
             ContactPhone = "1000000001",
-            Designation = "Manager"
+            Designation = "Manager",
+            Password = RegistrationRequestData.Password,
+            ConfirmPassword = RegistrationRequestData.Password
         };
 }
 
@@ -474,6 +476,26 @@ public sealed class CircuforgeApplicationFactory : WebApplicationFactory<Program
         db.Sectors.Add(sector);
         await db.SaveChangesAsync();
         return sector.Id;
+    }
+
+    public async Task EnsureOrganizationAdminRoleAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.OrganizationAdmin))
+        {
+            return;
+        }
+
+        db.Roles.Add(new backend.Models.Identity.Role
+        {
+            Id = Guid.NewGuid(),
+            Name = AuthRoles.OrganizationAdmin,
+            DisplayName = "Organization Administrator",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
     }
 
     private static Industry Organization(Guid id, Guid sectorId, string suffix) => new()

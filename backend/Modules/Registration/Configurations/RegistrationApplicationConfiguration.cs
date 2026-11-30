@@ -22,6 +22,8 @@ public sealed class RegistrationApplicationConfiguration
         builder.Property(application => application.TrackingSecretHash)
             .HasMaxLength(64)
             .IsRequired();
+        builder.Property(application => application.ApplicantPasswordHash)
+            .HasMaxLength(512);
         builder.Property(application => application.Status)
             .HasMaxLength(50)
             .IsConcurrencyToken()

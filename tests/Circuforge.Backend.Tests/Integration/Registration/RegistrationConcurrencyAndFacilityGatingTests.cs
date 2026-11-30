@@ -26,6 +26,7 @@ public sealed class RegistrationConcurrencyTests
     public async Task ParallelApprovalRequestsConvergeOnOneProvisionedOrganization()
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
 
         var reviewResponse = await CreateGovernmentOfficerClient().PostAsync(
@@ -58,6 +59,7 @@ public sealed class RegistrationConcurrencyTests
     public async Task ParallelApproveAndRejectRequestsProduceOneDecisionAndOneConflict()
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
         var reviewResponse = await CreateGovernmentOfficerClient().PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",

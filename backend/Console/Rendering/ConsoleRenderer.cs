@@ -24,8 +24,61 @@ public static class ConsoleRenderer
     public static void Error(Exception exception)
     {
         System.Console.ForegroundColor = ConsoleColor.Red;
-        System.Console.WriteLine($"\nERROR: {exception.Message}");
+        System.Console.WriteLine($"\nERROR: {exception.GetBaseException().Message}");
         System.Console.ResetColor();
+    }
+
+    public static async Task<T> WithLoadingAsync<T>(
+        string operation,
+        Func<Task<T>> action)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(action);
+
+        System.Console.ForegroundColor = ConsoleColor.DarkGray;
+        System.Console.Write($"\n{operation}... ");
+        System.Console.ResetColor();
+
+        var completed = false;
+        try
+        {
+            var result = await action();
+            completed = true;
+            return result;
+        }
+        finally
+        {
+            System.Console.ForegroundColor =
+                completed ? ConsoleColor.Green : ConsoleColor.Red;
+            System.Console.WriteLine(completed ? "done" : "failed");
+            System.Console.ResetColor();
+        }
+    }
+
+    public static async Task WithLoadingAsync(
+        string operation,
+        Func<Task> action)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(action);
+
+        System.Console.ForegroundColor = ConsoleColor.DarkGray;
+        System.Console.Write($"\n{operation}... ");
+        System.Console.ResetColor();
+
+        var completed = false;
+        try
+        {
+            await action();
+            completed = true;
+        }
+        finally
+        {
+            System.Console.ForegroundColor =
+                completed ? ConsoleColor.Green : ConsoleColor.Red;
+            System.Console.WriteLine(completed ? "done" : "failed");
+            System.Console.ResetColor();
+        }
     }
 
     public static void Profile(IndustryProfileDto profile)

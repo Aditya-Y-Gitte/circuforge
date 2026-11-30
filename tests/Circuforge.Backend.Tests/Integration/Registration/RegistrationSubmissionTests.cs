@@ -4,7 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.Models.Identity;
 using backend.Models.Registration;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -47,6 +49,21 @@ public sealed class RegistrationSubmissionTests
                 Encoding.UTF8.GetBytes(submission.TrackingSecret))),
             application.TrackingSecretHash);
         Assert.NotEqual(submission.TrackingSecret, application.TrackingSecretHash);
+        Assert.False(string.IsNullOrWhiteSpace(application.ApplicantPasswordHash));
+        Assert.NotEqual(RegistrationRequestData.Password, application.ApplicantPasswordHash);
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+        var applicant = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = application.PrimaryContactEmail
+        };
+        Assert.NotEqual(
+            PasswordVerificationResult.Failed,
+            hasher.VerifyHashedPassword(
+                applicant,
+                application.ApplicantPasswordHash!,
+                RegistrationRequestData.Password));
+        Assert.False(await db.Users.AnyAsync());
         Assert.False(await db.Industries.AnyAsync());
         Assert.False(await db.Plants.AnyAsync());
         Assert.False(await db.ContactPersons.AnyAsync());
@@ -184,7 +201,9 @@ public sealed class RegistrationSubmissionTests
         "PlantNameLength",
         "ContactEmail",
         "ContactPhone",
-        "DesignationLength"
+        "DesignationLength",
+        "PasswordMismatch",
+        "PasswordPolicy"
     };
 
     [Theory]
@@ -273,6 +292,11 @@ public sealed class RegistrationSubmissionTests
             case "ContactEmail": request.ContactEmail = "not-an-email"; break;
             case "ContactPhone": request.ContactPhone = "phone"; break;
             case "DesignationLength": request.Designation = new string('D', 151); break;
+            case "PasswordMismatch": request.ConfirmPassword = "DifferentPassword@123"; break;
+            case "PasswordPolicy":
+                request.Password = "weak";
+                request.ConfirmPassword = "weak";
+                break;
             default:
                 throw new ArgumentOutOfRangeException(
                     nameof(invalidField),
@@ -284,6 +308,8 @@ public sealed class RegistrationSubmissionTests
 
 internal static class RegistrationRequestData
 {
+    public const string Password = "Registration@12345";
+
     public static RegisterIndustryRequestDTO Create(Guid sectorId) => new()
     {
         CompanyName = $"Registration {Guid.NewGuid():N}",
@@ -304,6 +330,8 @@ internal static class RegistrationRequestData
         ContactName = "Registration Contact",
         ContactEmail = $"contact-{Guid.NewGuid():N}@example.test",
         ContactPhone = "1000000001",
-        Designation = "Manager"
+        Designation = "Manager",
+        Password = Password,
+        ConfirmPassword = Password
     };
 }

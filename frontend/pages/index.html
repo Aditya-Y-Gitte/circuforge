@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="Circuforge connects industries, resource buyers and government authorities through one transparent circular economy platform.">
+  <title>Circuforge | Circular Economy Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: "#ecfdf5", 100: "#d1fae5", 200: "#a7f3d0",
+              300: "#6ee7b7", 400: "#34d399", 500: "#10b981",
+              600: "#059669", 700: "#047857", 800: "#065f46",
+              900: "#064e3b"
+            }
+          },
+          boxShadow: { soft: "0 20px 60px rgba(15,23,42,.08)" }
+        }
+      }
+    };
+  </script>
+
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 80px;
+    }
+
+    body {
+      font-family: Inter, Arial, Helvetica, sans-serif;
+    }
+
+    .hero-grid {
+      background-image: linear-gradient(rgba(15, 23, 42, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 23, 42, .035) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .mobile-menu {
+      display: none;
+    }
+
+    .mobile-menu.open {
+      display: block;
+    }
+
+    .nav-link.active {
+      color: #047857;
+    }
+
+    .nav-link.active::after {
+      width: 100%;
+    }
+
+    .nav-link {
+      position: relative;
+    }
+
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -10px;
+      width: 0;
+      height: 2px;
+      background: #047857;
+      transition: width .2s ease;
+    }
+
+    .nav-link:hover::after {
+      width: 100%;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    .float {
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-9px)
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto
+      }
+
+      .reveal {
+        opacity: 1;
+        transform: none
+      }
+
+      .float {
+        animation: none
+      }
+    }
+
+
+    /* Impact section */
+    .impact-card {
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        background-color 0.25s ease;
+    }
+
+    .impact-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .impact-card::after {
+      content: "";
+      position: absolute;
+      right: -35px;
+      bottom: -35px;
+      width: 100px;
+      height: 100px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .impact-chart-bar {
+      transform-origin: bottom;
+      animation: growBar 1s ease-out both;
+    }
+
+    @keyframes growBar {
+      from {
+        transform: scaleY(0);
+      }
+
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    /* Contact form validation */
+    .form-control {
+      transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+    }
+
+    .form-control.field-valid {
+      border-color: #10b981;
+      background-color: #f0fdf4;
+    }
+
+    .form-control.field-invalid {
+      border-color: #ef4444;
+      background-color: #fff7f7;
+    }
+
+    .form-control.field-invalid:focus {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+    }
+
+    .form-control.field-valid:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+    }
+
+    .field-error {
+      display: none;
+      margin-top: 6px;
+      color: #dc2626;
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .field-error.visible {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .field-success-icon {
+      display: none;
+    }
+
+    .field-valid+.field-success-icon {
+      display: flex;
+    }
+
+    #contactSubmitButton:disabled {
+      cursor: not-allowed;
+      background: #94a3b8;
+      box-shadow: none;
+      opacity: 0.75;
+      transform: none;
+    }
+
+    #contactSubmitButton:not(:disabled):hover {
+      background: #065f46;
+    }
+
+    /* =========================================================
+   COMPACT LANDING PAGE OVERRIDES
+========================================================= */
+
+    :root {
+      --header-height: 64px;
+    }
+
+    html {
+      scroll-padding-top: var(--header-height);
+    }
+
+    body {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Shared page width */
+    header>div:first-child,
+    main section>.relative.mx-auto,
+    main section>.mx-auto,
+    footer>.mx-auto {
+      max-width: 1180px !important;
+    }
+
+    /* =========================================================
+   COMPACT HEADER
+========================================================= */
+
+    header>div:first-child {
+      height: var(--header-height) !important;
+      padding-left: 18px !important;
+      padding-right: 18px !important;
+    }
+
+    header svg[width="46"] {
+      width: 38px;
+      height: 38px;
+    }
+
+    header .text-xl {
+      font-size: 17px !important;
+      line-height: 21px !important;
+    }
+
+    header .text-xs {
+      font-size: 10px !important;
+    }
+
+    header nav {
+      gap: 22px !important;
+    }
+
+    header .nav-link {
+      font-size: 13px;
+    }
+
+    .nav-link::after {
+      bottom: -7px;
+    }
+
+    header a[href="login.html"],
+    header a[href="signup.html"] {
+      padding: 8px 14px !important;
+      border-radius: 7px !important;
+      font-size: 12px !important;
+    }
+
+    /* Mobile menu */
+    #mobileMenu {
+      padding: 12px 16px !important;
+    }
+
+    #mobileMenu nav {
+      gap: 2px !important;
+    }
+
+    #mobileMenu nav>a {
+      padding: 8px 12px !important;
+      font-size: 13px;
+    }
+
+    #mobileMenu .mt-3 {
+      margin-top: 8px !important;
+    }
+
+    /* =========================================================
+   COMPACT HERO
+========================================================= */
+
+    #home>.relative.mx-auto {
+      gap: 36px !important;
+      padding: 54px 20px !important;
+    }
+
+    #home .mb-6 {
+      margin-bottom: 16px !important;
+    }
+
+    #home .inline-flex.rounded-full {
+      padding: 6px 12px !important;
+      font-size: 12px !important;
+    }
+
+    #home h1 {
+      max-width: 650px;
+      font-size: clamp(34px, 4vw, 50px) !important;
+      line-height: 1.12 !important;
+    }
+
+    #home h1+p {
+      margin-top: 16px !important;
+      max-width: 600px;
+      font-size: 15px !important;
+      line-height: 1.65 !important;
+    }
+
+    #home .mt-8 {
+      margin-top: 22px !important;
+    }
+
+    #home .mt-8 a {
+      padding: 10px 18px !important;
+      font-size: 13px !important;
+    }
+
+    #home .mt-10 {
+      margin-top: 26px !important;
+      padding-top: 16px !important;
+    }
+
+    #home .mt-10 .text-2xl {
+      font-size: 20px !important;
+    }
+
+    #home .rounded-3xl {
+      border-radius: 18px !important;
+      padding: 10px !important;
+    }
+
+    #home .float {
+      left: -10px !important;
+      bottom: 30px !important;
+      padding: 10px 12px !important;
+    }
+
+    #home .float p:first-child {
+      font-size: 12px;
+    }
+
+    #home .float p:last-child {
+      font-size: 10px !important;
+    }
+
+    /* Stakeholder strip */
+    #home+section {
+      padding-top: 20px !important;
+      padding-bottom: 20px !important;
+    }
+
+    #home+section>div {
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }
+
+    #home+section .mb-6 {
+      margin-bottom: 14px !important;
+      font-size: 11px !important;
+    }
+
+    #home+section .grid {
+      gap: 10px !important;
+    }
+
+    #home+section .grid>div {
+      padding: 12px !important;
+      border-radius: 9px !important;
+      font-size: 12px !important;
+    }
+
+    /* =========================================================
+   SHARED SECTION COMPACTNESS
+========================================================= */
+
+    #how-it-works,
+    #solutions,
+    #impact,
+    #about,
+    #contact {
+      padding-top: 54px !important;
+      padding-bottom: 54px !important;
+    }
+
+    #how-it-works>div,
+    #solutions>div,
+    #impact>div.relative,
+    #about>div,
+    #contact>div.relative {
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }
+
+    main section h2 {
+      font-size: clamp(26px, 3vw, 34px) !important;
+      line-height: 1.2 !important;
+    }
+
+    main section h3 {
+      line-height: 1.3 !important;
+    }
+
+    main section .tracking-widest {
+      font-size: 11px !important;
+      letter-spacing: 0.12em !important;
+    }
+
+    main section h2+p {
+      margin-top: 10px !important;
+      font-size: 15px !important;
+      line-height: 1.65 !important;
+    }
+
+    /* =========================================================
+   HOW IT WORKS
+========================================================= */
+
+    #how-it-works .mt-14 {
+      margin-top: 32px !important;
+    }
+
+    #how-it-works .grid {
+      gap: 14px !important;
+    }
+
+    #how-it-works article {
+      padding: 18px !important;
+      border-radius: 12px !important;
+    }
+
+    #how-it-works article>span {
+      font-size: 28px !important;
+    }
+
+    #how-it-works article h3 {
+      margin-top: 8px !important;
+      font-size: 17px !important;
+    }
+
+    #how-it-works article p {
+      margin-top: 8px !important;
+      font-size: 13px !important;
+      line-height: 1.55 !important;
+    }
+
+    /* =========================================================
+   SOLUTIONS
+========================================================= */
+
+    #solutions .mt-12 {
+      margin-top: 30px !important;
+    }
+
+    #solutions .grid {
+      gap: 16px !important;
+    }
+
+    #solutions article {
+      border-radius: 12px !important;
+    }
+
+    #solutions article>div {
+      padding: 20px !important;
+    }
+
+    #solutions article h3 {
+      margin-top: 8px !important;
+      font-size: 20px !important;
+    }
+
+    #solutions article h3+p {
+      margin-top: 7px !important;
+      font-size: 13px !important;
+      line-height: 1.55 !important;
+    }
+
+    #solutions article ul {
+      padding: 18px 20px !important;
+      font-size: 13px !important;
+    }
+
+    #solutions article ul.space-y-3> :not([hidden])~ :not([hidden]) {
+      margin-top: 8px !important;
+    }
+
+    /* =========================================================
+   COMPACT IMPACT SECTION
+========================================================= */
+
+    #impact .max-w-3xl {
+      max-width: 690px !important;
+    }
+
+    #impact .inline-flex {
+      padding: 6px 12px !important;
+      font-size: 11px !important;
+    }
+
+    #impact h2 {
+      margin-top: 14px !important;
+    }
+
+    #impact h2+p {
+      margin-top: 12px !important;
+      max-width: 650px !important;
+      font-size: 14px !important;
+      line-height: 1.6 !important;
+    }
+
+    #impact .mt-12 {
+      margin-top: 30px !important;
+    }
+
+    #impact .impact-card {
+      padding: 16px !important;
+      border-radius: 12px !important;
+    }
+
+    #impact .impact-card .h-12 {
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 9px !important;
+      font-size: 18px !important;
+    }
+
+    #impact .impact-card .rounded-full {
+      padding: 4px 8px !important;
+      font-size: 10px !important;
+    }
+
+    #impact .impact-card .mt-6 {
+      margin-top: 14px !important;
+    }
+
+    #impact .impact-card .text-3xl {
+      font-size: 23px !important;
+      line-height: 28px !important;
+    }
+
+    #impact .impact-card .mt-2 {
+      margin-top: 4px !important;
+      font-size: 12px !important;
+    }
+
+    #impact .impact-card .mt-5 {
+      margin-top: 12px !important;
+    }
+
+    #impact .mt-7 {
+      margin-top: 18px !important;
+    }
+
+    #impact .mt-7.grid {
+      gap: 16px !important;
+    }
+
+    #impact .mt-7.grid>article {
+      padding: 20px !important;
+      border-radius: 15px !important;
+    }
+
+    #impact .mt-7.grid h3 {
+      font-size: 18px !important;
+    }
+
+    #impact .mt-8 {
+      margin-top: 18px !important;
+    }
+
+    #impact .mt-8.rounded-2xl {
+      padding: 14px !important;
+      border-radius: 12px !important;
+    }
+
+    #impact .flex.h-64 {
+      height: 190px !important;
+      gap: 12px !important;
+    }
+
+    #impact .flex.h-64 p {
+      margin-top: 7px !important;
+      font-size: 10px !important;
+    }
+
+    #impact article:last-child .mt-7 {
+      margin-top: 18px !important;
+    }
+
+    #impact article:last-child .space-y-5> :not([hidden])~ :not([hidden]) {
+      margin-top: 11px !important;
+    }
+
+    #impact article:last-child .rounded-2xl {
+      padding: 12px !important;
+      border-radius: 10px !important;
+    }
+
+    #impact article:last-child .text-sm {
+      font-size: 12px !important;
+    }
+
+    #impact article:last-child .mt-6 {
+      margin-top: 14px !important;
+    }
+
+    /* =========================================================
+   ABOUT
+========================================================= */
+
+    #about .grid {
+      gap: 30px !important;
+    }
+
+    #about .mt-5 {
+      margin-top: 12px !important;
+    }
+
+    #about .mt-4 {
+      margin-top: 10px !important;
+    }
+
+    #about .text-lg {
+      font-size: 14px !important;
+      line-height: 1.7 !important;
+    }
+
+    #about .reveal.grid {
+      gap: 10px !important;
+    }
+
+    #about .reveal.grid>div {
+      padding: 16px !important;
+      border-radius: 12px !important;
+    }
+
+    #about .reveal.grid .text-3xl {
+      font-size: 22px !important;
+    }
+
+    #about .reveal.grid h3 {
+      margin-top: 9px !important;
+      font-size: 16px !important;
+    }
+
+    #about .reveal.grid p:last-child {
+      margin-top: 6px !important;
+      font-size: 12px !important;
+      line-height: 1.55 !important;
+    }
+
+    /* =========================================================
+   COMPACT CONTACT SECTION
+========================================================= */
+
+    #contact .grid {
+      gap: 28px !important;
+    }
+
+    #contact h2 {
+      font-size: 30px !important;
+    }
+
+    #contact h2+p {
+      margin-top: 10px !important;
+      font-size: 14px !important;
+      line-height: 1.65 !important;
+    }
+
+    #contact .mt-8.space-y-4 {
+      margin-top: 20px !important;
+    }
+
+    #contact .space-y-4> :not([hidden])~ :not([hidden]) {
+      margin-top: 10px !important;
+    }
+
+    #contact .space-y-4>div {
+      gap: 12px !important;
+      padding: 12px !important;
+      border-radius: 11px !important;
+    }
+
+    #contact .space-y-4 .h-11 {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 8px !important;
+      font-size: 13px !important;
+    }
+
+    #contact .space-y-4 p,
+    #contact .space-y-4 a {
+      font-size: 12px !important;
+    }
+
+    /* Contact form container */
+    #contactForm {
+      padding: 20px !important;
+      border-radius: 16px !important;
+    }
+
+    #contactForm .mb-7 {
+      margin-bottom: 18px !important;
+    }
+
+    #contactForm h3 {
+      font-size: 20px !important;
+    }
+
+    #contactForm h3+p {
+      margin-top: 5px !important;
+      font-size: 11px !important;
+    }
+
+    #contactForm .grid {
+      gap: 14px !important;
+    }
+
+    /* Form labels */
+    #contactForm label {
+      margin-bottom: 5px !important;
+      font-size: 12px !important;
+    }
+
+    /* Inputs, select, textarea */
+    #contactForm .form-control {
+      min-height: 40px;
+      border-radius: 7px !important;
+      padding: 9px 12px !important;
+      font-size: 13px !important;
+    }
+
+    #contactForm input.form-control {
+      padding-right: 36px !important;
+    }
+
+    #contactForm textarea.form-control {
+      min-height: 96px;
+      padding: 10px 12px !important;
+      line-height: 1.5 !important;
+    }
+
+    #contactForm select.form-control {
+      padding-right: 30px !important;
+    }
+
+    #contactForm .field-success-icon {
+      padding-right: 12px !important;
+      font-size: 12px !important;
+    }
+
+    #contactForm .field-error {
+      margin-top: 4px !important;
+      font-size: 10px !important;
+      line-height: 15px !important;
+    }
+
+    #contactForm .field-error.visible {
+      display: block;
+    }
+
+    /* Message label and count */
+    #contactForm .sm\\:col-span-2 .mb-2 {
+      margin-bottom: 5px !important;
+    }
+
+    #messageCharacterCount {
+      font-size: 10px !important;
+    }
+
+    /* Consent */
+    #contactForm>.mt-5 {
+      margin-top: 14px !important;
+    }
+
+    #contactForm>.mt-5 label {
+      gap: 9px !important;
+      padding: 11px !important;
+      border-radius: 9px !important;
+    }
+
+    #contactForm>.mt-5 label span {
+      font-size: 11px !important;
+      line-height: 1.5 !important;
+    }
+
+    /* Form result */
+    #contactNotice {
+      margin-top: 12px !important;
+      padding: 9px 12px !important;
+      font-size: 11px !important;
+    }
+
+    /* Submit area */
+    #contactForm>.mt-6 {
+      margin-top: 16px !important;
+      gap: 10px !important;
+      padding-top: 15px !important;
+    }
+
+    #formCompletionMessage {
+      font-size: 10px !important;
+    }
+
+    #contactSubmitButton {
+      padding: 9px 17px !important;
+      border-radius: 7px !important;
+      font-size: 12px !important;
+    }
+
+    /* Reduce focus ring */
+    #contactForm .form-control:focus {
+      --tw-ring-offset-width: 0;
+      --tw-ring-width: 3px;
+    }
+
+    /* =========================================================
+   CTA AND FOOTER
+========================================================= */
+
+    main>section.py-16 {
+      padding-top: 38px !important;
+      padding-bottom: 38px !important;
+    }
+
+    main>section.py-16 .rounded-3xl {
+      padding: 30px !important;
+      border-radius: 16px !important;
+    }
+
+    main>section.py-16 .gap-8 {
+      gap: 20px !important;
+    }
+
+    main>section.py-16 h2 {
+      margin-top: 8px !important;
+      font-size: 25px !important;
+    }
+
+    main>section.py-16 p {
+      margin-top: 8px !important;
+      font-size: 13px !important;
+    }
+
+    main>section.py-16 a {
+      padding: 9px 15px !important;
+      font-size: 12px !important;
+    }
+
+    /* Footer */
+    footer>div:first-child {
+      gap: 24px !important;
+      padding: 34px 20px !important;
+    }
+
+    footer .text-xl {
+      font-size: 17px !important;
+    }
+
+    footer .mt-4 {
+      margin-top: 10px !important;
+    }
+
+    footer .mt-5 {
+      margin-top: 12px !important;
+    }
+
+    footer .space-y-3> :not([hidden])~ :not([hidden]) {
+      margin-top: 7px !important;
+    }
+
+    footer p,
+    footer a,
+    footer li {
+      font-size: 11px !important;
+    }
+
+    footer>div:last-child>div {
+      padding: 13px 20px !important;
+    }
+
+    /* Back-to-top button */
+    #backToTop {
+      right: 16px !important;
+      bottom: 16px !important;
+      width: 38px !important;
+      height: 38px !important;
+      font-size: 13px !important;
+    }
+
+    /* =========================================================
+   LAPTOP OPTIMIZATION
+========================================================= */
+
+    @media (min-width: 1024px) and (max-width: 1366px) {
+
+      header>div:first-child,
+      main section>.relative.mx-auto,
+      main section>.mx-auto,
+      footer>.mx-auto {
+        max-width: 1080px !important;
+      }
+
+      header nav {
+        gap: 17px !important;
+      }
+
+      header .nav-link {
+        font-size: 12px;
+      }
+
+      #home>.relative.mx-auto {
+        gap: 28px !important;
+        padding-top: 45px !important;
+        padding-bottom: 45px !important;
+      }
+
+      #home h1 {
+        font-size: 42px !important;
+      }
+
+      #home .rounded-3xl svg {
+        max-height: 390px;
+      }
+
+      #impact .flex.h-64 {
+        height: 170px !important;
+      }
+    }
+
+    /* =========================================================
+   MOBILE
+========================================================= */
+
+    @media (max-width: 767px) {
+      body {
+        font-size: 13px;
+      }
+
+      #home>.relative.mx-auto,
+      #how-it-works,
+      #solutions,
+      #impact,
+      #about,
+      #contact {
+        padding-top: 42px !important;
+        padding-bottom: 42px !important;
+      }
+
+      #home h1 {
+        font-size: 32px !important;
+      }
+
+      main section h2,
+      #contact h2 {
+        font-size: 25px !important;
+      }
+
+      #contactForm {
+        padding: 16px !important;
+      }
+
+      #impact .flex.h-64 {
+        height: 155px !important;
+        gap: 7px !important;
+      }
+
+      main>section.py-16 .rounded-3xl {
+        padding: 22px !important;
+      }
+
+      footer>div:first-child {
+        padding-top: 28px !important;
+        padding-bottom: 28px !important;
+      }
+    }
+
+    /* Vertically align contact information with the form */
+    @media (min-width: 1024px) {
+      #contact>.relative>.grid {
+        align-items: center !important;
+      }
+
+      #contact .contact-info {
+        align-self: center;
+      }
+    }
+
+    @media (min-width: 1024px) {
+
+      #contact .contact-info,
+      #contactForm {
+        align-self: start;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-white text-slate-800">
+
+  <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
+      <a href="#home" class="flex items-center gap-3" aria-label="Circuforge home">
+        <svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true">
+          <rect width="46" height="46" rx="12" fill="#047857" />
+          <path
+            d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+            stroke="white" stroke-width="4" stroke-linecap="round" />
+          <path d="M27.6 11.8L32.3 16.1L27.2 19.8" stroke="#6EE7B7" stroke-width="3" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <path d="M17.5 26.3C21.9 20.2 27.2 20.3 29.9 21.1C26.9 28.8 22.2 29.5 17.5 26.3Z" fill="#A7F3D0" />
+        </svg>
+        <div>
+          <p class="text-xl font-bold leading-tight text-slate-900">Circuforge</p>
+          <p class="text-xs text-slate-500">Circular Economy Platform</p>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
+        <a href="#home" class="nav-link font-medium text-slate-700 hover:text-brand-700">Home</a>
+        <a href="#how-it-works" class="nav-link font-medium text-slate-700 hover:text-brand-700">How It Works</a>
+        <a href="#solutions" class="nav-link font-medium text-slate-700 hover:text-brand-700">Solutions</a>
+        <a href="#impact" class="nav-link font-medium text-slate-700 hover:text-brand-700">Impact</a>
+        <a href="#about" class="nav-link font-medium text-slate-700 hover:text-brand-700">About</a>
+        <a href="#contact" class="nav-link font-medium text-slate-700 hover:text-brand-700">Contact</a>
+      </nav>
+
+      <div class="hidden items-center gap-3 lg:flex">
+        <a href="login.html"
+          class="rounded-lg border border-slate-300 px-5 py-2.5 font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-700">Login</a>
+        <a href="signup.html"
+          class="rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white hover:bg-brand-800">Register Industry</a>
+      </div>
+
+      <button id="mobileMenuButton" type="button" aria-label="Open navigation menu" aria-expanded="false"
+        class="rounded-lg border border-slate-300 p-2 lg:hidden">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 6H20" />
+          <path d="M4 12H20" />
+          <path d="M4 18H20" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="mobileMenu" class="mobile-menu border-t border-slate-200 bg-white px-5 py-5 lg:hidden">
+      <nav class="flex flex-col gap-1" aria-label="Mobile navigation">
+        <a href="#home" class="rounded-lg px-4 py-3 hover:bg-slate-100">Home</a>
+        <a href="#how-it-works" class="rounded-lg px-4 py-3 hover:bg-slate-100">How It Works</a>
+        <a href="#solutions" class="rounded-lg px-4 py-3 hover:bg-slate-100">Solutions</a>
+        <a href="#impact" class="rounded-lg px-4 py-3 hover:bg-slate-100">Impact</a>
+        <a href="#about" class="rounded-lg px-4 py-3 hover:bg-slate-100">About</a>
+        <a href="#contact" class="rounded-lg px-4 py-3 hover:bg-slate-100">Contact</a>
+        <div class="mt-3 grid grid-cols-2 gap-3"><a href="login.html"
+            class="rounded-lg border border-slate-300 px-4 py-3 text-center font-semibold">Login</a><a
+            href="signup.html"
+            class="rounded-lg bg-brand-700 px-4 py-3 text-center font-semibold text-white">Register</a></div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="hero-grid relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-sky-50">
+      <div class="absolute -left-24 top-24 h-72 w-72 rounded-full bg-brand-200/40 blur-3xl"></div>
+      <div class="absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-sky-200/40 blur-3xl"></div>
+      <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 lg:grid-cols-2 lg:px-8 lg:py-28">
+        <div class="reveal">
+          <div
+            class="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-brand-500"></span>Smart and sustainable manufacturing
+          </div>
+          <h1 class="max-w-3xl text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl lg:text-6xl">Turning
+            industrial waste into <span class="text-brand-700">valuable resources</span></h1>
+          <p class="mt-6 max-w-2xl text-lg leading-8 text-slate-600">Circuforge connects manufacturing industries,
+            resource buyers and government authorities through one transparent circular economy platform.</p>
+          <div class="mt-8 flex flex-col gap-4 sm:flex-row"><a href="signup.html"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-7 py-3.5 font-bold text-white shadow-lg shadow-brand-700/20 hover:bg-brand-800">Register
+              Your Industry →</a><a href="#how-it-works"
+              class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-7 py-3.5 font-bold text-slate-700 hover:border-brand-600 hover:text-brand-700">See
+              How It Works</a></div>
+          <div class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-slate-200 pt-6">
+            <div>
+              <p class="text-2xl font-bold text-slate-900">250+</p>
+              <p class="mt-1 text-xs text-slate-500">Registered industries</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-slate-900">15K T</p>
+              <p class="mt-1 text-xs text-slate-500">Waste exchanged</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-slate-900">86%</p>
+              <p class="mt-1 text-xs text-slate-500">Compliance rate</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative reveal">
+          <div class="rounded-3xl border border-slate-200 bg-white p-4 shadow-soft">
+            <svg viewBox="0 0 680 520" class="h-auto w-full" xmlns="http://www.w3.org/2000/svg" role="img"
+              aria-label="Circular manufacturing illustration">
+              <defs>
+                <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ECFDF5" />
+                  <stop offset="1" stop-color="#E0F2FE" />
+                </linearGradient>
+              </defs>
+              <rect width="680" height="520" rx="28" fill="url(#bg)" />
+              <circle cx="570" cy="100" r="48" fill="#FDE68A" />
+              <path d="M0 340C120 260 210 320 300 365C390 410 480 290 680 340V520H0Z" fill="#A7F3D0" />
+              <path d="M0 390C160 330 280 430 420 390C520 360 600 390 680 370V520H0Z" fill="#34D399" />
+              <rect x="130" y="270" width="320" height="155" rx="10" fill="#1E293B" />
+              <path d="M130 290L220 230V290L310 230V290L400 230V290" fill="#475569" stroke="#475569" stroke-width="25"
+                stroke-linejoin="round" />
+              <rect x="184" y="150" width="42" height="120" rx="4" fill="#475569" />
+              <rect x="360" y="180" width="38" height="90" rx="4" fill="#64748B" />
+              <g fill="#BAE6FD">
+                <rect x="175" y="325" width="45" height="35" rx="4" />
+                <rect x="240" y="325" width="45" height="35" rx="4" />
+                <rect x="305" y="325" width="45" height="35" rx="4" />
+                <rect x="370" y="325" width="45" height="35" rx="4" />
+              </g>
+              <rect x="275" y="370" width="45" height="55" rx="4" fill="#94A3B8" />
+              <g fill="none" stroke="#047857" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M500 245C565 275 585 345 550 405" />
+                <path d="M550 405L552 367M550 405L518 386" />
+                <path d="M520 432C460 465 390 438 365 382" />
+                <path d="M365 382L396 405M365 382L369 421" />
+                <path d="M350 350C355 295 400 250 458 245" />
+                <path d="M458 245L425 265M458 245L430 224" />
+              </g>
+              <g>
+                <rect x="495" y="282" width="68" height="52" rx="8" fill="white" stroke="#CBD5E1" stroke-width="3" />
+                <path d="M518 308C525 291 537 294 541 301C536 316 526 317 518 308Z" fill="#059669" />
+                <rect x="470" y="407" width="75" height="54" rx="8" fill="white" stroke="#CBD5E1" stroke-width="3" />
+                <path d="M491 432H524M499 442H516" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
+                <rect x="335" y="280" width="70" height="54" rx="8" fill="white" stroke="#CBD5E1" stroke-width="3" />
+                <path d="M355 309L370 290L390 309" fill="none" stroke="#059669" stroke-width="5" />
+              </g>
+              <path d="M0 458C150 420 270 480 410 452C530 430 600 460 680 438V520H0Z" fill="#047857" />
+            </svg>
+          </div>
+          <div
+            class="float absolute -left-5 bottom-12 hidden rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:block">
+            <p class="font-bold text-slate-900">✓ Verified exchange</p>
+            <p class="text-xs text-slate-500">420 tonnes recovered</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="border-y border-slate-200 bg-white py-8">
+      <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        <p class="mb-6 text-center text-sm font-semibold uppercase tracking-wider text-slate-500">One platform for every
+          circular economy stakeholder</p>
+        <div class="grid grid-cols-2 gap-4 text-center sm:grid-cols-4">
+          <div class="rounded-xl border border-slate-200 px-4 py-5 font-bold text-slate-600">Manufacturing Industries
+          </div>
+          <div class="rounded-xl border border-slate-200 px-4 py-5 font-bold text-slate-600">Recycling Partners</div>
+          <div class="rounded-xl border border-slate-200 px-4 py-5 font-bold text-slate-600">Government Authorities
+          </div>
+          <div class="rounded-xl border border-slate-200 px-4 py-5 font-bold text-slate-600">Logistics Providers</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="bg-slate-50 py-20">
+      <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        <div class="mx-auto max-w-3xl text-center reveal">
+          <p class="text-sm font-bold uppercase tracking-widest text-brand-700">How it works</p>
+          <h2 class="mt-3 text-3xl font-extrabold text-slate-950 sm:text-4xl">From waste generation to resource recovery
+          </h2>
+          <p class="mt-4 text-lg text-slate-600">A transparent workflow makes industrial by-products discoverable,
+            exchangeable and traceable.</p>
+        </div>
+        <div class="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <article class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span
+              class="text-4xl font-black text-slate-100">01</span>
+            <h3 class="mt-3 text-xl font-bold text-slate-900">Register the industry</h3>
+            <p class="mt-3 leading-6 text-slate-600">Add company, plant, production, certification and sustainability
+              information.</p>
+          </article>
+          <article class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span
+              class="text-4xl font-black text-slate-100">02</span>
+            <h3 class="mt-3 text-xl font-bold text-slate-900">List available waste</h3>
+            <p class="mt-3 leading-6 text-slate-600">Publish quantity, quality, location, availability, certificates and
+              expected price.</p>
+          </article>
+          <article class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span
+              class="text-4xl font-black text-slate-100">03</span>
+            <h3 class="mt-3 text-xl font-bold text-slate-900">Find compatible matches</h3>
+            <p class="mt-3 leading-6 text-slate-600">Match suppliers with buyers using material, quantity, distance and
+              compliance criteria.</p>
+          </article>
+          <article class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span
+              class="text-4xl font-black text-slate-100">04</span>
+            <h3 class="mt-3 text-xl font-bold text-slate-900">Exchange and report</h3>
+            <p class="mt-3 leading-6 text-slate-600">Track transport, complete exchanges and record measurable
+              environmental impact.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="solutions" class="py-20">
+      <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        <div class="mx-auto max-w-3xl text-center reveal">
+          <p class="text-sm font-bold uppercase tracking-widest text-brand-700">Solutions</p>
+          <h2 class="mt-3 text-3xl font-extrabold text-slate-950 sm:text-4xl">Purpose-built portals for each participant
+          </h2>
+          <p class="mt-4 text-lg text-slate-600">Shared data, role-based controls and one consistent circular economy
+            workflow.</p>
+        </div>
+        <div class="mt-12 grid gap-7 lg:grid-cols-3">
+          <article class="reveal overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="bg-slate-900 p-7 text-white">
+              <p class="text-sm font-bold text-brand-300">PLATFORM GOVERNANCE</p>
+              <h3 class="mt-3 text-2xl font-bold">Super Admin</h3>
+              <p class="mt-2 text-slate-300">Manage masters, users, registrations, approvals and system analytics.</p>
+            </div>
+            <ul class="space-y-3 p-7">
+              <li>✓ Master and policy management</li>
+              <li>✓ Role and access control</li>
+              <li>✓ Industry approval workflow</li>
+              <li>✓ Analytics and reporting</li>
+            </ul>
+          </article>
+          <article class="reveal overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-sm">
+            <div class="bg-brand-700 p-7 text-white">
+              <p class="text-sm font-bold text-brand-200">MANUFACTURING</p>
+              <h3 class="mt-3 text-2xl font-bold">Industry & Plant</h3>
+              <p class="mt-2 text-brand-100">List by-products, find buyers and measure sustainability performance.</p>
+            </div>
+            <ul class="space-y-3 p-7">
+              <li>✓ Waste inventory and listings</li>
+              <li>✓ Marketplace and recommendations</li>
+              <li>✓ Exchange and transport tracking</li>
+              <li>✓ Compliance and ESG reporting</li>
+            </ul>
+          </article>
+          <article class="reveal overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+            <div class="bg-sky-800 p-7 text-white">
+              <p class="text-sm font-bold text-sky-200">PUBLIC OVERSIGHT</p>
+              <h3 class="mt-3 text-2xl font-bold">Government</h3>
+              <p class="mt-2 text-sky-100">Monitor industries, material flows, compliance and policy outcomes.</p>
+            </div>
+            <ul class="space-y-3 p-7">
+              <li>✓ Industry and plant registry</li>
+              <li>✓ Waste-flow monitoring</li>
+              <li>✓ Compliance analytics</li>
+              <li>✓ State and sector reports</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="impact" class="relative overflow-hidden bg-slate-950 py-20 text-white">
+      <!-- Decorative background -->
+      <div class="absolute -left-32 top-10 h-80 w-80 rounded-full bg-brand-600/20 blur-3xl"></div>
+
+      <div class="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-sky-600/10 blur-3xl"></div>
+
+      <div class="absolute inset-0 opacity-[0.06]">
+        <div class="h-full w-full" style="
+                background-image:
+                    linear-gradient(
+                        rgba(255, 255, 255, 0.3) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        rgba(255, 255, 255, 0.3) 1px,
+                        transparent 1px
+                    );
+                background-size: 42px 42px;
+            "></div>
+      </div>
+
+
+      <div class="relative mx-auto max-w-7xl px-5 lg:px-8">
+
+        <!-- Heading -->
+        <div class="mx-auto max-w-3xl text-center reveal">
+
+          <div
+            class="inline-flex items-center gap-2 rounded-full border border-brand-400/30 bg-brand-400/10 px-4 py-2 text-sm font-bold text-brand-300">
+
+            <span class="h-2 w-2 rounded-full bg-brand-400"></span>
+
+            Circular Economy Impact
+
+          </div>
+
+          <h2 class="mt-5 text-3xl font-extrabold sm:text-4xl lg:text-5xl">
+            Sustainability results that can be
+            <span class="text-brand-400">
+              measured and verified
+            </span>
+          </h2>
+
+          <p class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-300">
+            Monitor industrial waste recovery, carbon reduction,
+            resource exchanges and compliance performance from one
+            transparent platform.
+          </p>
+
+        </div>
+
+
+        <!-- Impact Statistics -->
+        <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+          <article class="impact-card reveal rounded-2xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
+
+            <div class="flex items-center justify-between">
+
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-400/15 text-2xl text-brand-300">
+                ♻
+              </div>
+
+              <span class="rounded-full bg-brand-400/10 px-3 py-1 text-xs font-bold text-brand-300">
+                +18.4%
+              </span>
+
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold">
+              9,850 T
+            </p>
+
+            <p class="mt-2 text-sm text-slate-400">
+              Industrial waste recovered
+            </p>
+
+            <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div class="h-full w-[86%] rounded-full bg-brand-400"></div>
+            </div>
+
+          </article>
+
+
+          <article class="impact-card reveal rounded-2xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
+
+            <div class="flex items-center justify-between">
+
+              <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-400/15 text-2xl text-sky-300">
+                ●
+              </div>
+
+              <span class="rounded-full bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-300">
+                Verified
+              </span>
+
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold">
+              2,450 T
+            </p>
+
+            <p class="mt-2 text-sm text-slate-400">
+              CO₂ emissions avoided
+            </p>
+
+            <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div class="h-full w-[74%] rounded-full bg-sky-400"></div>
+            </div>
+
+          </article>
+
+
+          <article class="impact-card reveal rounded-2xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
+
+            <div class="flex items-center justify-between">
+
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-400/15 text-2xl text-violet-300">
+                ◎
+              </div>
+
+              <span class="rounded-full bg-violet-400/10 px-3 py-1 text-xs font-bold text-violet-300">
+                +6.2%
+              </span>
+
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold">
+              67%
+            </p>
+
+            <p class="mt-2 text-sm text-slate-400">
+              Average resource recovery rate
+            </p>
+
+            <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div class="h-full w-[67%] rounded-full bg-violet-400"></div>
+            </div>
+
+          </article>
+
+
+          <article class="impact-card reveal rounded-2xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
+
+            <div class="flex items-center justify-between">
+
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/15 text-2xl text-amber-300">
+                ⇄
+              </div>
+
+              <span class="rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
+                Live
+              </span>
+
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold">
+              164
+            </p>
+
+            <p class="mt-2 text-sm text-slate-400">
+              Active material exchanges
+            </p>
+
+            <div class="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div class="h-full w-[79%] rounded-full bg-amber-400"></div>
+            </div>
+
+          </article>
+
+        </div>
+
+
+        <!-- Analytics Area -->
+        <div class="mt-7 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+
+          <!-- Chart -->
+          <article class="reveal rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur sm:p-8">
+
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+              <div>
+                <p class="text-sm text-slate-400">
+                  Waste exchange volume
+                </p>
+
+                <h3 class="mt-1 text-xl font-bold">
+                  Monthly recovery performance
+                </h3>
+              </div>
+
+              <div
+                class="flex items-center gap-2 rounded-lg bg-brand-400/10 px-3 py-2 text-sm font-bold text-brand-300">
+
+                <span class="h-2 w-2 animate-pulse rounded-full bg-brand-400"></span>
+
+                Live metrics
+
+              </div>
+
+            </div>
+
+
+            <div class="mt-8 rounded-2xl bg-white p-5 text-slate-800">
+
+              <div class="flex h-64 items-end gap-3 sm:gap-5">
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[32%] rounded-t-lg bg-brand-200 transition hover:bg-brand-300">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      740 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    Jan
+                  </p>
+                </div>
+
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[46%] rounded-t-lg bg-brand-300 transition hover:bg-brand-400">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      980 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    Feb
+                  </p>
+                </div>
+
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[40%] rounded-t-lg bg-brand-300 transition hover:bg-brand-400">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      860 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    Mar
+                  </p>
+                </div>
+
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[61%] rounded-t-lg bg-brand-400 transition hover:bg-brand-500">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      1,260 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    Apr
+                  </p>
+                </div>
+
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[77%] rounded-t-lg bg-brand-500 transition hover:bg-brand-600">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      1,580 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    May
+                  </p>
+                </div>
+
+
+                <div class="group flex h-full flex-1 flex-col justify-end">
+                  <div
+                    class="impact-chart-bar relative h-[94%] rounded-t-lg bg-brand-700 transition hover:bg-brand-800">
+
+                    <span
+                      class="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[10px] text-white group-hover:block">
+                      1,940 T
+                    </span>
+
+                  </div>
+
+                  <p class="mt-3 text-center text-xs text-slate-500">
+                    Jun
+                  </p>
+                </div>
+
+              </div>
+
+            </div>
+
+          </article>
+
+
+          <!-- Environmental Outcomes -->
+          <article
+            class="reveal rounded-3xl border border-white/10 bg-gradient-to-br from-brand-700/35 to-white/[0.05] p-6 backdrop-blur sm:p-8">
+
+            <p class="text-sm font-bold uppercase tracking-widest text-brand-300">
+              Environmental outcomes
+            </p>
+
+            <h3 class="mt-3 text-2xl font-bold">
+              Every exchange creates measurable value
+            </h3>
+
+            <div class="mt-7 space-y-5">
+
+              <div class="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-slate-300">
+                    Landfill diversion
+                  </span>
+
+                  <strong class="text-brand-300">
+                    78%
+                  </strong>
+                </div>
+
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div class="h-full w-[78%] rounded-full bg-brand-400"></div>
+                </div>
+
+              </div>
+
+
+              <div class="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-slate-300">
+                    Resource utilization
+                  </span>
+
+                  <strong class="text-sky-300">
+                    71%
+                  </strong>
+                </div>
+
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div class="h-full w-[71%] rounded-full bg-sky-400"></div>
+                </div>
+
+              </div>
+
+
+              <div class="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-slate-300">
+                    Compliance performance
+                  </span>
+
+                  <strong class="text-amber-300">
+                    86%
+                  </strong>
+                </div>
+
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div class="h-full w-[86%] rounded-full bg-amber-400"></div>
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <div class="mt-6 rounded-2xl border border-brand-300/20 bg-brand-300/10 p-4">
+
+              <p class="text-sm font-semibold text-brand-200">
+                Current platform result
+              </p>
+
+              <p class="mt-2 text-sm leading-6 text-slate-300">
+                A total of 3,248 completed transactions have kept
+                reusable industrial materials within the production
+                economy.
+              </p>
+
+            </div>
+
+          </article>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- <section id="impact" class="bg-slate-950 py-20 text-white">
+    <div class="mx-auto max-w-7xl px-5 lg:px-8"><div class="grid items-center gap-12 lg:grid-cols-2"><div class="reveal"><p class="text-sm font-bold uppercase tracking-widest text-brand-400">Impact</p><h2 class="mt-4 text-3xl font-extrabold sm:text-4xl">Make sustainability performance measurable</h2><p class="mt-5 text-lg leading-8 text-slate-300">Track waste diversion, resource recovery, carbon reduction, water savings and marketplace outcomes across industries.</p><div class="mt-8 grid grid-cols-2 gap-4"><div class="rounded-xl bg-white/10 p-5"><p class="text-3xl font-extrabold">9,850 T</p><p class="mt-1 text-sm text-slate-400">Waste recovered</p></div><div class="rounded-xl bg-white/10 p-5"><p class="text-3xl font-extrabold">2,450 T</p><p class="mt-1 text-sm text-slate-400">CO₂ avoided</p></div><div class="rounded-xl bg-white/10 p-5"><p class="text-3xl font-extrabold">67%</p><p class="mt-1 text-sm text-slate-400">Average recovery rate</p></div><div class="rounded-xl bg-white/10 p-5"><p class="text-3xl font-extrabold">164</p><p class="mt-1 text-sm text-slate-400">Active material flows</p></div></div></div>
+        <div class="reveal rounded-2xl border border-white/10 bg-white/5 p-6"><div class="flex items-center justify-between"><div><p class="text-sm text-slate-400">Waste exchange volume</p><p class="mt-1 text-xl font-bold">Monthly performance</p></div><span class="rounded-lg bg-brand-500/20 px-3 py-2 text-sm text-brand-300">Live metrics</span></div><div class="mt-6 flex h-64 items-end gap-4 rounded-xl bg-white p-5"><div class="flex-1"><div class="h-16 rounded-t bg-brand-200"></div><p class="mt-2 text-center text-xs text-slate-500">Jan</p></div><div class="flex-1"><div class="h-24 rounded-t bg-brand-300"></div><p class="mt-2 text-center text-xs text-slate-500">Feb</p></div><div class="flex-1"><div class="h-20 rounded-t bg-brand-300"></div><p class="mt-2 text-center text-xs text-slate-500">Mar</p></div><div class="flex-1"><div class="h-32 rounded-t bg-brand-400"></div><p class="mt-2 text-center text-xs text-slate-500">Apr</p></div><div class="flex-1"><div class="h-40 rounded-t bg-brand-500"></div><p class="mt-2 text-center text-xs text-slate-500">May</p></div><div class="flex-1"><div class="h-52 rounded-t bg-brand-600"></div><p class="mt-2 text-center text-xs text-slate-500">Jun</p></div></div></div>
+      </div>
+    </div>
+  </section> -->
+
+    <section id="about" class="py-20">
+      <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        <div class="grid items-center gap-12 lg:grid-cols-2">
+          <div class="reveal">
+            <p class="text-sm font-bold uppercase tracking-widest text-brand-700">About Circuforge</p>
+            <h2 class="mt-3 text-3xl font-extrabold text-slate-950 sm:text-4xl">A digital foundation for industrial
+              circularity</h2>
+            <p class="mt-5 text-lg leading-8 text-slate-600">Circuforge is designed to reduce the friction between waste
+              generators, resource consumers and regulators. The platform creates a trusted record of listings,
+              exchanges, compliance evidence and environmental impact.</p>
+            <p class="mt-4 leading-7 text-slate-600">The result is a practical industrial symbiosis network where
+              blast-furnace slag can support cement production, bagasse can support paper manufacturing and fly ash can
+              support construction applications.</p>
+          </div>
+          <div class="reveal grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+              <p class="text-3xl">♻</p>
+              <h3 class="mt-4 text-lg font-bold">Circular by design</h3>
+              <p class="mt-2 text-sm leading-6 text-slate-600">Workflows focus on reuse, recovery and landfill
+                diversion.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+              <p class="text-3xl">✓</p>
+              <h3 class="mt-4 text-lg font-bold">Compliance aware</h3>
+              <p class="mt-2 text-sm leading-6 text-slate-600">Documents, audits and regulatory status remain connected.
+              </p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+              <p class="text-3xl">◎</p>
+              <h3 class="mt-4 text-lg font-bold">Location intelligent</h3>
+              <p class="mt-2 text-sm leading-6 text-slate-600">Distance and logistics inform practical material matches.
+              </p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+              <p class="text-3xl">▥</p>
+              <h3 class="mt-4 text-lg font-bold">Evidence driven</h3>
+              <p class="mt-2 text-sm leading-6 text-slate-600">Dashboards convert activity into usable impact
+                indicators.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="relative overflow-hidden bg-brand-50 py-20">
+      <div class="absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-brand-200/40 blur-3xl"></div>
+
+      <div class="absolute -right-24 top-0 h-72 w-72 rounded-full bg-sky-200/40 blur-3xl"></div>
+
+
+      <div class="relative mx-auto max-w-7xl px-5 lg:px-8">
+
+        <div class="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+
+          <!-- Contact Information -->
+          <div class="contact-info reveal">
+
+            <p class="text-sm font-bold uppercase tracking-widest text-brand-700">
+              Contact
+            </p>
+
+            <h2 class="mt-3 text-3xl font-extrabold text-slate-950 sm:text-4xl">
+              Start a circular economy conversation
+            </h2>
+
+            <p class="mt-4 text-lg leading-8 text-slate-600">
+              Ask about industry registration, government access,
+              platform support or partnership opportunities.
+            </p>
+
+
+            <div class="mt-8 space-y-4">
+
+              <div class="flex items-start gap-4 rounded-2xl border border-brand-200 bg-white/70 p-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                  @
+                </div>
+
+                <div>
+                  <p class="text-sm text-slate-500">
+                    Email
+                  </p>
+
+                  <a href="mailto:support@circuforge.in"
+                    class="mt-1 block font-bold text-slate-900 hover:text-brand-700">
+                    support@circuforge.in
+                  </a>
+                </div>
+
+              </div>
+
+
+              <div class="flex items-start gap-4 rounded-2xl border border-brand-200 bg-white/70 p-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                  ☎
+                </div>
+
+                <div>
+                  <p class="text-sm text-slate-500">
+                    Phone
+                  </p>
+
+                  <a href="tel:+912040000000" class="mt-1 block font-bold text-slate-900 hover:text-brand-700">
+                    +91 20 4000 0000
+                  </a>
+                </div>
+
+              </div>
+
+
+              <div class="flex items-start gap-4 rounded-2xl border border-brand-200 bg-white/70 p-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                  ◎
+                </div>
+
+                <div>
+                  <p class="text-sm text-slate-500">
+                    Office
+                  </p>
+
+                  <p class="mt-1 font-bold text-slate-900">
+                    Pune, Maharashtra, India
+                  </p>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- Contact Form -->
+          <form id="contactForm" class="reveal rounded-3xl border border-brand-200 bg-white p-6 shadow-soft sm:p-8"
+            novalidate>
+            <div class="mb-7">
+
+              <h3 class="text-2xl font-bold text-slate-950">
+                Send an enquiry
+              </h3>
+
+              <p class="mt-2 text-sm text-slate-500">
+                Fields marked with
+                <span class="font-bold text-red-600">*</span>
+                are required.
+              </p>
+
+            </div>
+
+
+            <div class="grid gap-5 sm:grid-cols-2">
+
+              <!-- Full Name -->
+              <div>
+
+                <label for="contactName" class="mb-2 block text-sm font-semibold text-slate-700">
+                  Full name
+                  <span class="text-red-600">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <input id="contactName" name="name" type="text" required minlength="2" maxlength="60"
+                    autocomplete="name"
+                    class="form-control w-full rounded-lg border border-slate-300 px-4 py-3 pr-11 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
+                    placeholder="Enter your full name" aria-describedby="contactNameError">
+
+                  <span
+                    class="field-success-icon pointer-events-none absolute inset-y-0 right-0 items-center pr-4 font-bold text-brand-600">
+                    ✓
+                  </span>
+
+                </div>
+
+                <p id="contactNameError" class="field-error" aria-live="polite"></p>
+
+              </div>
+
+
+              <!-- Work Email -->
+              <div>
+
+                <label for="contactEmail" class="mb-2 block text-sm font-semibold text-slate-700">
+                  Work email
+                  <span class="text-red-600">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <input id="contactEmail" name="email" type="email" required maxlength="254" autocomplete="email"
+                    class="form-control w-full rounded-lg border border-slate-300 px-4 py-3 pr-11 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
+                    placeholder="name@company.com" aria-describedby="contactEmailError">
+
+                  <span
+                    class="field-success-icon pointer-events-none absolute inset-y-0 right-0 items-center pr-4 font-bold text-brand-600">
+                    ✓
+                  </span>
+
+                </div>
+
+                <p id="contactEmailError" class="field-error" aria-live="polite"></p>
+
+              </div>
+
+
+              <!-- Role -->
+              <div>
+
+                <label for="contactRole" class="mb-2 block text-sm font-semibold text-slate-700">
+                  I represent
+                  <span class="text-red-600">*</span>
+                </label>
+
+                <select id="contactRole" name="role" required
+                  class="form-control w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
+                  aria-describedby="contactRoleError">
+                  <option value="">
+                    Select an organization type
+                  </option>
+
+                  <option value="Manufacturing Industry">
+                    Manufacturing Industry
+                  </option>
+
+                  <option value="Government Authority">
+                    Government Authority
+                  </option>
+
+                  <option value="Recycling Partner">
+                    Recycling Partner
+                  </option>
+
+                  <option value="Logistics Provider">
+                    Logistics Provider
+                  </option>
+
+                  <option value="Other">
+                    Other
+                  </option>
+                </select>
+
+                <p id="contactRoleError" class="field-error" aria-live="polite"></p>
+
+              </div>
+
+
+              <!-- Subject -->
+              <div>
+
+                <label for="contactSubject" class="mb-2 block text-sm font-semibold text-slate-700">
+                  Subject
+                  <span class="text-red-600">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <input id="contactSubject" name="subject" type="text" required minlength="5" maxlength="100"
+                    class="form-control w-full rounded-lg border border-slate-300 px-4 py-3 pr-11 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
+                    placeholder="Example: Industry registration support" aria-describedby="contactSubjectError">
+
+                  <span
+                    class="field-success-icon pointer-events-none absolute inset-y-0 right-0 items-center pr-4 font-bold text-brand-600">
+                    ✓
+                  </span>
+
+                </div>
+
+                <p id="contactSubjectError" class="field-error" aria-live="polite"></p>
+
+              </div>
+
+
+              <!-- Message -->
+              <div class="sm:col-span-2">
+
+                <div class="mb-2 flex items-center justify-between gap-3">
+
+                  <label for="contactMessage" class="block text-sm font-semibold text-slate-700">
+                    Message
+                    <span class="text-red-600">*</span>
+                  </label>
+
+                  <span id="messageCharacterCount" class="text-xs text-slate-400">
+                    0 / 500
+                  </span>
+
+                </div>
+
+                <textarea id="contactMessage" name="message" required minlength="20" maxlength="500" rows="5"
+                  class="form-control w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
+                  placeholder="Describe your requirement in at least 20 characters"
+                  aria-describedby="contactMessageError"></textarea>
+
+                <p id="contactMessageError" class="field-error" aria-live="polite"></p>
+
+              </div>
+
+            </div>
+
+
+            <!-- Privacy Confirmation -->
+            <div class="mt-5">
+
+              <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+
+                <input id="contactConsent" name="consent" type="checkbox" required
+                  class="mt-1 h-4 w-4 shrink-0 accent-brand-700" aria-describedby="contactConsentError">
+
+                <span class="text-sm leading-6 text-slate-600">
+                  I confirm that the information provided is correct
+                  and may be used to respond to this enquiry.
+                  <span class="font-bold text-red-600">*</span>
+                </span>
+
+              </label>
+
+              <p id="contactConsentError" class="field-error" aria-live="polite"></p>
+
+            </div>
+
+
+            <div id="contactNotice" class="mt-5 hidden rounded-lg border px-4 py-3 text-sm" role="status"
+              aria-live="polite"></div>
+
+
+            <div
+              class="mt-6 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center">
+
+              <p id="formCompletionMessage" class="text-xs text-slate-500">
+                Complete all required fields to enable the button.
+              </p>
+
+              <button id="contactSubmitButton" type="submit" disabled
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-7 py-3 font-bold text-white shadow-lg shadow-brand-700/20 transition">
+                Send Message
+                <span aria-hidden="true">→</span>
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- <section id="contact" class="bg-brand-50 py-20">
+    <div class="mx-auto max-w-7xl px-5 lg:px-8"><div class="grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div class="reveal"><p class="text-sm font-bold uppercase tracking-widest text-brand-700">Contact</p><h2 class="mt-3 text-3xl font-extrabold text-slate-950 sm:text-4xl">Start a circular economy conversation</h2><p class="mt-4 text-lg leading-8 text-slate-600">Ask about industry registration, government access, platform support or partnership opportunities.</p><div class="mt-8 space-y-4 text-slate-700"><p><strong>Email:</strong> support@circuforge.in</p><p><strong>Phone:</strong> +91 20 4000 0000</p><p><strong>Office:</strong> Pune, Maharashtra, India</p></div></div>
+        <form id="contactForm" class="reveal rounded-2xl border border-brand-200 bg-white p-6 shadow-soft sm:p-8" novalidate><div class="grid gap-5 sm:grid-cols-2"><div><label for="contactName" class="mb-2 block text-sm font-semibold">Full name *</label><input id="contactName" required class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100" placeholder="Enter your name"></div><div><label for="contactEmail" class="mb-2 block text-sm font-semibold">Work email *</label><input id="contactEmail" type="email" required class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100" placeholder="name@company.com"></div><div><label for="contactRole" class="mb-2 block text-sm font-semibold">I represent</label><select id="contactRole" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none"><option>Manufacturing Industry</option><option>Government Authority</option><option>Recycling Partner</option><option>Logistics Provider</option><option>Other</option></select></div><div><label for="contactSubject" class="mb-2 block text-sm font-semibold">Subject *</label><input id="contactSubject" required class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100" placeholder="How can we help?"></div><div class="sm:col-span-2"><label for="contactMessage" class="mb-2 block text-sm font-semibold">Message *</label><textarea id="contactMessage" required rows="5" class="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100" placeholder="Describe your requirement"></textarea></div></div><div id="contactNotice" class="mt-5 hidden rounded-lg border px-4 py-3 text-sm" role="status"></div><button type="submit" class="mt-6 rounded-lg bg-brand-700 px-7 py-3 font-bold text-white hover:bg-brand-800">Send Message</button></form>
+      </div>
+    </div>
+  </section> -->
+
+    <section class="py-16">
+      <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        <div class="rounded-3xl bg-gradient-to-r from-brand-800 to-brand-600 px-7 py-12 text-white sm:px-12">
+          <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+            <div>
+              <p class="text-sm font-bold uppercase tracking-widest text-brand-200">Join the network</p>
+              <h2 class="mt-3 text-3xl font-extrabold">Turn waste into measurable business value</h2>
+              <p class="mt-3 max-w-3xl text-brand-100">Register the organization, add plant information and begin
+                discovering compatible exchange opportunities.</p>
+            </div>
+            <div class="flex flex-wrap gap-3"><a href="signup.html"
+                class="rounded-lg bg-white px-6 py-3 font-bold text-brand-800 hover:bg-brand-50">Create Industry
+                Account</a><a href="login.html"
+                class="rounded-lg border border-white/40 px-6 py-3 font-bold hover:bg-white/10">Login</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-slate-950 text-slate-300">
+    <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+      <div>
+        <p class="text-xl font-bold text-white">Circuforge</p>
+        <p class="mt-4 text-sm leading-6 text-slate-400">Connecting industries, resource buyers and authorities to
+          accelerate sustainable manufacturing.</p>
+      </div>
+      <div>
+        <h3 class="font-bold text-white">On this page</h3>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li><a href="#how-it-works" class="hover:text-white">How It Works</a></li>
+          <li><a href="#solutions" class="hover:text-white">Solutions</a></li>
+          <li><a href="#impact" class="hover:text-white">Impact</a></li>
+          <li><a href="#about" class="hover:text-white">About</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-bold text-white">Access</h3>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li><a href="login.html" class="hover:text-white">Login</a></li>
+          <li><a href="signup.html" class="hover:text-white">Industry Registration</a></li>
+          <li><a href="forgot-password.html" class="hover:text-white">Forgot Password</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-bold text-white">Support</h3>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li><a href="#contact" class="hover:text-white">Contact</a></li>
+          <li><a href="#" class="hover:text-white">Privacy Policy</a></li>
+          <li><a href="#" class="hover:text-white">Terms & Conditions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10">
+      <div
+        class="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-5 py-5 text-xs text-slate-500 sm:flex-row lg:px-8">
+        <p>© 2026 Circuforge Circular Economy Platform. All rights reserved.</p>
+        <p>Built for smart and sustainable manufacturing.</p>
+      </div>
+    </div>
+  </footer>
+
+  <button id="backToTop" type="button" aria-label="Back to top"
+    class="fixed bottom-5 right-5 z-40 hidden h-11 w-11 items-center justify-center rounded-full bg-brand-700 font-bold text-white shadow-xl hover:bg-brand-800">↑</button>
+
+  <script>
+    const mobileMenuButton = document.getElementById('mobileMenuButton');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const sectionLinks = document.querySelectorAll('a[href^="#"]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = [...document.querySelectorAll('main section[id]')];
+    const backToTop = document.getElementById('backToTop');
+
+    mobileMenuButton.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('open');
+      mobileMenuButton.setAttribute('aria-expanded', String(open));
+    });
+
+    sectionLinks.forEach(link => link.addEventListener('click', () => {
+      mobileMenu.classList.remove('open');
+      mobileMenuButton.setAttribute('aria-expanded', 'false');
+    }));
+
+    const sectionObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id));
+        }
+      });
+    }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+    sections.forEach(section => sectionObserver.observe(section));
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(item => revealObserver.observe(item));
+
+    window.addEventListener('scroll', () => {
+      const show = window.scrollY > 650;
+      backToTop.classList.toggle('hidden', !show);
+      backToTop.classList.toggle('flex', show);
+    });
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    const contactForm =
+      document.getElementById("contactForm");
+
+    const contactSubmitButton =
+      document.getElementById("contactSubmitButton");
+
+    const contactNotice =
+      document.getElementById("contactNotice");
+
+    const formCompletionMessage =
+      document.getElementById("formCompletionMessage");
+
+    const messageCharacterCount =
+      document.getElementById("messageCharacterCount");
+
+
+    const contactFields = {
+      contactName: {
+        errorId: "contactNameError",
+
+        validate(value) {
+          const trimmedValue = value.trim();
+
+          if (!trimmedValue) {
+            return "Please enter your full name.";
+          }
+
+          if (trimmedValue.length < 2) {
+            return "Name must contain at least 2 characters.";
+          }
+
+          if (/[0-9]/.test(trimmedValue)) {
+            return "Numbers are not allowed in the name.";
+          }
+
+          if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/.test(trimmedValue)) {
+            return "Name can contain only letters, spaces, apostrophes and hyphens.";
+          }
+
+          if (!/[A-Za-zÀ-ÖØ-öø-ÿ]{2}/.test(trimmedValue)) {
+            return "Please enter a valid name.";
+          }
+
+          return "";
+        }
+      },
+
+      contactEmail: {
+        errorId: "contactEmailError",
+
+        validate(value) {
+          const trimmedValue = value.trim();
+
+          if (!trimmedValue) {
+            return "Please enter your work email.";
+          }
+
+          const emailPattern =
+            /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+
+          if (!emailPattern.test(trimmedValue)) {
+            return "Enter a valid email, for example name@company.com.";
+          }
+
+          if (trimmedValue.length > 254) {
+            return "Email address is too long.";
+          }
+
+          return "";
+        }
+      },
+
+      contactRole: {
+        errorId: "contactRoleError",
+
+        validate(value) {
+          if (!value) {
+            return "Please select who you represent.";
+          }
+
+          return "";
+        }
+      },
+
+      contactSubject: {
+        errorId: "contactSubjectError",
+
+        validate(value) {
+          const trimmedValue = value.trim();
+
+          if (!trimmedValue) {
+            return "Please enter the enquiry subject.";
+          }
+
+          if (trimmedValue.length < 5) {
+            return "Subject must contain at least 5 characters.";
+          }
+
+          if (!/[A-Za-z]{3}/.test(trimmedValue)) {
+            return "Subject must include meaningful text.";
+          }
+
+          if (/^[0-9\s]+$/.test(trimmedValue)) {
+            return "Subject cannot contain only numbers.";
+          }
+
+          if (/^[^A-Za-z0-9]+$/.test(trimmedValue)) {
+            return "Subject cannot contain only special characters.";
+          }
+
+          return "";
+        }
+      },
+
+      contactMessage: {
+        errorId: "contactMessageError",
+
+        validate(value) {
+          const trimmedValue = value.trim();
+
+          if (!trimmedValue) {
+            return "Please describe your requirement.";
+          }
+
+          if (trimmedValue.length < 20) {
+            return "Message must contain at least 20 characters.";
+          }
+
+          if (!/[A-Za-z]{3}/.test(trimmedValue)) {
+            return "Message must include meaningful text.";
+          }
+
+          if (/^[0-9\s]+$/.test(trimmedValue)) {
+            return "Message cannot contain only numbers.";
+          }
+
+          if (
+            /(.)\1{7,}/i.test(trimmedValue) ||
+            /^[^A-Za-z0-9]+$/.test(trimmedValue)
+          ) {
+            return "Please enter a clear description of your requirement.";
+          }
+
+          return "";
+        }
+      },
+
+      contactConsent: {
+        errorId: "contactConsentError",
+
+        validate(value, field) {
+          if (!field.checked) {
+            return "Please confirm before submitting the enquiry.";
+          }
+
+          return "";
+        }
+      }
+    };
+
+
+    function setFieldState(field, errorMessage, showError) {
+      const errorElement =
+        document.getElementById(
+          contactFields[field.id].errorId
+        );
+
+      field.classList.remove(
+        "field-valid",
+        "field-invalid"
+      );
+
+      errorElement.classList.remove("visible");
+      errorElement.textContent = "";
+
+
+      if (!showError && !field.value && field.type !== "checkbox") {
+        field.removeAttribute("aria-invalid");
+        return;
+      }
+
+
+      if (errorMessage) {
+        field.classList.add("field-invalid");
+        field.setAttribute("aria-invalid", "true");
+
+        if (showError) {
+          errorElement.innerHTML =
+            // `<span aria-hidden="true">!</span>` +
+            `<span>${errorMessage}</span>`;
+
+          errorElement.classList.add("visible");
+        }
+      } else {
+        field.classList.add("field-valid");
+        field.setAttribute("aria-invalid", "false");
+      }
+    }
+
+
+    function validateField(field, showError = true) {
+      const configuration =
+        contactFields[field.id];
+
+      if (!configuration) {
+        return true;
+      }
+
+      const fieldValue =
+        field.type === "checkbox"
+          ? field.checked
+          : field.value;
+
+      const errorMessage =
+        configuration.validate(
+          fieldValue,
+          field
+        );
+
+      setFieldState(
+        field,
+        errorMessage,
+        showError
+      );
+
+      return !errorMessage;
+    }
+
+
+    function isContactFormValid() {
+      return Object.keys(contactFields).every(function (fieldId) {
+        const field =
+          document.getElementById(fieldId);
+
+        return contactFields[fieldId].validate(
+          field.type === "checkbox"
+            ? field.checked
+            : field.value,
+          field
+        ) === "";
+      });
+    }
+
+
+    function updateSubmitButton() {
+      const valid =
+        isContactFormValid();
+
+      contactSubmitButton.disabled =
+        !valid;
+
+      formCompletionMessage.textContent =
+        valid
+          ? "All required information is valid. You can submit the enquiry."
+          : "Complete all required fields correctly to enable the button.";
+
+      formCompletionMessage.className =
+        valid
+          ? "text-xs font-semibold text-brand-700"
+          : "text-xs text-slate-500";
+    }
+
+
+    Object.keys(contactFields).forEach(function (fieldId) {
+      const field =
+        document.getElementById(fieldId);
+
+      const interactionEvent =
+        field.type === "checkbox" ||
+          field.tagName === "SELECT"
+          ? "change"
+          : "input";
+
+
+      field.addEventListener(
+        interactionEvent,
+        function () {
+          validateField(field, true);
+
+          if (field.id === "contactMessage") {
+            messageCharacterCount.textContent =
+              `${field.value.length} / 500`;
+          }
+
+          contactNotice.classList.add("hidden");
+          updateSubmitButton();
+        }
+      );
+
+
+      field.addEventListener(
+        "blur",
+        function () {
+          validateField(field, true);
+          updateSubmitButton();
+        }
+      );
+    });
+
+    contactForm.addEventListener(
+      "submit",
+      function (event) {
+        event.preventDefault();
+
+        let firstInvalidField = null;
+
+
+        Object.keys(contactFields).forEach(function (fieldId) {
+          const field =
+            document.getElementById(fieldId);
+
+          const valid =
+            validateField(field, true);
+
+          if (!valid && !firstInvalidField) {
+            firstInvalidField = field;
+          }
+        });
+
+
+        if (firstInvalidField) {
+          firstInvalidField.focus();
+          updateSubmitButton();
+          return;
+        }
+
+
+        contactNotice.className =
+          "mt-5 rounded-lg border border-brand-200 " +
+          "bg-brand-50 px-4 py-3 text-sm text-brand-800";
+
+        contactNotice.textContent =
+          "Thank you. Your enquiry has been submitted successfully.";
+
+        contactNotice.classList.remove("hidden");
+
+
+        contactForm.reset();
+
+        Object.keys(contactFields).forEach(function (fieldId) {
+          const field =
+            document.getElementById(fieldId);
+
+          field.classList.remove(
+            "field-valid",
+            "field-invalid"
+          );
+
+          field.removeAttribute("aria-invalid");
+
+          const errorElement =
+            document.getElementById(
+              contactFields[fieldId].errorId
+            );
+
+          errorElement.textContent = "";
+          errorElement.classList.remove("visible");
+        });
+
+
+        messageCharacterCount.textContent =
+          "0 / 500";
+
+        updateSubmitButton();
+      }
+    );
+
+
+    updateSubmitButton();
+
+    // document.getElementById('contactForm').addEventListener('submit', event => {
+    //   event.preventDefault();
+    //   const form = event.currentTarget;
+    //   const notice = document.getElementById('contactNotice');
+    //   if (!form.checkValidity()) {
+    //     form.reportValidity();
+    //     return;
+    //   }
+    //   notice.className = 'mt-5 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800';
+    //   notice.textContent = 'Thank you. Your enquiry has been recorded in this frontend prototype.';
+    //   notice.classList.remove('hidden');
+    //   form.reset();
+    // });
+
+  </script>
+</body>
+
+</html>

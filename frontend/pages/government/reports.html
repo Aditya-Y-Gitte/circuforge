@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Circuforge Government Reports Center">
+    <title>Government Reports | Circuforge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' }, eco: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857' } } } } };
+    </script>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        html,
+        body {
+            width: 100%;
+            margin: 0;
+            overflow-x: hidden
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155
+        }
+
+        button,
+        input,
+        select {
+            font: inherit
+        }
+
+        :root {
+            --sidebar-width: 250px
+        }
+
+        .sidebar-link {
+            border-left: 3px solid transparent;
+            transition: .2s
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, .08);
+            color: #fff
+        }
+
+        .sidebar-link.active {
+            border-left-color: #60a5fa;
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            font-weight: 700
+        }
+
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .03), 0 6px 18px rgba(15, 23, 42, .035)
+        }
+
+        .report-card {
+            transition: .2s
+        }
+
+        .report-card:hover {
+            transform: translateY(-2px);
+            border-color: #93c5fd;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .07)
+        }
+
+        .page {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        .breadcrumb {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .page-title {
+            margin-top: 2px;
+            font-size: 22px;
+            line-height: 29px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: #0f172a
+        }
+
+        .page-description {
+            margin-top: 3px;
+            font-size: 12px;
+            color: #64748b
+        }
+
+        .compact-button {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .compact-control {
+            height: 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 10px;
+            font-size: 11px;
+            color: #475569;
+            outline: none
+        }
+
+        .compact-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .1)
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            padding: 14px
+        }
+
+        .kpi-icon {
+            display: flex;
+            width: 36px;
+            height: 36px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 15px
+        }
+
+        .kpi-label {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .kpi-value {
+            margin-top: 2px;
+            font-size: 23px;
+            line-height: 29px;
+            font-weight: 800;
+            color: #0f172a
+        }
+
+        .kpi-note {
+            font-size: 9px;
+            font-weight: 700
+        }
+
+        .panel-header {
+            min-height: 58px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a
+        }
+
+        .panel-description {
+            margin-top: 1px;
+            font-size: 11px;
+            color: #64748b
+        }
+
+        .section-gap {
+            margin-top: 18px
+        }
+
+        .compact-table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 11px
+        }
+
+        .compact-table thead {
+            background: #f8fafc;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #64748b
+        }
+
+        .compact-table th,
+        .compact-table td {
+            padding: 9px 14px
+        }
+
+        .compact-table tbody tr {
+            border-top: 1px solid #f1f5f9
+        }
+
+        .compact-table tbody tr:hover {
+            background: #f8fafc
+        }
+
+        #mobileOverlay,
+        #notificationPanel,
+        #profileMenu,
+        #customReportModal,
+        #previewModal {
+            display: none
+        }
+
+        #mobileOverlay.open,
+        #notificationPanel.open,
+        #profileMenu.open {
+            display: block
+        }
+
+        #customReportModal.open,
+        #previewModal.open {
+            display: flex
+        }
+
+        @media(min-width:1024px) {
+            #sidebar {
+                width: var(--sidebar-width)
+            }
+
+            .app-shell {
+                padding-left: var(--sidebar-width)
+            }
+        }
+
+        @media(max-width:1023px) {
+            #sidebar {
+                width: 250px;
+                transform: translateX(-100%);
+                transition: .25s
+            }
+
+            #sidebar.open {
+                transform: translateX(0)
+            }
+        }
+
+        @media(max-width:1199px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media(max-width:639px) {
+            .page {
+                padding: 14px
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr
+            }
+
+            .page-title {
+                font-size: 20px
+            }
+        }
+
+        @media print {
+
+            #sidebar,
+            #topHeader,
+            footer,
+            .no-print {
+                display: none !important
+            }
+
+            .app-shell {
+                padding-left: 0 !important
+            }
+
+            body {
+                background: #fff
+            }
+
+            .page {
+                padding: 0;
+                max-width: none
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-slate-950 text-slate-300">
+        <div class="flex h-16 items-center justify-between border-b border-white/10 px-4"><a href="index.html"
+                class="flex items-center gap-3"><svg width="38" height="38" viewBox="0 0 46 46" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <rect width="46" height="46" rx="12" fill="#2563EB" />
+                    <path
+                        d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+                        stroke="white" stroke-width="4" stroke-linecap="round" />
+                </svg>
+                <div>
+                    <p class="text-[15px] font-bold text-white">Circuforge</p>
+                    <p class="text-[10px] text-slate-400">Government Portal</p>
+                </div>
+            </a><button id="closeSidebarButton" class="rounded-lg p-2 hover:bg-white/10 lg:hidden"
+                type="button">✕</button></div>
+        <nav class="flex-1 overflow-y-auto px-3 py-5">
+            <p class="mb-2 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Overview</p><a
+                href="dashboard.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▦</span>Dashboard</a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Monitoring</p><a
+                href="industry-registery.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▥</span>Industry
+                Registry</a><a href="monitoring.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>♻</span>Waste
+                Monitoring</a><a href="analytics.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>✓</span>Compliance
+                Analytics</a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Information</p><a
+                href="reports.html"
+                class="sidebar-link active mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px]"><span>▤</span>Reports</a><a
+                href="notifications.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
+                    class="flex items-center gap-3"><span>●</span>Notifications</span><span
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+        </nav>
+        <div class="border-t border-white/10 p-3">
+            <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                <div
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                    GU</div>
+                <div>
+                    <p class="text-xs font-semibold text-white">Government User</p>
+                    <p class="text-[10px] text-slate-400">authority@gov.in</p>
+                </div>
+            </div><a href="../login.html"
+                class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold">Logout</a>
+        </div>
+    </aside>
+
+    <div class="app-shell min-h-screen" id="mainApplication">
+        <header id="topHeader"
+            class="sticky top-0 z-30 flex h-16 items-center border-b bg-white/95 px-4 backdrop-blur sm:px-6"><button
+                id="openSidebarButton" class="mr-3 rounded-lg border p-2 lg:hidden" type="button">☰</button>
+            <div class="hidden w-full max-w-md md:block"><label class="relative block"><span
+                        class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">⌕</span><input
+                        id="headerSearch" type="search" placeholder="Search reports..."
+                        class="w-full rounded-lg border bg-slate-50 py-2 pl-11 pr-4 text-[12px] outline-none focus:border-brand-600"></label>
+            </div>
+            <div class="ml-auto flex items-center gap-2"><select id="jurisdictionSelector"
+                    class="compact-control hidden xl:block">
+                    <option>All India Overview</option>
+                    <option>Maharashtra</option>
+                    <option>Gujarat</option>
+                    <option>Karnataka</option>
+                </select>
+                <div class="relative"><button id="notificationButton"
+                        class="relative flex h-9 w-9 items-center justify-center rounded-lg border bg-white"
+                        type="button">●<span
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
+                    <div id="notificationPanel"
+                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] rounded-xl border bg-white shadow-2xl">
+                        <div class="border-b p-3">
+                            <p class="text-[13px] font-bold">Government Notifications</p>
+                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
+                        </div><a href="analytics.html" class="block bg-amber-50 p-3 text-[11px]">18
+                            compliance issues require review</a><a href="notifications.html"
+                            class="block border-t p-3 text-center text-[11px] font-bold text-brand-700">Open
+                            Notification Center</a>
+                    </div>
+                </div>
+                <div class="relative"><button id="profileButton"
+                        class="flex items-center gap-2 rounded-lg border bg-white px-2 py-1" type="button">
+                        <div
+                            class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
+                            GU</div>
+                        <div class="hidden text-left sm:block">
+                            <p class="text-[12px] font-semibold">Government User</p>
+                            <p class="text-[9px] text-slate-500">National Authority</p>
+                        </div><span>⌄</span>
+                    </button>
+                    <div id="profileMenu" class="absolute right-0 mt-3 w-48 rounded-xl border bg-white py-2 shadow-2xl">
+                        <a href="#" class="block px-4 py-2 text-[11px]">My Profile</a><a href="#"
+                            class="block px-4 py-2 text-[11px]">Portal Settings</a><a href="../login.html"
+                            class="block px-4 py-2 text-[11px] font-semibold text-red-600">Logout</a></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="page">
+            <section class="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+                <div>
+                    <div class="breadcrumb">Government Portal / Reports</div>
+                    <h1 class="page-title">Government Reports Center</h1>
+                    <p class="page-description">Generate industry, waste-flow, compliance, circularity and environmental
+                        reports.</p>
+                </div>
+                <div class="no-print flex gap-2"><button id="printPageButton" class="compact-button border bg-white"
+                        type="button">Print / Save PDF</button><button id="openCustomReportButton"
+                        class="compact-button bg-brand-700 text-white" type="button">+ Create Custom Report</button>
+                </div>
+            </section>
+            <section id="kpiGrid" class="kpi-grid"></section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header">
+                    <h2 class="panel-title">Report Parameters</h2>
+                    <p class="panel-description">These filters are applied when a standard report is downloaded.</p>
+                </div>
+                <div class="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
+                    <div><label class="mb-1 block text-[10px] font-semibold">Reporting Period</label><select
+                            id="reportPeriod" class="compact-control w-full">
+                            <option>Financial Year 2026-27</option>
+                            <option>Financial Year 2025-26</option>
+                            <option>Last 12 Months</option>
+                            <option>Last 30 Days</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">State</label><select id="reportState"
+                            class="compact-control w-full">
+                            <option>All States</option>
+                            <option>Maharashtra</option>
+                            <option>Gujarat</option>
+                            <option>Karnataka</option>
+                            <option>Tamil Nadu</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Sector</label><select id="reportSector"
+                            class="compact-control w-full">
+                            <option>All Sectors</option>
+                            <option>Steel</option>
+                            <option>Cement</option>
+                            <option>Chemical</option>
+                            <option>Textile</option>
+                            <option>Power</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Export Format</label><select
+                            id="reportFormat" class="compact-control w-full">
+                            <option value="csv">CSV</option>
+                            <option value="print">Print / Save as PDF</option>
+                        </select></div>
+                    <div class="flex items-end"><button id="resetReportFiltersButton"
+                            class="compact-button w-full border bg-white" type="button">Reset Parameters</button></div>
+                </div>
+            </section>
+
+            <section class="section-gap">
+                <div class="mb-3">
+                    <h2 class="panel-title">Standard Government Reports</h2>
+                    <p class="panel-description">Preview or download a standard report.</p>
+                </div>
+                <div id="reportCardContainer" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                <div id="reportEmptyState" class="card mt-4 hidden px-5 py-12 text-center">
+                    <h3 class="text-[13px] font-bold">No reports found</h3>
+                    <p class="text-[11px] text-slate-500">Change the report search text and try again.</p>
+                </div>
+            </section>
+
+            <section class="card section-gap overflow-hidden">
+                <div class="panel-header flex justify-between">
+                    <div>
+                        <h2 class="panel-title">Recently Generated Reports</h2>
+                        <p class="panel-description">Download or regenerate recent requests.</p>
+                    </div><span id="recentCount" class="text-[11px] text-slate-500"></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>Report Name</th>
+                                <th>Period</th>
+                                <th>Jurisdiction</th>
+                                <th>Generated By</th>
+                                <th>Generated On</th>
+                                <th>Format</th>
+                                <th class="text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+        <footer class="mt-5 border-t bg-white px-5 py-4 text-[10px] text-slate-500">
+            <div class="flex justify-between">
+                <p>© 2026 Circuforge Circular Economy Platform</p>
+                <div class="flex gap-4"><a href="#">Privacy Policy</a><a href="#">Help & Support</a></div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="customReportModal" class="fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 px-4 py-8">
+        <div class="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div class="flex justify-between border-b p-5">
+                <div>
+                    <h2 class="text-lg font-bold">Create Custom Report</h2>
+                    <p class="text-[11px] text-slate-500">Select the dataset, period and export format.</p>
+                </div><button id="closeCustomReportButton">✕</button>
+            </div>
+            <form id="customReportForm" class="p-5">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="sm:col-span-2"><label class="mb-1 block text-[10px] font-semibold">Report
+                            Name</label><input id="customReportName" class="compact-control w-full" required
+                            placeholder="Example: Maharashtra Steel Waste Report"></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Report Type</label><select
+                            id="customReportType" class="compact-control w-full" required>
+                            <option value="">Select report type</option>
+                            <option>Industry Registry</option>
+                            <option>Waste Flow</option>
+                            <option>Compliance</option>
+                            <option>Environmental Impact</option>
+                            <option>Transactions</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Export Format</label><select
+                            id="customReportFormat" class="compact-control w-full">
+                            <option value="csv">CSV</option>
+                            <option value="print">Print / Save as PDF</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Start Date</label><input
+                            id="customStartDate" type="date" class="compact-control w-full" required></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">End Date</label><input id="customEndDate"
+                            type="date" class="compact-control w-full" required></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">State</label><select id="customState"
+                            class="compact-control w-full">
+                            <option>All States</option>
+                            <option>Maharashtra</option>
+                            <option>Gujarat</option>
+                            <option>Karnataka</option>
+                        </select></div>
+                    <div><label class="mb-1 block text-[10px] font-semibold">Sector</label><select id="customSector"
+                            class="compact-control w-full">
+                            <option>All Sectors</option>
+                            <option>Steel</option>
+                            <option>Cement</option>
+                            <option>Chemical</option>
+                        </select></div>
+                </div>
+                <p id="customReportError"
+                    class="mt-4 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] text-red-700"></p>
+                <div class="mt-5 flex justify-end gap-2 border-t pt-4"><button id="cancelCustomReportButton"
+                        type="button" class="compact-button border">Cancel</button><button
+                        class="compact-button bg-brand-700 text-white" type="submit">Generate Report</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="previewModal" class="fixed inset-0 z-[75] items-center justify-center bg-slate-950/60 px-4 py-8">
+        <div class="max-h-full w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div class="flex justify-between border-b p-5">
+                <div>
+                    <p class="text-[9px] font-bold uppercase text-brand-700">Report Preview</p>
+                    <h2 id="previewReportTitle" class="mt-1 text-lg font-bold"></h2>
+                </div><button id="closePreviewButton">✕</button>
+            </div>
+            <div class="p-5">
+                <div id="previewKpis" class="grid gap-3 sm:grid-cols-4"></div>
+                <div class="mt-4 overflow-x-auto rounded-xl border">
+                    <table class="compact-table min-w-[600px]">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Current Value</th>
+                                <th>Previous Value</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-5 flex justify-end gap-2"><button id="previewPrintButton"
+                        class="compact-button border">Print Preview</button><button id="previewDownloadButton"
+                        class="compact-button bg-brand-700 text-white">Download CSV</button></div>
+            </div>
+        </div>
+    </div>
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[90] hidden rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl">
+        <p class="text-[12px] font-bold">Report Generated</p>
+        <p id="toastMessage" class="mt-1 text-[10px] text-slate-500"></p>
+    </div>
+
+    <script>
+        const reportsData = {
+            kpis: [{ label: 'Available Reports', value: '18', icon: '▤', cls: 'bg-brand-100 text-brand-700', note: '6 standard' }, { label: 'Generated This Month', value: '126', icon: '✓', cls: 'bg-eco-100 text-eco-700', note: '+18%' }, { label: 'Scheduled Reports', value: '8', icon: '◷', cls: 'bg-violet-100 text-violet-700', note: 'Next: 15 Nov' }, { label: 'Report Downloads', value: '342', icon: '↓', cls: 'bg-amber-100 text-amber-700', note: 'This month' }],
+            reports: [{ title: 'State Circularity Report', category: 'State', icon: '◎', iconClass: 'bg-brand-100 text-brand-700', badgeClass: 'bg-brand-50 text-brand-700', description: 'State-wise circularity scores, recovery rates, exchanges and environmental outcomes.' }, { title: 'Sector Performance Report', category: 'Sector', icon: '▥', iconClass: 'bg-violet-100 text-violet-700', badgeClass: 'bg-violet-50 text-violet-700', description: 'Compare waste generation, utilization, exchange and circularity across sectors.' }, { title: 'Industry Registry Report', category: 'Registry', icon: '▦', iconClass: 'bg-sky-100 text-sky-700', badgeClass: 'bg-sky-50 text-sky-700', description: 'Registered organizations, plants, sectors, locations and account status.' }, { title: 'Waste Flow Report', category: 'Waste', icon: '♻', iconClass: 'bg-eco-100 text-eco-700', badgeClass: 'bg-eco-50 text-eco-700', description: 'Waste generation, movements, recovery and landfill diversion by material.' }, { title: 'Compliance Report', category: 'Compliance', icon: '✓', iconClass: 'bg-amber-100 text-amber-700', badgeClass: 'bg-amber-50 text-amber-700', description: 'Regulatory filings, violations, audits, actions and risk classifications.' }, { title: 'Environmental Impact Report', category: 'Environment', icon: '●', iconClass: 'bg-teal-100 text-teal-700', badgeClass: 'bg-teal-50 text-teal-700', description: 'Carbon reduction, water savings, recovery and landfill-diversion performance.' }],
+            recent: [{ name: 'State Circularity Report', id: 'RPT-2026-0118', period: 'FY 2026-27', jurisdiction: 'All India', by: 'Government User', date: '12 Nov 2026', format: 'CSV' }, { name: 'Compliance Report', id: 'RPT-2026-0117', period: 'October 2026', jurisdiction: 'Maharashtra', by: 'Government User', date: '11 Nov 2026', format: 'PDF' }, { name: 'Waste Flow Report', id: 'RPT-2026-0116', period: 'Last 30 Days', jurisdiction: 'Gujarat', by: 'Government User', date: '10 Nov 2026', format: 'CSV' }],
+            preview: [['Waste Exchanged', '15,420 T', '13,700 T', '+12.6%'], ['Waste Recovered', '9,850 T', '8,940 T', '+10.2%'], ['Compliance Score', '86%', '82%', '+4.0%']]
+        };
+        const el = id => document.getElementById(id); let activePreview = 'Government Report'; function safeName(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }
+        function render() { el('kpiGrid').innerHTML = reportsData.kpis.map(k => `<article class="card kpi-card"><div class="flex justify-between"><div class="kpi-icon ${k.cls}">${k.icon}</div><span class="kpi-note text-slate-500">${k.note}</span></div><p class="kpi-label">${k.label}</p><p class="kpi-value">${k.value}</p></article>`).join(''); el('reportCardContainer').innerHTML = reportsData.reports.map(r => `<article class="card report-card p-4" data-title="${r.title.toLowerCase()}"><div class="flex justify-between"><div class="flex h-10 w-10 items-center justify-center rounded-xl text-lg ${r.iconClass}">${r.icon}</div><span class="rounded-full px-3 py-1 text-[9px] font-bold ${r.badgeClass}">${r.category}</span></div><h3 class="mt-4 text-[14px] font-bold text-slate-950">${r.title}</h3><p class="mt-2 min-h-[48px] text-[11px] leading-5 text-slate-500">${r.description}</p><div class="mt-4 flex gap-2"><button class="preview-report compact-button flex-1 border border-brand-200 text-brand-700" data-report="${r.title}">Preview</button><button class="download-report compact-button flex-1 bg-brand-700 text-white" data-report="${r.title}">Download</button></div></article>`).join(''); el('recentCount').textContent = `${reportsData.recent.length} recent reports`; el('recentTableBody').innerHTML = reportsData.recent.map(r => `<tr><td><p class="font-semibold">${r.name}</p><p class="text-[9px] text-slate-400">${r.id}</p></td><td>${r.period}</td><td>${r.jurisdiction}</td><td>${r.by}</td><td>${r.date}</td><td><span class="rounded-full bg-eco-100 px-2 py-1 text-[9px] font-bold text-eco-700">${r.format}</span></td><td class="text-right"><button class="recent-download compact-button border border-brand-200 text-brand-700" data-report="${r.name}">${r.format === 'PDF' ? 'Regenerate' : 'Download'}</button></td></tr>`).join(''); bindReportButtons(); renderPreview() }
+        function renderPreview() { el('previewKpis').innerHTML = [['Industries', '248'], ['Plants', '512'], ['Waste Exchange', '15,420 T'], ['Compliance', '86%']].map(x => `<div class="rounded-xl bg-slate-50 p-3"><p class="text-[9px] text-slate-500">${x[0]}</p><p class="text-[16px] font-bold">${x[1]}</p></div>`).join(''); el('previewTableBody').innerHTML = reportsData.preview.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td class="font-bold text-eco-700">${x[3]}</td></tr>`).join('') }
+        function params() { return { period: el('reportPeriod').value, state: el('reportState').value, sector: el('reportSector').value, format: el('reportFormat').value } } function rows(name) { const p = params(); return [['Report Name', name], ['Reporting Period', p.period], ['State', p.state], ['Sector', p.sector], ['Generated On', new Date().toLocaleDateString()], ['Registered Industries', '248'], ['Registered Plants', '512'], ['Waste Exchange Volume', '15420 T'], ['Waste Recovered', '9850 T'], ['Overall Compliance', '86%'], ['Circularity Score', '82%']] }
+        function csv(rows, filename) { const text = rows.map(r => r.map(c => '"' + String(c ?? '').replaceAll('"', '""') + '"').join(',')).join('\n'), blob = new Blob([text], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url) } function generate(name, format) { if (format === 'print') { activePreview = name; el('previewReportTitle').textContent = name; window.print(); toast(`${name} opened for printing or PDF saving.`) } else { csv(rows(name), safeName(name) + '.csv'); toast(`${name} was downloaded.`) } } function toast(m) { el('toastMessage').textContent = m; el('toast').classList.remove('hidden'); clearTimeout(window.t); window.t = setTimeout(() => el('toast').classList.add('hidden'), 3000) }
+        function openPreview(name) { activePreview = name; el('previewReportTitle').textContent = name; el('previewModal').classList.add('open'); document.body.style.overflow = 'hidden' } function closePreview() { el('previewModal').classList.remove('open'); document.body.style.overflow = '' } function bindReportButtons() { document.querySelectorAll('.preview-report').forEach(b => b.addEventListener('click', () => openPreview(b.dataset.report))); document.querySelectorAll('.download-report').forEach(b => b.addEventListener('click', () => generate(b.dataset.report, params().format))); document.querySelectorAll('.recent-download').forEach(b => b.addEventListener('click', () => generate(b.dataset.report, 'csv'))) }
+        el('openCustomReportButton').addEventListener('click', () => { el('customReportModal').classList.add('open'); document.body.style.overflow = 'hidden' }); function closeCustom() { el('customReportModal').classList.remove('open'); document.body.style.overflow = '' } el('closeCustomReportButton').addEventListener('click', closeCustom); el('cancelCustomReportButton').addEventListener('click', closeCustom); el('closePreviewButton').addEventListener('click', closePreview); el('previewDownloadButton').addEventListener('click', () => generate(activePreview, 'csv')); el('previewPrintButton').addEventListener('click', () => window.print()); el('printPageButton').addEventListener('click', () => window.print());
+        el('customReportForm').addEventListener('submit', e => { e.preventDefault(); const form = e.currentTarget, err = el('customReportError'); err.classList.add('hidden'); if (!form.checkValidity()) { form.reportValidity(); return } const name = el('customReportName').value.trim(), start = el('customStartDate').value, end = el('customEndDate').value; if (new Date(start) > new Date(end)) { err.textContent = 'Start date must be before the end date.'; err.classList.remove('hidden'); return } const data = [['Report Name', name], ['Report Type', el('customReportType').value], ['Start Date', start], ['End Date', end], ['State', el('customState').value], ['Sector', el('customSector').value], ['Generated On', new Date().toLocaleDateString()], ['Registered Industries', '248'], ['Waste Exchange Volume', '15420 T'], ['Compliance Score', '86%']]; const format = el('customReportFormat').value; closeCustom(); if (format === 'print') window.print(); else csv(data, safeName(name) + '.csv'); toast(`${name} was generated successfully.`); form.reset() });
+        el('resetReportFiltersButton').addEventListener('click', () => { ['reportPeriod', 'reportState', 'reportSector', 'reportFormat'].forEach(id => el(id).selectedIndex = 0); toast('Report parameters were reset.') }); el('headerSearch').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); let count = 0; document.querySelectorAll('.report-card').forEach(c => { const show = c.dataset.title.includes(q); c.classList.toggle('hidden', !show); if (show) count++ }); el('reportEmptyState').classList.toggle('hidden', count !== 0) });
+        const sidebar = el('sidebar'), overlay = el('mobileOverlay'), np = el('notificationPanel'), pm = el('profileMenu'); function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden' } function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = '' } el('openSidebarButton').addEventListener('click', openSidebar); el('closeSidebarButton').addEventListener('click', closeSidebar); overlay.addEventListener('click', closeSidebar); el('notificationButton').addEventListener('click', e => { e.stopPropagation(); np.classList.toggle('open'); pm.classList.remove('open') }); el('profileButton').addEventListener('click', e => { e.stopPropagation(); pm.classList.toggle('open'); np.classList.remove('open') }); np.addEventListener('click', e => e.stopPropagation()); pm.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { np.classList.remove('open'); pm.classList.remove('open') }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeCustom(); closePreview(); np.classList.remove('open'); pm.classList.remove('open') } });
+        render();
+    </script>
+</body>
+
+</html>

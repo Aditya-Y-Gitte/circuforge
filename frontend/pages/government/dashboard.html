@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Circuforge Government Portal Dashboard">
+    <title>Government Dashboard | Circuforge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' },
+                        eco: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857' }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+            overflow-x: hidden
+        }
+
+        body {
+            font-family: Inter, Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit
+        }
+
+        .sidebar-link {
+            border-left: 3px solid transparent;
+            transition: .2s
+        }
+
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, .08);
+            color: #fff
+        }
+
+        .sidebar-link.active {
+            border-left-color: #60a5fa;
+            background: rgba(255, 255, 255, .12);
+            color: #fff;
+            font-weight: 700
+        }
+
+        .thin-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, .5) transparent
+        }
+
+        .thin-scrollbar::-webkit-scrollbar {
+            width: 4px;
+            height: 4px
+        }
+
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(148, 163, 184, .48)
+        }
+
+        .chart-grid {
+            background-image: linear-gradient(rgba(148, 163, 184, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .12) 1px, transparent 1px);
+            background-size: 100% 25%, 12.5% 100%
+        }
+
+        .dashboard-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .03), 0 6px 18px rgba(15, 23, 42, .035)
+        }
+
+        .dashboard-card-hover {
+            transition: transform .2s, border-color .2s, box-shadow .2s
+        }
+
+        .dashboard-card-hover:hover {
+            transform: translateY(-2px);
+            border-color: #bfdbfe;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .07)
+        }
+
+        #mobileOverlay,
+        #notificationPanel,
+        #profileMenu {
+            display: none
+        }
+
+        #mobileOverlay.open,
+        #notificationPanel.open,
+        #profileMenu.open {
+            display: block
+        }
+
+        :root {
+            --sidebar-width: 250px;
+            --header-height: 64px
+        }
+
+        .dashboard-content {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px
+        }
+
+        .page-breadcrumb {
+            font-size: 11px;
+            line-height: 16px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .page-title {
+            margin-top: 2px;
+            font-size: 22px;
+            line-height: 29px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: #0f172a
+        }
+
+        .page-description {
+            margin-top: 3px;
+            font-size: 12px;
+            line-height: 18px;
+            color: #64748b
+        }
+
+        .primary-kpi-grid,
+        .secondary-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .primary-kpi-card {
+            min-width: 0;
+            padding: 14px
+        }
+
+        .primary-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .kpi-icon {
+            display: flex;
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 15px
+        }
+
+        .kpi-badge {
+            max-width: 120px;
+            overflow: hidden;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 9px;
+            line-height: 14px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .kpi-label {
+            margin-top: 12px;
+            font-size: 12px;
+            line-height: 17px;
+            font-weight: 500;
+            color: #64748b
+        }
+
+        .kpi-value {
+            margin-top: 2px;
+            font-size: 23px;
+            line-height: 29px;
+            font-weight: 800;
+            letter-spacing: -.025em;
+            color: #0f172a
+        }
+
+        .kpi-footer {
+            display: flex;
+            min-height: 18px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .kpi-link {
+            font-size: 10px;
+            line-height: 15px;
+            font-weight: 700
+        }
+
+        .secondary-kpi-card {
+            padding: 13px 14px
+        }
+
+        .secondary-kpi-label {
+            font-size: 10px;
+            line-height: 15px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #94a3b8
+        }
+
+        .secondary-kpi-value {
+            margin-top: 5px;
+            font-size: 18px;
+            line-height: 24px;
+            font-weight: 800;
+            color: #0f172a
+        }
+
+        .panel-header {
+            min-height: 58px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e2e8f0
+        }
+
+        .panel-title {
+            font-size: 14px;
+            line-height: 20px;
+            font-weight: 700;
+            color: #0f172a
+        }
+
+        .panel-description {
+            margin-top: 1px;
+            font-size: 11px;
+            line-height: 16px;
+            color: #64748b
+        }
+
+        .panel-body {
+            padding: 16px
+        }
+
+        .compact-select {
+            height: 32px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 10px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #475569;
+            outline: none
+        }
+
+        .compact-button {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            padding: 7px 12px;
+            font-size: 11px;
+            line-height: 16px;
+            font-weight: 700
+        }
+
+        .compact-table {
+            width: 100%;
+            min-width: 620px;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 12px
+        }
+
+        .compact-table thead {
+            background: #f8fafc;
+            font-size: 9px;
+            line-height: 14px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #64748b
+        }
+
+        .compact-table th,
+        .compact-table td {
+            padding: 9px 16px
+        }
+
+        .compact-table tbody tr {
+            border-top: 1px solid #f1f5f9
+        }
+
+        .compact-table tbody tr:hover {
+            background: #f8fafc
+        }
+
+        .chart-height {
+            height: 190px
+        }
+
+        .map-height {
+            min-height: 245px
+        }
+
+        .section-gap {
+            margin-top: 18px
+        }
+
+        .activity-row {
+            display: flex;
+            gap: 10px;
+            padding: 12px 16px
+        }
+
+        .activity-icon {
+            display: flex;
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .report-button {
+            min-height: 92px;
+            transition: .2s
+        }
+
+        .report-button:hover {
+            transform: translateY(-1px)
+        }
+
+        @media(min-width:1024px) {
+            #sidebar {
+                width: var(--sidebar-width) !important
+            }
+
+            .government-shell {
+                padding-left: var(--sidebar-width) !important
+            }
+        }
+
+        @media(max-width:1199px) {
+
+            .primary-kpi-grid,
+            .secondary-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media(max-width:1023px) {
+            #sidebar {
+                transform: translateX(-100%);
+                transition: transform .25s ease
+            }
+
+            #sidebar.open {
+                transform: translateX(0)
+            }
+        }
+
+        @media(max-width:639px) {
+            .dashboard-content {
+                padding: 14px
+            }
+
+            .primary-kpi-grid,
+            .secondary-kpi-grid {
+                grid-template-columns: 1fr
+            }
+
+            .page-title {
+                font-size: 20px
+            }
+
+            .kpi-value {
+                font-size: 21px
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-800">
+    <div id="mobileOverlay" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-slate-950 text-slate-300">
+        <div class="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+            <a href="index.html" class="flex items-center gap-3">
+                <svg width="38" height="38" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    aria-label="Circuforge logo">
+                    <rect width="46" height="46" rx="12" fill="#2563EB" />
+                    <path
+                        d="M30.8 16.1C28.8 13.9 26 12.5 22.7 12.5C16.7 12.5 11.8 17.4 11.8 23.4C11.8 29.4 16.7 34.3 22.7 34.3C27.3 34.3 31.2 31.5 32.8 27.5"
+                        stroke="white" stroke-width="4" stroke-linecap="round" />
+                    <path d="M27.6 11.8L32.3 16.1L27.2 19.8" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    <path d="M17.5 26.3C21.9 20.2 27.2 20.3 29.9 21.1C26.9 28.8 22.2 29.5 17.5 26.3Z" fill="#D1FAE5" />
+                </svg>
+                <div>
+                    <p class="text-[15px] font-bold leading-tight text-white">Circuforge</p>
+                    <p class="text-[10px] text-slate-400">Government Portal</p>
+                </div>
+            </a>
+            <button id="closeSidebarButton" type="button" class="rounded-lg p-2 hover:bg-white/10 lg:hidden"
+                aria-label="Close sidebar">✕</button>
+        </div>
+        <nav class="thin-scrollbar flex-1 overflow-y-auto px-3 py-5">
+            <p class="mb-2 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Overview</p>
+            <a href="dashboard.html"
+                class="sidebar-link active mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span>▦</span>Dashboard</a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Monitoring</p>
+            <a href="industry-registery.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span>▥</span>Industry
+                Registry</a>
+            <a href="monitoring.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span>♻</span>Waste
+                Monitoring</a>
+            <a href="analytics.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span
+                    class="flex items-center gap-3"><span>✓</span>Compliance Analytics</span><span
+                    class="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-slate-950">18</span></a>
+            <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Information</p>
+            <a href="reports.html"
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span>▤</span>Reports</a>
+            <a href="notifications.html"
+                class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px] font-medium"><span
+                    class="flex items-center gap-3"><span>●</span>Notifications</span><span
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+        </nav>
+        <div class="shrink-0 border-t border-white/10 p-3">
+            <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                <div
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                    GU</div>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-semibold text-white">Government User</p>
+                    <p class="truncate text-[10px] text-slate-400">authority@gov.in</p>
+                </div>
+            </div>
+            <a href="../login.html"
+                class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold hover:bg-white/10 hover:text-white">Logout</a>
+        </div>
+    </aside>
+
+    <div class="government-shell min-h-screen">
+        <header
+            class="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+            <button id="openSidebarButton" type="button"
+                class="mr-3 rounded-lg border border-slate-200 p-2 text-slate-600 lg:hidden"
+                aria-label="Open sidebar">☰</button>
+            <div class="hidden w-full max-w-md md:block"><label class="relative block"><span
+                        class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">⌕</span><input
+                        id="dashboardSearch" type="search" placeholder="Search dashboard..."
+                        class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-11 pr-4 text-[12px] outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"></label>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <select class="compact-select hidden xl:block" aria-label="Select jurisdiction">
+                    <option>All India Overview</option>
+                    <option>Maharashtra</option>
+                    <option>Gujarat</option>
+                    <option>Karnataka</option>
+                    <option>Tamil Nadu</option>
+                </select>
+                <div class="relative"><button id="notificationButton" type="button"
+                        class="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50"
+                        aria-label="Notifications">●<span
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[8px] font-bold text-white">6</span></button>
+                    <div id="notificationPanel"
+                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                        <div class="border-b border-slate-200 px-4 py-3">
+                            <p class="text-[13px] font-bold text-slate-900">Government Notifications</p>
+                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
+                        </div><a href="analytics.html"
+                            class="block border-b border-slate-100 bg-amber-50 p-3 hover:bg-amber-100">
+                            <p class="text-[12px] font-semibold">18 compliance violations require review</p>
+                            <p class="mt-1 text-[10px] text-slate-500">Review open violations and overdue filings.</p>
+                        </a><a href="notifications.html"
+                            class="block px-4 py-3 text-center text-[11px] font-bold text-brand-700 hover:bg-brand-50">Open
+                            Notification Center</a>
+                    </div>
+                </div>
+                <div class="relative"><button id="profileButton" type="button"
+                        class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1 hover:bg-slate-50">
+                        <div
+                            class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
+                            GU</div>
+                        <div class="hidden text-left sm:block">
+                            <p class="text-[12px] font-semibold leading-tight">Government User</p>
+                            <p class="text-[9px] text-slate-500">National Authority</p>
+                        </div><span class="hidden sm:block">⌄</span>
+                    </button>
+                    <div id="profileMenu"
+                        class="absolute right-0 mt-3 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-2xl">
+                        <a href="#" class="block px-4 py-2 text-[11px] hover:bg-slate-50">My Profile</a><a href="#"
+                            class="block px-4 py-2 text-[11px] hover:bg-slate-50">Portal Settings</a><a
+                            href="../login.html"
+                            class="block px-4 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-content">
+            <section class="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+                <div>
+                    <div class="page-breadcrumb">Government Portal / Dashboard</div>
+                    <h1 class="page-title">Government Dashboard</h1>
+                    <p class="page-description">Monitor industries, waste exchanges, compliance and circular economy
+                        performance.</p>
+                </div>
+                <div class="flex flex-wrap gap-2"><select id="periodFilter" class="compact-select">
+                        <option>Financial Year 2026-27</option>
+                        <option>Financial Year 2025-26</option>
+                        <option>Last 12 Months</option>
+                        <option>Last 30 Days</option>
+                    </select><button id="exportButton" type="button"
+                        class="compact-button border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">↓
+                        Export Summary</button><a href="government-analytics.html"
+                        class="compact-button bg-brand-700 text-white hover:bg-brand-800">Review Compliance →</a></div>
+            </section>
+
+            <section id="primaryKpiGrid" class="primary-kpi-grid" aria-label="Primary government metrics"></section>
+            <section id="secondaryKpiGrid" class="secondary-kpi-grid section-gap"
+                aria-label="Secondary government metrics"></section>
+
+            <section class="section-gap grid gap-4 xl:grid-cols-2">
+                <article class="dashboard-card overflow-hidden">
+                    <div class="panel-header flex items-center justify-between gap-4">
+                        <div>
+                            <h2 class="panel-title">Circularity Score by State</h2>
+                            <p class="panel-description">Comparative circular economy performance</p>
+                        </div><select class="compact-select">
+                            <option>Top 7 States</option>
+                            <option>All States</option>
+                        </select>
+                    </div>
+                    <div class="panel-body">
+                        <div class="grid grid-cols-[34px_1fr]">
+                            <div
+                                class="flex chart-height flex-col justify-between pb-6 pr-2 text-right text-[9px] text-slate-400">
+                                <span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+                            <div>
+                                <div id="stateChart"
+                                    class="chart-grid flex chart-height items-end justify-around gap-3 border-b border-l border-slate-300 px-4">
+                                </div>
+                                <div id="stateChartLabels"
+                                    class="mt-2 grid text-center text-[9px] font-medium text-slate-500"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                <article class="dashboard-card overflow-hidden">
+                    <div class="panel-header flex items-center justify-between gap-4">
+                        <div>
+                            <h2 class="panel-title">Waste Exchange Volume Trend</h2>
+                            <p class="panel-description">Monthly waste exchange in tonnes</p>
+                        </div><select class="compact-select">
+                            <option>Last 12 Months</option>
+                            <option>Last 6 Months</option>
+                        </select>
+                    </div>
+                    <div class="panel-body">
+                        <div class="grid grid-cols-[38px_1fr]">
+                            <div
+                                class="flex chart-height flex-col justify-between pb-6 pr-2 text-right text-[9px] text-slate-400">
+                                <span>20K</span><span>15K</span><span>10K</span><span>5K</span><span>0</span></div>
+                            <div>
+                                <div class="chart-grid relative chart-height border-b border-l border-slate-300"><svg
+                                        viewBox="0 0 1000 230" preserveAspectRatio="none"
+                                        class="absolute inset-0 h-full w-full">
+                                        <defs>
+                                            <linearGradient id="wasteArea" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#2563EB" stop-opacity=".32" />
+                                                <stop offset="100%" stop-color="#2563EB" stop-opacity=".02" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path
+                                            d="M0 200 L90 184 L180 168 L270 176 L360 143 L450 120 L540 128 L630 95 L720 66 L810 48 L900 61 L1000 42 L1000 230 L0 230 Z"
+                                            fill="url(#wasteArea)" />
+                                        <polyline
+                                            points="0,200 90,184 180,168 270,176 360,143 450,120 540,128 630,95 720,66 810,48 900,61 1000,42"
+                                            fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"
+                                            stroke-linejoin="round" />
+                                    </svg></div>
+                                <div class="mt-2 grid grid-cols-12 text-center text-[9px] text-slate-400">
+                                    <span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="dashboard-card section-gap overflow-hidden">
+                <div class="panel-header flex items-center justify-between">
+                    <div>
+                        <h2 class="panel-title">Waste Flow Monitoring</h2>
+                        <p class="panel-description">Active source-to-destination material movements</p>
+                    </div><a href="government-monitoring.html" class="text-[10px] font-bold text-brand-700">Open Waste
+                        Monitoring →</a>
+                </div>
+                <div class="grid lg:grid-cols-[1.7fr_1fr]">
+                    <div class="map-height relative overflow-hidden bg-gradient-to-br from-sky-50 to-slate-100"><svg
+                            viewBox="0 0 800 430" class="h-full map-height w-full">
+                            <rect width="800" height="430" fill="#F1F5F9" />
+                            <g stroke="#CBD5E1" opacity=".45">
+                                <path
+                                    d="M0 80H800M0 160H800M0 240H800M0 320H800M100 0V430M200 0V430M300 0V430M400 0V430M500 0V430M600 0V430M700 0V430" />
+                            </g>
+                            <path
+                                d="M320 35L430 48L470 86L540 102L510 145L485 170L500 208L462 240L442 286L410 324L382 388L346 332L310 296L290 250L246 220L264 172L235 126L280 92Z"
+                                fill="#BFDBFE" stroke="#60A5FA" stroke-width="3" />
+                            <g fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"
+                                stroke-dasharray="9 7">
+                                <path
+                                    d="M305 170Q380 100 470 140M305 170Q345 235 410 276M470 140Q470 225 410 276M410 276Q355 305 342 332" />
+                            </g>
+                            <g fill="#1D4ED8">
+                                <circle cx="305" cy="170" r="12" />
+                                <circle cx="470" cy="140" r="12" />
+                                <circle cx="410" cy="276" r="12" />
+                                <circle cx="342" cy="332" r="12" />
+                            </g>
+                        </svg></div>
+                    <div class="border-t border-slate-200 p-4 lg:border-l lg:border-t-0">
+                        <h3 class="panel-title">Active Material Flows</h3>
+                        <p class="panel-description">Highest-volume exchanges currently monitored</p>
+                        <div id="materialFlowsContainer" class="mt-4 space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-gap grid gap-4 xl:grid-cols-2">
+                <article class="dashboard-card overflow-hidden">
+                    <div class="panel-header flex items-center justify-between">
+                        <div>
+                            <h2 class="panel-title">Industry Registry Summary</h2>
+                            <p class="panel-description">Recently registered industries</p>
+                        </div><a href="government-industry-registry.html"
+                            class="text-[10px] font-bold text-brand-700">View registry →</a>
+                    </div>
+                    <div class="thin-scrollbar overflow-x-auto">
+                        <table class="compact-table">
+                            <thead>
+                                <tr>
+                                    <th>Industry</th>
+                                    <th>Sector</th>
+                                    <th>State</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="registryTableBody"></tbody>
+                        </table>
+                    </div>
+                </article>
+                <article class="dashboard-card overflow-hidden">
+                    <div class="panel-header flex items-center justify-between">
+                        <div>
+                            <h2 class="panel-title">Compliance Alerts</h2>
+                            <p class="panel-description">Issues requiring authority review</p>
+                        </div><a href="government-analytics.html" class="text-[10px] font-bold text-brand-700">View all
+                            →</a>
+                    </div>
+                    <div id="complianceAlertsContainer" class="divide-y divide-slate-100"></div>
+                </article>
+            </section>
+
+            <section class="section-gap grid gap-4 xl:grid-cols-[1.3fr_1fr]">
+                <article class="dashboard-card p-4">
+                    <h2 class="panel-title">Government Reports</h2>
+                    <p class="panel-description">Generate frequently used regulatory reports</p>
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2"><button
+                            class="report-button rounded-xl border border-slate-200 p-3 text-left hover:border-brand-300 hover:bg-brand-50"
+                            data-report="State Circularity Report"><span class="text-lg text-brand-700">▤</span>
+                            <p class="mt-2 text-[12px] font-semibold text-slate-900">State Circularity Report</p>
+                            <p class="mt-1 text-[10px] text-slate-500">State-wise circularity and material recovery.</p>
+                        </button><button
+                            class="report-button rounded-xl border border-slate-200 p-3 text-left hover:border-brand-300 hover:bg-brand-50"
+                            data-report="Sector Performance Report"><span class="text-lg text-violet-700">▥</span>
+                            <p class="mt-2 text-[12px] font-semibold text-slate-900">Sector Performance</p>
+                            <p class="mt-1 text-[10px] text-slate-500">Sector-wise generation and utilization.</p>
+                        </button><button
+                            class="report-button rounded-xl border border-slate-200 p-3 text-left hover:border-brand-300 hover:bg-brand-50"
+                            data-report="Compliance Report"><span class="text-lg text-eco-700">✓</span>
+                            <p class="mt-2 text-[12px] font-semibold text-slate-900">Compliance Report</p>
+                            <p class="mt-1 text-[10px] text-slate-500">Filings, violations and corrective actions.</p>
+                        </button><button
+                            class="report-button rounded-xl border border-slate-200 p-3 text-left hover:border-brand-300 hover:bg-brand-50"
+                            data-report="Environmental Impact Report"><span class="text-lg text-amber-700">●</span>
+                            <p class="mt-2 text-[12px] font-semibold text-slate-900">Environmental Impact</p>
+                            <p class="mt-1 text-[10px] text-slate-500">Carbon savings and landfill diversion.</p>
+                        </button></div>
+                </article>
+                <article class="dashboard-card overflow-hidden">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Recent Government Activity</h2>
+                        <p class="panel-description">Latest registry and compliance events</p>
+                    </div>
+                    <div id="recentActivityContainer" class="divide-y divide-slate-100"></div>
+                </article>
+            </section>
+        </main>
+
+        <footer class="mt-5 border-t border-slate-200 bg-white px-5 py-4">
+            <div class="flex flex-col justify-between gap-2 text-[10px] text-slate-500 sm:flex-row">
+                <p>© 2026 Circuforge Circular Economy Platform</p>
+                <div class="flex gap-4"><a href="#" class="hover:text-brand-700">Privacy Policy</a><a href="#"
+                        class="hover:text-brand-700">Help & Support</a></div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-[80] hidden max-w-sm rounded-xl border border-brand-200 bg-white px-5 py-4 shadow-2xl"
+        role="status">
+        <div class="flex items-start gap-3">
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">✓
+            </div>
+            <div>
+                <p class="text-[12px] font-bold text-slate-900">Completed</p>
+                <p id="toastMessage" class="mt-1 text-[10px] text-slate-500">The report is ready.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const governmentDashboardData = {
+            primaryMetrics: [
+                { label: 'Registered Industries', formattedValue: '248', icon: '▥', iconClass: 'bg-brand-100 text-brand-700', badge: '+7 this week', badgeClass: 'bg-brand-50 text-brand-700', linkText: 'View registry →', link: 'government-industry-registry.html', linkClass: 'text-brand-700' },
+                { label: 'Registered Plants', formattedValue: '512', icon: '▦', iconClass: 'bg-violet-100 text-violet-700', badge: '+14 this month', badgeClass: 'bg-violet-50 text-violet-700', linkText: 'Plant directory →', link: 'government-industry-registry.html', linkClass: 'text-violet-700' },
+                { label: 'Waste Exchange Volume', formattedValue: '15,420 T', icon: '♻', iconClass: 'bg-eco-100 text-eco-700', badge: '+12.6%', badgeClass: 'bg-eco-50 text-eco-700', linkText: 'View flows →', link: 'government-monitoring.html', linkClass: 'text-eco-700' },
+                { label: 'Overall Compliance', formattedValue: '86%', icon: '✓', iconClass: 'bg-amber-100 text-amber-700', badge: '18 open issues', badgeClass: 'bg-amber-100 text-amber-800', linkText: 'Review →', link: 'government-analytics.html', linkClass: 'text-amber-700' }
+            ],
+            secondaryMetrics: [
+                { label: 'Circularity Score', formattedValue: '82%', icon: '◎', iconClass: 'text-brand-700' },
+                { label: 'Waste Recovered', formattedValue: '9,850 T', icon: '✓', iconClass: 'text-eco-700' },
+                { label: 'CO₂ Reduction', formattedValue: '2,450 T', icon: '●', iconClass: 'text-eco-700' },
+                { label: 'Completed Transactions', formattedValue: '3,248', icon: '⇄', iconClass: 'text-violet-700' }
+            ],
+            stateCircularity: [{ code: 'MH', name: 'Maharashtra', score: 88 }, { code: 'GJ', name: 'Gujarat', score: 85 }, { code: 'TN', name: 'Tamil Nadu', score: 82 }, { code: 'KA', name: 'Karnataka', score: 78 }, { code: 'UP', name: 'Uttar Pradesh', score: 74 }, { code: 'RJ', name: 'Rajasthan', score: 70 }, { code: 'MP', name: 'Madhya Pradesh', score: 67 }],
+            materialFlows: [
+                { material: 'Steel Slag', route: 'Maharashtra → Gujarat', quantity: '420 T', progress: 88, progressClass: 'bg-brand-600', valueClass: 'text-brand-700' },
+                { material: 'Fly Ash', route: 'Gujarat → Karnataka', quantity: '680 T', progress: 72, progressClass: 'bg-eco-600', valueClass: 'text-eco-700' },
+                { material: 'Bagasse', route: 'Karnataka → Tamil Nadu', quantity: '310 T', progress: 58, progressClass: 'bg-violet-600', valueClass: 'text-violet-700' }
+            ],
+            recentIndustries: [
+                { name: 'ABC Steel Ltd.', registrationId: 'IND-MH-00124', sector: 'Steel', state: 'Maharashtra', status: 'Active' },
+                { name: 'Green Cement Co.', registrationId: 'IND-GJ-00187', sector: 'Cement', state: 'Gujarat', status: 'Active' },
+                { name: 'Eco Chemicals', registrationId: 'IND-KA-00218', sector: 'Chemical', state: 'Karnataka', status: 'Under Review' },
+                { name: 'Sunrise Textiles', registrationId: 'IND-TN-00228', sector: 'Textile', state: 'Tamil Nadu', status: 'Active' }
+            ],
+            complianceAlerts: [
+                { title: 'Waste disposal violation', organization: 'Eco Chemicals', state: 'Karnataka', detail: 'Reported 10 Nov 2026', priority: 'HIGH', icon: '!', iconClass: 'bg-red-100 text-red-700', priorityClass: 'bg-red-100 text-red-700' },
+                { title: 'Regulatory filing overdue', organization: 'Bharat Paper Ltd.', state: 'Madhya Pradesh', detail: 'Due 08 Nov 2026', priority: 'MEDIUM', icon: '◷', iconClass: 'bg-amber-100 text-amber-700', priorityClass: 'bg-amber-100 text-amber-800' },
+                { title: 'Environmental certificate expiring', organization: 'Sunrise Textiles', state: 'Tamil Nadu', detail: 'Expires 30 Nov 2026', priority: 'LOW', icon: 'i', iconClass: 'bg-sky-100 text-sky-700', priorityClass: 'bg-sky-100 text-sky-700' }
+            ],
+            recentActivities: [
+                { title: 'Compliance filing verified', description: 'Green Cement Co. quarterly filing was verified.', time: '30 minutes ago', icon: '✓', iconClass: 'bg-eco-100 text-eco-700' },
+                { title: 'New industry added', description: 'Future Plastics was added to the registry.', time: '2 hours ago', icon: '▥', iconClass: 'bg-brand-100 text-brand-700' },
+                { title: 'Waste exchange completed', description: 'A 680 T fly ash exchange was completed.', time: '3 hours ago', icon: '⇄', iconClass: 'bg-violet-100 text-violet-700' },
+                { title: 'Audit scheduled', description: 'ABC Steel environmental audit was scheduled.', time: '5 hours ago', icon: '!', iconClass: 'bg-amber-100 text-amber-700' }
+            ]
+        };
+
+        function escapeHtml(v) { return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;') }
+        function renderPrimaryKpis(data) { document.getElementById('primaryKpiGrid').innerHTML = data.map(m => `<article class="dashboard-card dashboard-card-hover primary-kpi-card" data-searchable="${escapeHtml(m.label.toLowerCase())}"><div class="primary-kpi-top"><div class="kpi-icon ${m.iconClass}">${m.icon}</div><span class="kpi-badge ${m.badgeClass}">${escapeHtml(m.badge)}</span></div><p class="kpi-label">${escapeHtml(m.label)}</p><div class="kpi-footer"><p class="kpi-value">${escapeHtml(m.formattedValue)}</p><a href="${m.link}" class="kpi-link ${m.linkClass}">${escapeHtml(m.linkText)}</a></div></article>`).join('') }
+        function renderSecondaryKpis(data) { document.getElementById('secondaryKpiGrid').innerHTML = data.map(m => `<article class="dashboard-card secondary-kpi-card" data-searchable="${escapeHtml(m.label.toLowerCase())}"><p class="secondary-kpi-label">${escapeHtml(m.label)}</p><div class="flex items-center justify-between gap-3"><p class="secondary-kpi-value">${escapeHtml(m.formattedValue)}</p><span class="text-lg ${m.iconClass}">${m.icon}</span></div></article>`).join('') }
+        function renderStateChart(data) { const c = document.getElementById('stateChart'), l = document.getElementById('stateChartLabels'), colors = ['bg-brand-700', 'bg-brand-600', 'bg-brand-500', 'bg-brand-500', 'bg-brand-400', 'bg-brand-400', 'bg-brand-300']; c.innerHTML = data.map((s, i) => `<div class="group relative flex h-full flex-1 items-end" title="${escapeHtml(s.name)}: ${s.score}%"><div class="w-full rounded-t-md ${colors[i]}" style="height:${s.score}%"></div><span class="absolute left-1/2 top-1 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-[9px] text-white group-hover:block">${s.score}%</span></div>`).join(''); l.style.gridTemplateColumns = `repeat(${data.length},minmax(0,1fr))`; l.innerHTML = data.map(s => `<span title="${escapeHtml(s.name)}">${s.code}</span>`).join('') }
+        function renderMaterialFlows(data) { document.getElementById('materialFlowsContainer').innerHTML = data.map(f => `<div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3" data-searchable="${escapeHtml((f.material + ' ' + f.route).toLowerCase())}"><div class="flex justify-between gap-3"><div><p class="text-[12px] font-semibold text-slate-900">${escapeHtml(f.material)}</p><p class="mt-0.5 text-[10px] text-slate-500">${escapeHtml(f.route)}</p></div><span class="text-[11px] font-bold ${f.valueClass}">${escapeHtml(f.quantity)}</span></div><div class="mt-2 h-1.5 rounded-full bg-slate-100"><div class="h-full rounded-full ${f.progressClass}" style="width:${f.progress}%"></div></div></div>`).join('') }
+        function renderIndustryRegistry(data) { document.getElementById('registryTableBody').innerHTML = data.map(i => `<tr data-searchable="${escapeHtml((i.name + ' ' + i.registrationId + ' ' + i.sector + ' ' + i.state).toLowerCase())}"><td><p class="font-semibold text-slate-900">${escapeHtml(i.name)}</p><p class="text-[9px] text-slate-400">${escapeHtml(i.registrationId)}</p></td><td>${escapeHtml(i.sector)}</td><td>${escapeHtml(i.state)}</td><td><span class="rounded-full px-2.5 py-1 text-[9px] font-bold ${i.status === 'Active' ? 'bg-eco-100 text-eco-700' : 'bg-amber-100 text-amber-800'}">${escapeHtml(i.status)}</span></td></tr>`).join('') }
+        function renderComplianceAlerts(data) { document.getElementById('complianceAlertsContainer').innerHTML = data.map(a => `<div class="activity-row" data-searchable="${escapeHtml((a.title + ' ' + a.organization + ' ' + a.state).toLowerCase())}"><div class="activity-icon ${a.iconClass}">${a.icon}</div><div class="min-w-0 flex-1"><div class="flex justify-between gap-3"><p class="text-[12px] font-semibold text-slate-900">${escapeHtml(a.title)}</p><span class="rounded-full px-2 py-0.5 text-[8px] font-bold ${a.priorityClass}">${a.priority}</span></div><p class="mt-0.5 text-[10px] text-slate-500">${escapeHtml(a.organization)}, ${escapeHtml(a.state)}</p><p class="mt-0.5 text-[9px] text-slate-400">${escapeHtml(a.detail)}</p></div></div>`).join('') }
+        function renderRecentActivities(data) { document.getElementById('recentActivityContainer').innerHTML = data.map(a => `<div class="activity-row" data-searchable="${escapeHtml((a.title + ' ' + a.description).toLowerCase())}"><div class="activity-icon ${a.iconClass}">${a.icon}</div><div><p class="text-[12px] font-semibold text-slate-900">${escapeHtml(a.title)}</p><p class="mt-0.5 text-[10px] leading-4 text-slate-500">${escapeHtml(a.description)}</p><p class="mt-0.5 text-[9px] text-slate-400">${escapeHtml(a.time)}</p></div></div>`).join('') }
+        function renderDashboard(d) { renderPrimaryKpis(d.primaryMetrics); renderSecondaryKpis(d.secondaryMetrics); renderStateChart(d.stateCircularity); renderMaterialFlows(d.materialFlows); renderIndustryRegistry(d.recentIndustries); renderComplianceAlerts(d.complianceAlerts); renderRecentActivities(d.recentActivities) }
+        renderDashboard(governmentDashboardData);
+
+        const sidebar = document.getElementById('sidebar'), mobileOverlay = document.getElementById('mobileOverlay'), notificationPanel = document.getElementById('notificationPanel'), profileMenu = document.getElementById('profileMenu'), toast = document.getElementById('toast'), toastMessage = document.getElementById('toastMessage');
+        function openSidebar() { sidebar.classList.add('open'); mobileOverlay.classList.add('open'); document.body.style.overflow = 'hidden' }
+        function closeSidebar() { sidebar.classList.remove('open'); mobileOverlay.classList.remove('open'); document.body.style.overflow = '' }
+        document.getElementById('openSidebarButton').addEventListener('click', openSidebar); document.getElementById('closeSidebarButton').addEventListener('click', closeSidebar); mobileOverlay.addEventListener('click', closeSidebar);
+        document.getElementById('notificationButton').addEventListener('click', e => { e.stopPropagation(); notificationPanel.classList.toggle('open'); profileMenu.classList.remove('open') }); document.getElementById('profileButton').addEventListener('click', e => { e.stopPropagation(); profileMenu.classList.toggle('open'); notificationPanel.classList.remove('open') }); notificationPanel.addEventListener('click', e => e.stopPropagation()); profileMenu.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { notificationPanel.classList.remove('open'); profileMenu.classList.remove('open') }); window.addEventListener('resize', () => { if (innerWidth >= 1024) closeSidebar() });
+        document.getElementById('dashboardSearch').addEventListener('input', e => { const k = e.target.value.trim().toLowerCase(); document.querySelectorAll('[data-searchable]').forEach(el => el.classList.toggle('hidden', k.length >= 2 && !el.dataset.searchable.includes(k))) })
+        function downloadCsv(rows, filename) { const csv = rows.map(r => r.map(c => '"' + String(c).replaceAll('"', '""') + '"').join(',')).join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url) }
+        function showToast(message) { toastMessage.textContent = message; toast.classList.remove('hidden'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000) }
+        document.getElementById('exportButton').addEventListener('click', () => { const rows = [['Metric', 'Value'], ...governmentDashboardData.primaryMetrics.map(m => [m.label, m.formattedValue]), ...governmentDashboardData.secondaryMetrics.map(m => [m.label, m.formattedValue])]; downloadCsv(rows, 'government-dashboard-summary.csv'); showToast('Government dashboard summary was exported.') });
+        document.querySelectorAll('.report-button').forEach(b => b.addEventListener('click', () => { const n = b.dataset.report; downloadCsv([['Report', n], ['Generated On', new Date().toLocaleDateString()], ['Jurisdiction', 'All India'], ['Reporting Period', 'FY 2026-27']], n.toLowerCase().replaceAll(' ', '-') + '.csv'); showToast(n + ' is ready for download.') }));
+    </script>
+</body>
+
+</html>

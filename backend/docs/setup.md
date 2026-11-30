@@ -443,6 +443,11 @@ backend/
 │   ├── DependencyInjection.cs
 │   ├── AuthenticationConfiguration.cs
 │   ├── ApiVersioningConfiguration.cs
+│   ├── CorsConfiguration.cs
+│   ├── DatabaseConfiguration.cs
+│   ├── FileStorageConfiguration.cs
+│   ├── ForwardedHeadersConfiguration.cs
+│   ├── RateLimitingConfiguration.cs
 │   └── SwaggerConfiguration.cs
 │
 ├── Controllers/
@@ -484,7 +489,7 @@ backend/
 │
 ├── appsettings.json
 ├── appsettings.Development.json
-├── Program.cs
+├── program.cs
 └── backend.csproj
 ```
 

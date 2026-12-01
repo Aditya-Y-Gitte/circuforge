@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../js/circuforge.js" data-required-role="SUPER_ADMIN,GOVERNMENT_USER"></script>
     <meta name="description" content="Circuforge Government Notification Center">
     <title>Notification Center | Circuforge</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -310,7 +311,7 @@
                 href="notifications.html"
                 class="sidebar-link active mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
                     class="flex items-center gap-3"><span>●</span>Notifications</span><span id="sidebarUnreadCount"
-                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">0</span></a>
         </nav>
         <div class="border-t border-white/10 p-3">
             <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
@@ -318,8 +319,8 @@
                     class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                     GU</div>
                 <div>
-                    <p class="text-xs font-semibold text-white">Government User</p>
-                    <p class="text-[10px] text-slate-400">authority@gov.in</p>
+                    <p class="text-xs font-semibold text-white">Loading account…</p>
+                    <p class="text-[10px] text-slate-400">Loading account…</p>
                 </div>
             </div><a href="../login.html"
                 class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold">Logout</a>
@@ -337,15 +338,15 @@
             <div class="ml-auto flex items-center gap-2"><button
                     class="relative flex h-9 w-9 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700"
                     type="button">●<span id="headerUnreadCount"
-                        class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
+                        class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">0</span></button>
                 <div class="relative"><button id="profileButton"
                         class="flex items-center gap-2 rounded-lg border bg-white px-2 py-1" type="button">
                         <div
                             class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
                             GU</div>
                         <div class="hidden text-left sm:block">
-                            <p class="text-[12px] font-semibold">Government User</p>
-                            <p class="text-[9px] text-slate-500">National Authority</p>
+                            <p class="text-[12px] font-semibold">Loading account…</p>
+                            <p class="text-[9px] text-slate-500">Loading account…</p>
                         </div><span>⌄</span>
                     </button>
                     <div id="profileMenu" class="absolute right-0 mt-3 w-52 rounded-xl border bg-white py-2 shadow-2xl">
@@ -425,9 +426,6 @@
                     </div>
                     <div class="flex justify-between border-t px-4 py-3">
                         <p id="paginationText" class="text-[10px] text-slate-500"></p>
-                        <div class="flex gap-1"><button class="h-8 w-8 rounded-lg border">‹</button><button
-                                class="h-8 w-8 rounded-lg bg-brand-700 font-bold text-white">1</button><button
-                                class="h-8 w-8 rounded-lg border">›</button></div>
                     </div>
                 </article>
                 <div class="space-y-4">
@@ -436,20 +434,12 @@
                             <div>
                                 <h2 class="panel-title">Requires Attention</h2>
                                 <p class="panel-description">Urgent items awaiting review</p>
-                            </div><span
-                                class="rounded-full bg-red-100 px-3 py-1 text-[9px] font-bold text-red-700">7</span>
+                            </div><span id="attentionRequiredCount"
+                                class="rounded-full bg-red-100 px-3 py-1 text-[9px] font-bold text-red-700">0</span>
                         </div>
-                        <div class="divide-y"><a href="government-analytics.html" class="block p-4 hover:bg-slate-50">
-                                <p class="text-[12px] font-semibold">3 High-Risk Violations</p>
-                                <p class="text-[10px] text-slate-500">Waste disposal and reporting violations require
-                                    review.</p>
-                            </a><a href="government-analytics.html" class="block p-4 hover:bg-slate-50">
-                                <p class="text-[12px] font-semibold">2 Overdue Filings</p>
-                                <p class="text-[10px] text-slate-500">Monthly regulatory deadlines were missed.</p>
-                            </a><a href="government-monitoring.html" class="block p-4 hover:bg-slate-50">
-                                <p class="text-[12px] font-semibold">2 Delayed Movements</p>
-                                <p class="text-[10px] text-slate-500">Material shipments exceeded their schedules.</p>
-                            </a></div>
+                        <div id="attentionRequiredList" class="divide-y">
+                            <p class="p-4 text-sm text-slate-500">Loading attention items from Circuforge…</p>
+                        </div>
                     </article>
                     <article class="card p-4">
                         <h2 class="panel-title">Notification Summary</h2>
@@ -545,35 +535,7 @@
         <p id="toastMessage" class="mt-1 text-[10px] text-slate-500"></p>
     </div>
 
-    <script>
-        let notifications = [
-            { id: 1, category: 'Compliance', title: 'High-risk waste disposal violation', message: 'Eco Chemicals has been reported for a waste disposal procedure violation. Government review and corrective-action tracking are required.', organization: 'Eco Chemicals', reference: 'VIO-KA-2026-018', priority: 'High', time: '10 minutes ago', dateGroup: 'today', unread: true, actionLink: 'government-analytics.html' },
-            { id: 2, category: 'Transaction', title: 'Waste exchange completed', message: 'A 420-tonne steel slag exchange from ABC Steel Ltd. to Green Cement Co. was completed successfully.', organization: 'ABC Steel Ltd.', reference: 'TXN-10482', priority: 'Medium', time: '35 minutes ago', dateGroup: 'today', unread: true, actionLink: 'government-monitoring.html' },
-            { id: 3, category: 'Registry', title: 'New industry added to registry', message: 'Future Plastics Pvt. Ltd. was approved and added to the government industry registry.', organization: 'Future Plastics Pvt. Ltd.', reference: 'IND-MH-00284', priority: 'Medium', time: '1 hour ago', dateGroup: 'today', unread: true, actionLink: 'government-industry-registry.html' },
-            { id: 4, category: 'Compliance', title: 'Monthly regulatory filing overdue', message: 'Bharat Paper Ltd. has not submitted the monthly environmental filing by the required deadline.', organization: 'Bharat Paper Ltd.', reference: 'FIL-MP-2026-041', priority: 'High', time: '2 hours ago', dateGroup: 'today', unread: true, actionLink: 'government-analytics.html' },
-            { id: 5, category: 'Compliance', title: 'Environmental audit scheduled', message: 'The environmental compliance audit for ABC Steel Ltd. has been scheduled for 15 November 2026.', organization: 'ABC Steel Ltd.', reference: 'AUD-MH-2026-075', priority: 'Medium', time: '4 hours ago', dateGroup: 'today', unread: true, actionLink: 'government-analytics.html' },
-            { id: 6, category: 'System', title: 'Monthly circularity report is ready', message: 'The October 2026 national circularity and resource recovery report is available for download.', organization: 'Circuforge Platform', reference: 'RPT-NAT-2026-10', priority: 'Low', time: '5 hours ago', dateGroup: 'today', unread: true, actionLink: 'government-dashboard.html' },
-            { id: 7, category: 'Transaction', title: 'Fly ash movement delayed', message: 'The fly ash movement between Western Thermal Plant and Green Cement Co. has been delayed by approximately 12 hours.', organization: 'Western Thermal Plant', reference: 'TXN-10438', priority: 'High', time: 'Yesterday', dateGroup: 'week', unread: false, actionLink: 'government-monitoring.html' },
-            { id: 8, category: 'Registry', title: 'Industry profile updated', message: 'Sunrise Textiles updated plant capacity and environmental certificate information.', organization: 'Sunrise Textiles', reference: 'IND-TN-00204', priority: 'Low', time: 'Yesterday', dateGroup: 'week', unread: false, actionLink: 'government-industry-registry.html' },
-            { id: 9, category: 'Compliance', title: 'Compliance report verified', message: 'The quarterly environmental compliance filing submitted by Green Cement Co. has been verified.', organization: 'Green Cement Co.', reference: 'FIL-GJ-2026-088', priority: 'Low', time: '2 days ago', dateGroup: 'week', unread: false, actionLink: 'government-analytics.html' },
-            { id: 10, category: 'Transaction', title: 'Bagasse exchange verified', message: 'The 310-tonne bagasse movement between Unity Sugar Mills and Bharat Paper Ltd. was verified.', organization: 'Unity Sugar Mills', reference: 'TXN-10461', priority: 'Low', time: '3 days ago', dateGroup: 'week', unread: false, actionLink: 'government-monitoring.html' },
-            { id: 11, category: 'System', title: 'Scheduled platform maintenance', message: 'Circuforge maintenance is scheduled from 11:00 PM to 1:00 AM on 14 November 2026.', organization: 'Circuforge Platform', reference: 'SYS-2026-114', priority: 'Medium', time: '5 days ago', dateGroup: 'week', unread: false, actionLink: 'government-dashboard.html' },
-            { id: 12, category: 'System', title: 'Security login report available', message: 'The government portal login and access report for October 2026 is available.', organization: 'Circuforge Platform', reference: 'SEC-2026-10', priority: 'Low', time: '12 days ago', dateGroup: 'month', unread: false, actionLink: 'government-dashboard.html' }
-        ];
-        const channels = [{ label: 'In-App Notifications', enabled: true }, { label: 'Email Notifications', enabled: true }, { label: 'SMS Alerts', enabled: false }, { label: 'Critical Alerts', enabled: true }]; let activeCategory = 'All', currentId = null, pendingDeleteIds = []; const el = id => document.getElementById(id); function esc(v) { return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;') } function pClass(p) { return p === 'High' ? 'bg-red-100 text-red-700' : p === 'Medium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600' } function cClass(c) { return c === 'Compliance' ? 'bg-red-100 text-red-700' : c === 'Transaction' ? 'bg-violet-100 text-violet-700' : c === 'Registry' ? 'bg-amber-100 text-amber-700' : 'bg-brand-100 text-brand-700' } function cIcon(c) { return { Compliance: '!', Transaction: '⇄', Registry: '▥', System: 'i' }[c] || '●' }
-        function renderKpis() { const unread = notifications.filter(n => n.unread).length, c = n => notifications.filter(x => x.category === n).length; const data = [{ label: 'Total Notifications', value: notifications.length, icon: '●', cls: 'bg-slate-100 text-slate-700', note: 'All activity' }, { label: 'Unread', value: unread, icon: '◉', cls: 'bg-brand-100 text-brand-700', note: 'Needs review' }, { label: 'Compliance Alerts', value: c('Compliance'), icon: '!', cls: 'bg-red-100 text-red-700', note: 'Regulatory' }, { label: 'Transactions', value: c('Transaction'), icon: '⇄', cls: 'bg-violet-100 text-violet-700', note: 'Material flows' }]; el('kpiGrid').innerHTML = data.map(k => `<article class="card kpi-card"><div class="flex justify-between"><div class="kpi-icon ${k.cls}">${k.icon}</div><span class="kpi-note text-slate-500">${k.note}</span></div><p class="kpi-label">${k.label}</p><p class="kpi-value">${k.value}</p></article>`).join('') }
-        function filtered() { const q = el('notificationSearch').value.trim().toLowerCase(), p = el('priorityFilter').value, d = el('dateFilter').value; return notifications.filter(n => [n.title, n.message, n.organization, n.reference].join(' ').toLowerCase().includes(q) && (activeCategory === 'All' || activeCategory === 'Unread' && n.unread || n.category === activeCategory) && (p === 'all' || n.priority === p) && (d === 'all' || d === 'today' && n.dateGroup === 'today' || d === 'week' && ['today', 'week'].includes(n.dateGroup) || d === 'month')) }
-        function render() { const list = filtered(); el('notificationList').innerHTML = list.map(n => `<div class="notification-item p-4 ${n.unread ? 'bg-brand-50/60' : ''}"><div class="flex items-start gap-3"><input type="checkbox" class="notification-checkbox mt-2 accent-brand-700" data-id="${n.id}"><button class="open-button flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${cClass(n.category)}" data-id="${n.id}">${cIcon(n.category)}</button><button class="open-button min-w-0 flex-1 text-left" data-id="${n.id}"><div class="flex justify-between gap-2"><div class="flex items-center gap-2"><p class="text-[12px] ${n.unread ? 'font-bold text-slate-950' : 'font-semibold'}">${esc(n.title)}</p>${n.unread ? '<span class="h-2 w-2 rounded-full bg-brand-600"></span>' : ''}<span class="rounded-full px-2 py-0.5 text-[8px] font-bold ${pClass(n.priority)}">${n.priority}</span></div><span class="text-[9px] text-slate-400">${n.time}</span></div><p class="mt-1 line-clamp-2 text-[10px] leading-5 text-slate-500">${esc(n.message)}</p><div class="mt-2 flex flex-wrap gap-2 text-[9px] text-slate-400"><span class="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">${n.category}</span><span>${esc(n.organization)}</span><span>${esc(n.reference)}</span></div></button><div class="flex flex-col gap-1"><button class="read-button rounded border px-2 py-1 text-[9px] font-bold" data-id="${n.id}">${n.unread ? 'Read' : 'Unread'}</button><button class="delete-button rounded border border-red-100 px-2 py-1 text-[9px] font-bold text-red-500" data-id="${n.id}">Delete</button></div></div></div>`).join(''); el('emptyState').classList.toggle('hidden', !!list.length); el('notificationList').classList.toggle('hidden', !list.length); el('paginationText').textContent = list.length ? `Showing 1 to ${list.length} of ${list.length} notifications` : 'Showing 0 notifications'; el('selectAllNotifications').checked = false; bind(); updateCounts(); updateBulk() }
-        function bind() { document.querySelectorAll('.open-button').forEach(b => b.addEventListener('click', () => openDetails(+b.dataset.id))); document.querySelectorAll('.read-button').forEach(b => b.addEventListener('click', () => toggleRead(+b.dataset.id))); document.querySelectorAll('.delete-button').forEach(b => b.addEventListener('click', () => openDelete([+b.dataset.id]))); document.querySelectorAll('.notification-checkbox').forEach(b => b.addEventListener('change', updateBulk)) }
-        function updateCounts() { const u = notifications.filter(n => n.unread).length; el('allTabCount').textContent = notifications.length; el('unreadTabCount').textContent = u;['headerUnreadCount', 'sidebarUnreadCount'].forEach(id => { el(id).textContent = u; el(id).classList.toggle('hidden', u === 0) }); renderKpis(); renderSummary() }
-        function renderSummary() { const colors = { Compliance: 'bg-red-500', Transaction: 'bg-violet-600', Registry: 'bg-amber-500', System: 'bg-brand-600' }; el('summaryBars').innerHTML = Object.keys(colors).map(c => { const count = notifications.filter(n => n.category === c).length, pct = notifications.length ? count / notifications.length * 100 : 0; return `<div><div class="mb-1 flex justify-between text-[10px]"><span>${c}</span><strong>${count}</strong></div><div class="bar-track"><div class="bar-fill ${colors[c]}" style="width:${pct}%"></div></div></div>` }).join(''); el('channelList').innerHTML = channels.map(c => `<div class="flex justify-between text-[11px]"><span>${c.label}</span><span class="rounded-full px-2 py-0.5 text-[9px] font-bold ${c.enabled ? 'bg-eco-100 text-eco-700' : 'bg-slate-100 text-slate-600'}">${c.enabled ? 'Enabled' : 'Disabled'}</span></div>`).join('') }
-        function toggleRead(id) { const n = notifications.find(x => x.id === id); if (n) n.unread = !n.unread; render() } function openDetails(id) { const n = notifications.find(x => x.id === id); if (!n) return; currentId = id; el('modalCategory').textContent = n.category; el('modalTitle').textContent = n.title; el('modalTime').textContent = n.time; el('modalPriority').textContent = n.priority; el('modalMessage').textContent = n.message; el('modalOrganization').textContent = n.organization; el('modalReference').textContent = n.reference; el('modalActionLink').href = n.actionLink; el('modalMarkReadButton').textContent = n.unread ? 'Mark as Read' : 'Mark as Unread'; n.unread = false; el('notificationDetailsModal').classList.add('open'); document.body.style.overflow = 'hidden'; updateCounts() } function closeDetails() { el('notificationDetailsModal').classList.remove('open'); currentId = null; document.body.style.overflow = ''; render() }
-        function openPreferences() { el('preferencesModal').classList.add('open'); document.body.style.overflow = 'hidden' } function closePreferences() { el('preferencesModal').classList.remove('open'); document.body.style.overflow = '' } function openDelete(ids) { pendingDeleteIds = ids; el('deleteModal').classList.add('open'); document.body.style.overflow = 'hidden' } function closeDelete() { el('deleteModal').classList.remove('open'); pendingDeleteIds = []; document.body.style.overflow = '' } function selected() { return [...document.querySelectorAll('.notification-checkbox:checked')].map(x => +x.dataset.id) } function updateBulk() { const ids = selected(); el('bulkActionBar').classList.toggle('hidden', !ids.length); el('bulkActionBar').classList.toggle('flex', !!ids.length); el('selectedCount').textContent = `${ids.length} selected` } function toast(m) { el('toastMessage').textContent = m; el('toast').classList.remove('hidden'); clearTimeout(window.t); window.t = setTimeout(() => el('toast').classList.add('hidden'), 3000) }
-        document.querySelectorAll('.notification-tab').forEach(t => t.addEventListener('click', () => { activeCategory = t.dataset.category; document.querySelectorAll('.notification-tab').forEach(x => x.classList.remove('active')); t.classList.add('active'); render() }));['notificationSearch', 'priorityFilter', 'dateFilter'].forEach(id => el(id).addEventListener(id === 'notificationSearch' ? 'input' : 'change', render)); el('headerSearch').addEventListener('input', e => { el('notificationSearch').value = e.target.value; render() }); el('resetFiltersButton').addEventListener('click', () => { el('notificationSearch').value = ''; el('headerSearch').value = ''; el('priorityFilter').value = 'all'; el('dateFilter').value = 'all'; activeCategory = 'All'; document.querySelectorAll('.notification-tab').forEach(x => x.classList.toggle('active', x.dataset.category === 'All')); render() }); el('markAllReadButton').addEventListener('click', () => { notifications.forEach(n => n.unread = false); render(); toast('All notifications were marked as read.') }); el('selectAllNotifications').addEventListener('change', e => { document.querySelectorAll('.notification-checkbox').forEach(x => x.checked = e.target.checked); updateBulk() }); el('bulkReadButton').addEventListener('click', () => { const ids = selected(); notifications.forEach(n => { if (ids.includes(n.id)) n.unread = false }); render(); toast(`${ids.length} notification(s) marked as read.`) }); el('bulkDeleteButton').addEventListener('click', () => { const ids = selected(); if (ids.length) openDelete(ids) }); el('confirmDeleteButton').addEventListener('click', () => { const count = pendingDeleteIds.length; notifications = notifications.filter(n => !pendingDeleteIds.includes(n.id)); closeDelete(); el('notificationDetailsModal').classList.remove('open'); render(); toast(`${count} notification(s) deleted.`) }); el('modalMarkReadButton').addEventListener('click', () => { if (currentId) toggleRead(currentId); closeDetails() }); el('modalDeleteButton').addEventListener('click', () => { if (currentId) openDelete([currentId]) });
-        ['preferencesButton', 'profilePreferencesButton', 'channelEditButton'].forEach(id => el(id).addEventListener('click', openPreferences)); el('preferenceFields').innerHTML = channels.map((c, i) => `<label class="flex justify-between rounded-xl border p-3"><span><span class="block text-[12px] font-semibold">${c.label}</span><span class="text-[10px] text-slate-500">Configure ${c.label.toLowerCase()}.</span></span><input type="checkbox" ${c.enabled ? 'checked' : ''} class="preference-checkbox accent-brand-700" data-index="${i}"></label>`).join(''); el('preferencesForm').addEventListener('submit', e => { e.preventDefault(); document.querySelectorAll('.preference-checkbox').forEach(x => channels[+x.dataset.index].enabled = x.checked); closePreferences(); renderSummary(); toast('Notification preferences were saved.') }); el('closeDetailsButton').addEventListener('click', closeDetails); el('closePreferencesButton').addEventListener('click', closePreferences); el('cancelPreferencesButton').addEventListener('click', closePreferences); el('cancelDeleteButton').addEventListener('click', closeDelete);
-        const sidebar = el('sidebar'), overlay = el('mobileOverlay'), pm = el('profileMenu'); function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden' } function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = '' } el('openSidebarButton').addEventListener('click', openSidebar); el('closeSidebarButton').addEventListener('click', closeSidebar); overlay.addEventListener('click', closeSidebar); el('profileButton').addEventListener('click', e => { e.stopPropagation(); pm.classList.toggle('open') }); pm.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => pm.classList.remove('open')); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDetails(); closePreferences(); closeDelete(); pm.classList.remove('open') } });
-        render(); renderSummary();
-    </script>
+    <script src="notifications.js"></script>
 </body>
 
 </html>

@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../js/circuforge.js"></script>
 
     <meta name="description" content="Register a company or manufacturing plant on Circuforge.">
 
@@ -259,57 +260,6 @@
 
                     <div class="mt-7 grid gap-5 sm:grid-cols-2">
 
-                        <!-- Registration Type -->
-                        <div class="sm:col-span-2">
-
-                            <label for="registrationType" class="mb-2 block text-sm font-semibold text-slate-700">
-                                Registration type
-                                <span class="text-red-600">*</span>
-                            </label>
-
-                            <div class="grid gap-3 sm:grid-cols-2">
-
-                                <label
-                                    class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 p-4 transition hover:border-brand-500">
-
-                                    <input type="radio" name="registrationType" value="company" checked
-                                        class="mt-1 accent-brand-700">
-
-                                    <span>
-                                        <span class="block font-bold text-slate-900">
-                                            Company with plants
-                                        </span>
-
-                                        <span class="mt-1 block text-xs leading-5 text-slate-500">
-                                            Register the organization and one or more plants.
-                                        </span>
-                                    </span>
-
-                                </label>
-
-                                <label
-                                    class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 p-4 transition hover:border-brand-500">
-
-                                    <input type="radio" name="registrationType" value="plant"
-                                        class="mt-1 accent-brand-700">
-
-                                    <span>
-                                        <span class="block font-bold text-slate-900">
-                                            Individual plant
-                                        </span>
-
-                                        <span class="mt-1 block text-xs leading-5 text-slate-500">
-                                            Register a plant under an existing organization.
-                                        </span>
-                                    </span>
-
-                                </label>
-
-                            </div>
-
-                        </div>
-
-
                         <!-- Company Name -->
                         <div class="sm:col-span-2">
 
@@ -318,7 +268,7 @@
                                 <span class="text-red-600">*</span>
                             </label>
 
-                            <input id="companyName" name="companyName" type="text" required autocomplete="organization"
+                            <input id="companyName" name="companyName" type="text" required maxlength="200" autocomplete="organization"
                                 placeholder="Example Manufacturing Private Limited"
                                 class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                             <p id="companyNameError" class="text-red-600 text-xs mt-1"></p>
@@ -333,7 +283,7 @@
                                 <span class="text-red-600">*</span>
                             </label>
 
-                            <input id="cin" name="cin" type="text" required placeholder="Company registration number"
+                            <input id="cin" name="cin" type="text" required minlength="21" maxlength="21" placeholder="Company registration number"
                                 class="w-full rounded-lg border border-slate-300 px-4 py-3 uppercase outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                             <p id="cinError" class="text-red-600 text-xs mt-1"></p>
 
@@ -370,16 +320,6 @@
                                     Select sector
                                 </option>
 
-                                <option>Steel</option>
-                                <option>Cement</option>
-                                <option>Power and Energy</option>
-                                <option>Sugar</option>
-                                <option>Paper and Pulp</option>
-                                <option>Textile</option>
-                                <option>Chemical</option>
-                                <option>Automobile</option>
-                                <option>Food Processing</option>
-                                <option>Other Manufacturing</option>
                             </select>
 
                         </div>
@@ -389,33 +329,22 @@
                         <div>
 
                             <label for="companySize" class="mb-2 block text-sm font-semibold text-slate-700">
-                                Organization size
+                                Number of company employees
                                 <span class="text-red-600">*</span>
                             </label>
 
-                            <select id="companySize" name="companySize" required
-                                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
-                                <option value="">
-                                    Select organization size
-                                </option>
+                            <input id="companySize" name="companySize" type="number" min="0" max="2147483647" step="1" required
+                                placeholder="Number of employees"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
 
-                                <option value="micro">
-                                    Micro, up to 10 employees
-                                </option>
+                        </div>
 
-                                <option value="small">
-                                    Small, 11 to 50 employees
-                                </option>
-
-                                <option value="medium">
-                                    Medium, 51 to 250 employees
-                                </option>
-
-                                <option value="large">
-                                    Large, more than 250 employees
-                                </option>
-                            </select>
-
+                        <div>
+                            <label for="foundedYear" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Company founded year <span class="text-red-600">*</span>
+                            </label>
+                            <input id="foundedYear" name="foundedYear" type="number" min="1800" required
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                         </div>
 
 
@@ -446,6 +375,16 @@
                                 class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                             <p id="companyEmailError" class="text-red-600 text-xs mt-1"></p>
 
+                        </div>
+
+                        <div>
+                            <label for="companyPhone" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Company phone <span class="text-red-600">*</span>
+                            </label>
+                            <input id="companyPhone" name="companyPhone" type="tel" required
+                                placeholder="+912012345678"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            <p id="companyPhoneError" class="text-red-600 text-xs mt-1"></p>
                         </div>
 
 
@@ -548,6 +487,15 @@
 
                         </div>
 
+                            <div>
+                                <label for="plantCode" class="mb-2 block text-sm font-semibold text-slate-700">
+                                    Plant code <span class="text-red-600">*</span>
+                                </label>
+                                <input id="plantCode" name="plantCode" type="text" required
+                                    placeholder="PLANT-001" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,99}"
+                                    class="w-full rounded-lg border border-slate-300 px-4 py-3 uppercase outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                            </div>
+
 
                         <!-- Plant Type -->
                         <div>
@@ -578,24 +526,22 @@
                         <div>
 
                             <label for="capacity" class="mb-2 block text-sm font-semibold text-slate-700">
-                                Annual production capacity
+                                Annual capacity (tonnes) <span class="text-red-600">*</span>
                             </label>
 
-                            <div class="grid grid-cols-[1fr_110px]">
+                            <input id="capacity" name="capacity" type="number" min="0.01" step="any" required
+                                placeholder="10000"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
 
-                                <input id="capacity" name="capacity" type="number" min="0" placeholder="10000"
-                                    class="rounded-l-lg border border-r-0 border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
+                        </div>
 
-                                <select name="capacityUnit"
-                                    class="rounded-r-lg border border-slate-300 bg-slate-50 px-3 outline-none">
-                                    <option>Tonnes</option>
-                                    <option>Kg</option>
-                                    <option>Units</option>
-                                    <option>Litres</option>
-                                </select>
-
-                            </div>
-
+                        <div>
+                            <label for="plantEmployeeCount" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Plant employees <span class="text-red-600">*</span>
+                            </label>
+                            <input id="plantEmployeeCount" name="plantEmployeeCount" type="number" min="0" max="2147483647" step="1"
+                                required placeholder="Number of employees"
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                         </div>
 
 
@@ -719,7 +665,7 @@
                                     +91
                                 </div>
 
-                                <input id="contactPhone" name="contactPhone" type="tel" required inputmode="numeric"
+                                <input id="contactPhone" name="contactPhone" type="tel" required inputmode="tel"
                                     minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="9876543210"
                                     class="rounded-r-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                                 <p id="contactPhoneError" class="text-red-600 text-xs mt-1"></p>
@@ -822,8 +768,8 @@
                                 <span class="text-red-600">*</span>
                             </label>
 
-                            <input id="newPassword" name="newPassword" type="password" required minlength="8"
-                                autocomplete="new-password" placeholder="Minimum 8 characters"
+                            <input id="newPassword" name="newPassword" type="password" required minlength="12" maxlength="128"
+                                autocomplete="new-password" placeholder="Minimum 12 characters"
                                 class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                             <p id="passwordError" class="text-red-600 text-xs mt-1"></p>
 
@@ -835,7 +781,7 @@
                             </div>
 
                             <p id="passwordStrengthText" class="mt-1 text-xs text-slate-500">
-                                Use uppercase, lowercase, number and special character.
+                                Use at least 12 characters with uppercase, lowercase, number and special character.
                             </p>
 
                         </div>
@@ -849,37 +795,13 @@
                                 <span class="text-red-600">*</span>
                             </label>
 
-                            <input id="confirmPassword" name="confirmPassword" type="password" required minlength="8"
+                            <input id="confirmPassword" name="confirmPassword" type="password" required minlength="12" maxlength="128"
                                 autocomplete="new-password" placeholder="Enter password again"
                                 class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100">
                             <p id="confirmPasswordError" class="text-red-600 text-xs mt-1"></p>
 
                         </div>
 
-
-                        <!-- Terms -->
-                        <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
-
-                            <label class="flex cursor-pointer items-start gap-3">
-
-                                <input id="terms" name="terms" type="checkbox" required
-                                    class="mt-1 h-4 w-4 accent-brand-700">
-
-                                <span class="text-sm leading-6 text-slate-600">
-                                    The information entered is accurate, and the authorized
-                                    representative agrees to the
-                                    <a href="#" class="font-semibold text-brand-700">
-                                        Terms and Conditions
-                                    </a>
-                                    and
-                                    <a href="#" class="font-semibold text-brand-700">
-                                        Privacy Policy
-                                    </a>.
-                                </span>
-
-                            </label>
-
-                        </div>
 
                     </div>
 
@@ -1045,13 +967,10 @@
                 </h2>
 
                 <p class="mt-2 text-sm leading-6 text-slate-500">
-                    Contact platform support if the organization is already registered
-                    or the GSTIN is being used by another account.
+                    If the organization is already registered or the GSTIN is being
+                    used by another account, contact Circuforge through your
+                    organization's support channel.
                 </p>
-
-                <a href="#" class="mt-4 inline-flex font-bold text-brand-700 hover:text-brand-800">
-                    Contact support →
-                </a>
 
             </section>
 
@@ -1077,10 +996,21 @@
                 Registration submitted
             </h2>
 
-            <p class="mt-3 leading-7 text-slate-600">
-                The company registration has been submitted for verification.
-                The authorized representative will receive an email after review.
+            <p id="registrationResultMessage" class="mt-3 leading-7 text-slate-600">
+                The registration application will be submitted for verification.
             </p>
+
+            <div id="registrationResultDetails" class="mt-4 hidden rounded-lg bg-slate-50 p-4 text-left text-sm">
+                <p>Application reference: <code id="registrationReference" class="font-bold"></code></p>
+                <p class="mt-2">One-time tracking secret: <code id="registrationTrackingSecret"
+                        class="break-all font-bold"></code></p>
+                <p class="mt-3 text-xs text-red-700">Save both values now. The tracking secret is shown only once.</p>
+                <p id="registrationUploadWarning" class="mt-3 hidden text-xs text-amber-800"></p>
+                <button id="retryRegistrationUploads" type="button"
+                    class="mt-3 hidden rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900">
+                    Retry document uploads
+                </button>
+            </div>
 
             <a href="/pages/login.html"
                 class="mt-7 inline-flex w-full justify-center rounded-lg bg-brand-700 px-6 py-3 font-bold text-white hover:bg-brand-800">
@@ -1131,6 +1061,29 @@
 
         const environmentCertificate =
             document.getElementById("environmentCertificate");
+        const sectorSelect = document.getElementById("sector");
+        const retryUploadsButton = document.getElementById("retryRegistrationUploads");
+        let pendingDocumentUploads = null;
+        document.getElementById("foundedYear").max = String(new Date().getFullYear());
+
+        sectorSelect.disabled = true;
+        sectorSelect.replaceChildren(new Option("Loading sectors...", ""));
+        window.Circuforge.api.get("/registrations/sectors", { notify: false })
+            .then(function (sectors) {
+                sectorSelect.replaceChildren(new Option(
+                    sectors.length ? "Select sector" : "No registration sectors available",
+                    ""
+                ));
+                sectors.forEach(function (sector) {
+                    sectorSelect.add(new Option(sector.name, sector.id));
+                });
+                sectorSelect.disabled = sectors.length === 0;
+                checkStepCompletion();
+            })
+            .catch(function (error) {
+                sectorSelect.replaceChildren(new Option("Unable to load sectors", ""));
+                showFormError(error.message || "Registration sectors could not be loaded.");
+            });
 
         let currentStep = 1;
         nextButton.classList.add("hidden");
@@ -1257,16 +1210,161 @@
             }
         });
 
-        registrationForm.addEventListener("submit", function (event) {
+        registrationForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
             if (!validateCurrentStep()) {
                 return;
             }
 
-            successModal.classList.remove("hidden");
-            successModal.classList.add("flex");
+            const value = id => document.getElementById(id).value.trim();
+            const request = {
+                companyName: value("companyName"),
+                gstin: value("gst").toUpperCase(),
+                cin: value("cin").toUpperCase(),
+                email: value("companyEmail"),
+                phone: value("companyPhone"),
+                registeredAddress: `${value("registeredAddress")}, ${value("companyState")} ${value("companyPin")}`,
+                sectorId: sectorSelect.value,
+                website: value("website") || null,
+                foundedYear: Number(value("foundedYear")),
+                employeeCount: Number(value("companySize")),
+                plantName: value("plantName"),
+                plantCode: value("plantCode").toUpperCase(),
+                plantType: value("plantType"),
+                plantAddress: `${value("plantAddress")}, ${value("plantCity")} ${value("plantPin")}`,
+                annualCapacity: Number(value("capacity")),
+                plantEmployeeCount: Number(value("plantEmployeeCount")),
+                contactName: value("contactName"),
+                contactEmail: value("contactEmail"),
+                contactPhone: value("contactPhone"),
+                designation: value("designation"),
+                password: passwordInput.value,
+                confirmPassword: confirmPasswordInput.value
+            };
+            window.Circuforge.setBusy(submitButton, true, "Submitting...");
+            formMessage.classList.add("hidden");
+            try {
+                const submission = await window.Circuforge.api.post(
+                    "/registrations",
+                    request,
+                    { notify: false }
+                );
+                if (!submission?.success ||
+                    !submission.applicationReference ||
+                    !submission.trackingSecret) {
+                    throw new Error("The server did not return the registration tracking details.");
+                }
+                const credentials = {
+                    applicationReference: submission.applicationReference,
+                    trackingSecret: submission.trackingSecret
+                };
+                const documents = [
+                    [gstCertificate, "GST_CERTIFICATE"],
+                    [environmentCertificate, "ENVIRONMENTAL_AUTHORIZATION"]
+                ];
+                const uploadFailures = await uploadRegistrationDocuments(documents, credentials);
+                pendingDocumentUploads = uploadFailures.length
+                    ? { documents: uploadFailures, credentials }
+                    : null;
+
+                document.getElementById("registrationResultMessage").textContent =
+                    `Application status: ${submission.status}. ${submission.message || "Your application has been submitted for review."}`;
+                document.getElementById("registrationReference").textContent =
+                    submission.applicationReference;
+                document.getElementById("registrationTrackingSecret").textContent =
+                    submission.trackingSecret;
+                const uploadWarning = document.getElementById("registrationUploadWarning");
+                if (uploadFailures.length) {
+                    uploadWarning.textContent =
+                        `The application was submitted, but one or more supporting documents could not be uploaded: ${uploadFailures.map(item => `${item.documentType}: ${item.message}`).join("; ")}`;
+                    uploadWarning.classList.remove("hidden");
+                    retryUploadsButton.classList.remove("hidden");
+                }
+                document.getElementById("registrationResultDetails").classList.remove("hidden");
+                submitButton.disabled = true;
+                successModal.classList.remove("hidden");
+                successModal.classList.add("flex");
+            } catch (error) {
+                showFormError(error.message || "Registration could not be submitted. Please try again.");
+            } finally {
+                if (!successModal.classList.contains("flex")) {
+                    window.Circuforge.setBusy(submitButton, false, "Submitting...");
+                }
+            }
         });
+
+        retryUploadsButton.addEventListener("click", async function () {
+            if (!pendingDocumentUploads) return;
+            window.Circuforge.setBusy(retryUploadsButton, true, "Retrying...");
+            try {
+                const uploaded = await window.Circuforge.api.post(
+                    "/registrations/documents/list",
+                    pendingDocumentUploads.credentials,
+                    { notify: false }
+                );
+                const uploadedKeys = new Set(uploaded.map(document =>
+                    `${document.documentType}|${document.documentName}`.toLowerCase()
+                ));
+                const remainingDocuments = pendingDocumentUploads.documents
+                    .map(item => item.entry)
+                    .filter(([input, documentType]) => {
+                        return !uploadedKeys.has(
+                            `${documentType}|${input.files[0].name.slice(0, 200)}`.toLowerCase()
+                        );
+                    });
+                const failures = await uploadRegistrationDocuments(
+                    remainingDocuments,
+                    pendingDocumentUploads.credentials
+                );
+                pendingDocumentUploads = failures.length
+                    ? { documents: failures, credentials: pendingDocumentUploads.credentials }
+                    : null;
+                const warning = document.getElementById("registrationUploadWarning");
+                if (failures.length) {
+                    warning.textContent =
+                        `Some supporting documents still need uploading: ${failures.map(item => `${item.documentType}: ${item.message}`).join("; ")}`;
+                } else {
+                    warning.textContent = "All supporting documents were uploaded.";
+                    warning.classList.remove("text-amber-800");
+                    warning.classList.add("text-emerald-800");
+                    retryUploadsButton.classList.add("hidden");
+                }
+            } catch (error) {
+                const warning = document.getElementById("registrationUploadWarning");
+                warning.textContent =
+                    `Could not confirm the upload status, so no documents were retried. ${error.message}`;
+            } finally {
+                window.Circuforge.setBusy(retryUploadsButton, false, "Retrying...");
+            }
+        });
+
+        async function uploadRegistrationDocuments(documents, credentials) {
+            const failures = [];
+            for (const [input, documentType] of documents) {
+                if (!input.files.length) continue;
+                const formData = new FormData();
+                formData.append("ApplicationReference", credentials.applicationReference);
+                formData.append("TrackingSecret", credentials.trackingSecret);
+                formData.append("DocumentName", input.files[0].name.slice(0, 200));
+                formData.append("DocumentType", documentType);
+                formData.append("File", input.files[0]);
+                try {
+                    await window.Circuforge.api.request("/registrations/documents", {
+                        method: "POST",
+                        body: formData,
+                        notify: false
+                    });
+                } catch (error) {
+                    failures.push({
+                        entry: [input, documentType],
+                        documentType,
+                        message: error.message
+                    });
+                }
+            }
+            return failures;
+        }
 
         function showFormError(message) {
             formMessage.className =
@@ -1402,6 +1500,11 @@
         contactPhone.addEventListener(
             "input",
             validatePhone
+        );
+
+        companyPhone.addEventListener(
+            "input",
+            validateCompanyPhone
         );
 
         companyPin.addEventListener(
@@ -1675,7 +1778,7 @@
             field.value = value;
 
             const gstRegex =
-                /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+                /^(?!00)[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$/;
 
             if (value.length === 0) {
 
@@ -1785,12 +1888,10 @@
                 return false;
             }
 
-            if (value.length < 8) {
-
-                error.textContent =
-                    `Minimum 8 characters required. Current length: ${value.length}`;
-
+            if (!/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/i.test(value)) {
+                error.textContent = "Enter a valid 21-character CIN.";
                 field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
                 return false;
             }
 
@@ -1829,22 +1930,21 @@
         }
 
         function validatePhone() {
+            return validatePhoneField("contactPhone");
+        }
 
-            const value =
-                contactPhone.value.trim();
+        function validateCompanyPhone() {
+            return validatePhoneField("companyPhone");
+        }
 
-            if (!/^[6-9]\d{9}$/.test(value)) {
-
-                setError(
-                    "contactPhone",
-                    "Enter valid 10 digit mobile number."
-                );
-
+        function validatePhoneField(fieldId) {
+            const field = document.getElementById(fieldId);
+            const normalized = field.value.trim().replace(/[ \-()]/g, "");
+            if (!/^\+?[1-9][0-9]{7,14}$/.test(normalized)) {
+                setError(fieldId, "Enter a phone number containing 8 to 15 digits.");
                 return false;
             }
-
-            clearError("contactPhone");
-
+            clearError(fieldId);
             return true;
         }
 
@@ -2117,10 +2217,10 @@
                 return false;
             }
 
-            if (value.length < 8) {
+            if (value.length < 12) {
 
                 error.textContent =
-                    `Password must contain at least 8 characters. Current length: ${value.length}`;
+                    `Password must contain at least 12 characters. Current length: ${value.length}`;
 
                 field.classList.add("border-red-500");
                 field.classList.remove("border-green-500");
@@ -2128,11 +2228,20 @@
                 return false;
             }
 
+            if (value.length > 128 || value !== value.trim()) {
+                error.textContent = value.length > 128
+                    ? "Password cannot exceed 128 characters."
+                    : "Password cannot begin or end with whitespace.";
+                field.classList.add("border-red-500");
+                field.classList.remove("border-green-500");
+                return false;
+            }
+
             if (
                 !/(?=.*[a-z])/.test(value) ||
                 !/(?=.*[A-Z])/.test(value) ||
                 !/(?=.*\d)/.test(value) ||
-                !/(?=.*[!@#$%^&*])/.test(value)
+                !/[^\p{L}\p{N}]/u.test(value)
             ) {
 
                 error.textContent =
@@ -2195,49 +2304,7 @@
         }
 
         function validateContactPhone() {
-
-            const field =
-                document.getElementById("contactPhone");
-
-            const error =
-                document.getElementById("contactPhoneError");
-
-            const value =
-                field.value.trim();
-
-            if (value.length === 0) {
-
-                error.textContent = "";
-                return false;
-            }
-
-            if (!/^\d+$/.test(value)) {
-
-                error.textContent =
-                    "Mobile number must contain digits only.";
-
-                field.classList.add("border-red-500");
-
-                return false;
-            }
-
-            if (!/^[6-9]\d{9}$/.test(value)) {
-
-                error.textContent =
-                    "Enter a valid 10 digit Indian mobile number.";
-
-                field.classList.add("border-red-500");
-                field.classList.remove("border-green-500");
-
-                return false;
-            }
-
-            error.textContent = "";
-
-            field.classList.remove("border-red-500");
-            field.classList.add("border-green-500");
-
-            return true;
+            return validatePhoneField("contactPhone");
         }
         function validateAddress(fieldId) {
 
@@ -2418,6 +2485,8 @@
 
                 if (!validateCompanyEmail()) allFilled = false;
 
+                if (!validateCompanyPhone()) allFilled = false;
+
                 if (!validateCompanyPin()) allFilled = false;
 
                 if (!validateAddress("registeredAddress")) {
@@ -2486,9 +2555,6 @@
                     allFilled = false;
                 }
 
-                if (!document.getElementById("terms").checked) {
-                    allFilled = false;
-                }
             }
             if (currentStep < 3) {
 

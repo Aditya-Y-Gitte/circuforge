@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../js/circuforge.js" data-required-role="INDUSTRY_ADMIN"></script>
     <meta name="description" content="Circuforge Circular Exchange">
     <title>Circular Exchange | Circuforge</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -372,7 +373,7 @@
                         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-brand-800">
                         AS</div>
                     <div class="min-w-0">
-                        <p class="truncate text-xs font-semibold text-white">ABC Steel Ltd.</p>
+                        <p class="truncate text-xs font-semibold text-white">Industry organization</p>
                         <p class="truncate text-[10px] text-brand-200">Pune Manufacturing Plant</p>
                     </div>
                 </div>
@@ -422,7 +423,7 @@
                 <span class="flex min-w-0 items-center gap-3"><span aria-hidden="true">⇄</span><span
                         class="truncate">Circular Exchange</span></span>
                 <span id="exchangeCount"
-                    class="rounded-full bg-brand-400 px-2 py-0.5 text-[9px] font-bold text-brand-950">8</span>
+                    class="rounded-full bg-brand-400 px-2 py-0.5 text-[9px] font-bold text-brand-950"></span>
             </a>
 
             <a href="transactions.html"
@@ -431,7 +432,7 @@
                 <span class="flex min-w-0 items-center gap-3"><span
                         aria-hidden="true">▤</span><span>Transactions</span></span>
                 <span id="transactionCount"
-                    class="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-slate-950">4</span>
+                    class="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-slate-950"></span>
             </a>
 
             <p class="mb-2 mt-6 px-4 text-[10px] font-bold uppercase tracking-[0.15em] text-brand-300/70">Performance
@@ -449,7 +450,7 @@
                 <span class="flex min-w-0 items-center gap-3"><span
                         aria-hidden="true">●</span><span>Notifications</span></span>
                 <span id="sidebarUnreadCount"
-                    class="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-brand-800">6</span>
+                    class="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-brand-800"></span>
             </a>
         </nav>
 
@@ -460,7 +461,7 @@
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
                     RK</div>
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-xs font-semibold text-white">Ramesh Kumar</p>
+                    <p class="truncate text-xs font-semibold text-white">Industry Administrator</p>
                     <p class="truncate text-[10px] text-brand-200">Industry Administrator</p>
                 </div>
             </div>
@@ -481,18 +482,9 @@
             <div class="ml-auto flex items-center gap-2">
                 <div class="relative"><button id="notificationButton"
                         class="relative flex h-9 w-9 items-center justify-center rounded-lg border bg-white"
-                        type="button">●<span
-                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
-                    <div id="notificationPanel"
-                        class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] rounded-xl border bg-white shadow-2xl">
-                        <div class="border-b p-3">
-                            <p class="text-[13px] font-bold">Notifications</p>
-                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
-                        </div><a href="approvals.html" class="block bg-amber-50 p-3 text-[11px]">12 registrations
-                            require approval</a><a href="notifications.html"
-                            class="block border-t p-3 text-center text-[11px] font-bold text-brand-700">Open
-                            Notification Center</a>
-                    </div>
+                        type="button">●<span id="headerUnreadCount"
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white"></span></button>
+                    <div id="notificationPanel" class="hidden"></div>
                 </div>
                 <div class="relative"><button id="profileButton"
                         class="flex items-center gap-2 rounded-lg border bg-white px-2 py-1" type="button">
@@ -505,159 +497,26 @@
                         </div><span>⌄</span>
                     </button>
                     <div id="profileMenu" class="absolute right-0 mt-3 w-48 rounded-xl border bg-white py-2 shadow-2xl">
-                        <a href="#" class="block px-4 py-2 text-[11px]">My Profile</a><a href="#"
-                            class="block px-4 py-2 text-[11px]">System Settings</a><a href="../login.html"
+                        <span class="block px-4 py-2 text-[11px]">My Profile</span><span
+                            class="block px-4 py-2 text-[11px]">System Settings</span><a href="../login.html"
                             class="block px-4 py-2 text-[11px] font-semibold text-red-600">Logout</a></div>
                 </div>
             </div>
         </header>
 
-        <main class="page">
-            <section class="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
-                <div>
-                    <div class="breadcrumb">Industry Portal / Circular Exchange</div>
-                    <h1 class="page-title">Circular Economy Exchange</h1>
-                    <p class="page-description">Discover compatible partners, compare commercial and environmental
-                        benefits, send proposals and create transactions.</p>
-                </div>
-                <div class="flex gap-2"><a href="marketplace.html"
-                        class="compact-button border border-brand-700 bg-white text-brand-700">Browse
-                        Marketplace</a><button id="refreshMatchesButton"
-                        class="compact-button bg-brand-700 text-white">↻ Refresh Matches</button></div>
-            </section>
-            <section id="kpiGrid" class="kpi-grid"></section>
-            <section id="secondaryGrid" class="secondary-grid section-gap"></section>
-            <section class="card section-gap overflow-hidden">
-                <div id="exchangeTabs" class="flex min-w-max overflow-x-auto border-b"></div>
-                <div class="grid gap-2 border-b bg-slate-50 p-3 lg:grid-cols-[1fr_190px_170px_170px_auto]"><input
-                        id="matchSearch" class="compact-control"
-                        placeholder="Search material, partner or location..."><select id="materialFilter"
-                        class="compact-control">
-                        <option value="All">All Materials</option>
-                        <option>Blast Furnace Slag</option>
-                        <option>Mill Scale</option>
-                        <option>Fly Ash</option>
-                        <option>Scrap Metal</option>
-                        <option>Used Oil</option>
-                    </select><select id="scoreFilter" class="compact-control">
-                        <option value="0">Any Score</option>
-                        <option value="90">90% and above</option>
-                        <option value="80">80% and above</option>
-                        <option value="70">70% and above</option>
-                    </select><select id="distanceFilter" class="compact-control">
-                        <option value="0">Any Distance</option>
-                        <option value="50">Within 50 km</option>
-                        <option value="100">Within 100 km</option>
-                        <option value="250">Within 250 km</option>
-                    </select><button id="resetFiltersButton" class="compact-button border bg-white">Reset</button></div>
-                <div class="panel-header flex justify-between">
-                    <div>
-                        <h2 id="resultTitle" class="panel-title">Recommended Exchange Partners</h2>
-                        <p id="resultCount" class="panel-description"></p>
-                    </div><select id="sortFilter" class="compact-control">
-                        <option value="score">Highest Match Score</option>
-                        <option value="distance">Nearest First</option>
-                        <option value="value">Highest Value</option>
-                        <option value="impact">Highest CO₂ Saving</option>
-                    </select>
-                </div>
-                <div id="matchGrid" class="grid grid-cols-2 gap-4 p-4 xl:grid-cols-2"></div>
-                <div id="emptyState" class="hidden p-12 text-center text-[11px] text-slate-500">No matching exchanges
-                    found.</div>
-                <div id="paginationText" class="border-t px-4 py-3 text-[10px] text-slate-500"></div>
-            </section>
-            <section class="section-gap grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <article class="card p-4">
-                    <h2 class="panel-title">Exchange Impact</h2>
-                    <div id="impactGrid" class="mt-4 grid grid-cols-2 gap-2 text-center"></div>
-                </article>
-                <article class="card p-4">
-                    <h2 class="panel-title">Exchange Workflow</h2>
-                    <div id="workflow" class="mt-4 space-y-3"></div>
-                </article>
-                <article class="card p-4">
-                    <h2 class="panel-title">Quick Actions</h2>
-                    <div class="mt-4 grid grid-cols-2 gap-2"><a href="marketplace.html"
-                            class="rounded-xl border p-3 text-center text-[10px] font-bold">⌑<span
-                                class="block">Marketplace</span></a><a href="waste-management.html"
-                            class="rounded-xl border p-3 text-center text-[10px] font-bold">♻<span class="block">My
-                                Listings</span></a><button id="quickRefreshButton"
-                            class="rounded-xl border p-3 text-[10px] font-bold">↻<span
-                                class="block">Refresh</span></button><a href="transactions.html"
-                            class="rounded-xl border p-3 text-center text-[10px] font-bold">▤<span
-                                class="block">Transactions</span></a></div>
-                </article>
-            </section>
-        </main>
+        <main class="page" id="industryMain"></main>
         <footer class="mt-5 border-t bg-white px-5 py-4 text-[10px] text-slate-500">
             <div class="flex justify-between">
                 <p>© 2026 Circuforge Circular Economy Platform</p>
-                <div class="flex gap-4"><a href="#">Privacy Policy</a><a href="#">Help & Support</a></div>
+                <div class="flex gap-4"><span>Privacy Policy</span><span>Help & Support</span></div>
             </div>
         </footer>
     </div>
-    <div id="matchModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 p-4">
-        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white">
-            <div class="flex justify-between border-b p-5">
-                <div>
-                    <p id="matchModalId" class="font-mono text-[9px] text-slate-400"></p>
-                    <h2 id="matchModalTitle" class="text-lg font-bold"></h2>
-                </div><button id="closeMatchModalButton">✕</button>
-            </div>
-            <div id="matchDetails" class="p-5"></div>
-            <div class="flex justify-end gap-2 border-t p-4"><button id="modalSaveButton"
-                    class="compact-button border text-brand-700">♡ Save Match</button><button id="modalProposalButton"
-                    class="compact-button bg-brand-700 text-white">Send Proposal</button></div>
-        </div>
-    </div>
-    <div id="proposalModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/60 p-4">
-        <div class="w-full max-w-xl rounded-2xl bg-white">
-            <div class="flex justify-between border-b p-5">
-                <div>
-                    <h2 class="text-lg font-bold">Send Exchange Proposal</h2>
-                    <p id="proposalPartnerText" class="text-[11px] text-slate-500"></p>
-                </div><button id="closeProposalModalButton">✕</button>
-            </div>
-            <form id="proposalForm" class="p-5">
-                <div class="grid gap-3 sm:grid-cols-2"><label class="text-[10px] font-semibold">Offered quantity *<input
-                            id="proposalQuantity" type="number" min="1" required
-                            class="compact-control mt-1 w-full"></label><label class="text-[10px] font-semibold">Price
-                        per unit *<input id="proposalPrice" type="number" min="0" required
-                            class="compact-control mt-1 w-full"></label><label
-                        class="text-[10px] font-semibold">Delivery date *<input id="proposalDelivery" type="date"
-                            required class="compact-control mt-1 w-full"></label><label
-                        class="text-[10px] font-semibold">Validity<select class="compact-control mt-1 w-full">
-                            <option>7 days</option>
-                            <option>15 days</option>
-                            <option>30 days</option>
-                        </select></label><label class="sm:col-span-2 text-[10px] font-semibold">Message<textarea
-                            class="mt-1 w-full rounded-lg border p-3" rows="3"></textarea></label>
-                    <div class="sm:col-span-2 rounded-xl bg-slate-50 p-3 text-[10px]">Estimated proposal value: <b
-                            id="proposalValue" class="float-right text-brand-700">₹0</b></div>
-                </div>
-                <div class="mt-5 flex justify-end gap-2 border-t pt-4"><button id="cancelProposalButton" type="button"
-                        class="compact-button border">Cancel</button><button
-                        class="compact-button bg-brand-700 text-white">Send Proposal</button></div>
-            </form>
-        </div>
-    </div>
-    <div id="transactionModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/60 p-4">
-        <div class="w-full max-w-md rounded-2xl bg-white p-6">
-            <h2 class="text-lg font-bold">Create transaction from match?</h2>
-            <p id="transactionSummary" class="mt-2 text-xs text-slate-500"></p>
-            <div class="mt-5 flex justify-end gap-2"><button id="cancelTransactionButton"
-                    class="compact-button border">Cancel</button><button id="confirmTransactionButton"
-                    class="compact-button bg-brand-700 text-white">Create Transaction</button></div>
-        </div>
-    </div>
-    <div id="toast" class="fixed bottom-5 right-5 z-[90] hidden rounded-xl border bg-white px-5 py-4 shadow-xl">
-        <p id="toastMessage" class="text-xs"></p>
-    </div>
-    <script>
-        let matches = [{ id: 1, matchId: 'MAT-2026-1082', material: 'Blast Furnace Slag', partner: 'Green Cement Co.', location: 'Pune, Maharashtra', available: 520, required: 420, unit: 'T', distance: 48, score: 96, value: 525000, carbon: 84, materialScore: 98, quantityScore: 96, logisticsScore: 91, saved: true, proposal: 'None' }, { id: 2, matchId: 'MAT-2026-1076', material: 'Mill Scale', partner: 'Metro Alloy Works', location: 'Nashik, Maharashtra', available: 310, required: 180, unit: 'T', distance: 72, score: 92, value: 432000, carbon: 45, materialScore: 95, quantityScore: 94, logisticsScore: 87, saved: false, proposal: 'Sent' }, { id: 3, matchId: 'MAT-2026-1069', material: 'Scrap Metal', partner: 'ReMetal Industries', location: 'Pimpri, Maharashtra', available: 180, required: 95, unit: 'T', distance: 35, score: 89, value: 1757500, carbon: 62, materialScore: 92, quantityScore: 86, logisticsScore: 94, saved: true, proposal: 'Received' }, { id: 4, matchId: 'MAT-2026-1061', material: 'Fly Ash', partner: 'Bharat Cement Ltd.', location: 'Satara, Maharashtra', available: 245, required: 210, unit: 'T', distance: 118, score: 87, value: 157500, carbon: 42, materialScore: 91, quantityScore: 88, logisticsScore: 80, saved: false, proposal: 'Accepted' }, { id: 5, matchId: 'MAT-2026-1054', material: 'Used Oil', partner: 'Eco Fuel Recovery', location: 'Mumbai, Maharashtra', available: 28, required: 24, unit: 'KL', distance: 162, score: 84, value: 100800, carbon: 18, materialScore: 90, quantityScore: 86, logisticsScore: 70, saved: false, proposal: 'None' }, { id: 6, matchId: 'MAT-2026-1048', material: 'Blast Furnace Slag', partner: 'Western Road Materials', location: 'Ahmednagar, Maharashtra', available: 520, required: 300, unit: 'T', distance: 132, score: 82, value: 345000, carbon: 56, materialScore: 88, quantityScore: 85, logisticsScore: 72, saved: false, proposal: 'Sent' }]; const $ = id => document.getElementById(id); let view = 'recommended', current = null; function show(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex') } function hide(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex') } function toast(m) { $('toastMessage').textContent = m; $('toast').classList.remove('hidden'); clearTimeout(window.t); window.t = setTimeout(() => $('toast').classList.add('hidden'), 2800) } function pc(s) { return s === 'Accepted' ? 'bg-brand-100 text-brand-800' : s === 'Received' ? 'bg-amber-100 text-amber-800' : s === 'Sent' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-700' } function filtered() { let q = $('matchSearch').value.toLowerCase(), m = $('materialFilter').value, score = +$('scoreFilter').value, dist = +$('distanceFilter').value, a = matches.filter(x => (x.material + ' ' + x.partner + ' ' + x.location).toLowerCase().includes(q) && (m === 'All' || x.material === m) && x.score >= score && (!dist || x.distance <= dist) && (view === 'recommended' || view === 'sent' && x.proposal === 'Sent' || view === 'received' && x.proposal === 'Received' || view === 'accepted' && x.proposal === 'Accepted' || view === 'saved' && x.saved)); let s = $('sortFilter').value; return a.sort((x, y) => s === 'distance' ? x.distance - y.distance : s === 'value' ? y.value - x.value : s === 'impact' ? y.carbon - x.carbon : y.score - x.score) } function render() { let a = filtered(); $('matchGrid').innerHTML = a.map(x => `<article class="rounded-xl border p-4"><div class="flex justify-between"><div><p class="font-mono text-[9px] text-slate-400">${x.matchId}</p><h3 class="text-[13px] font-bold">${x.material}</h3><p class="text-[10px] text-slate-500">${x.partner}</p></div><div class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-lg font-extrabold text-brand-800">${x.score}%</div></div><div class="mt-3 grid grid-cols-4 gap-2 text-[9px]"><div class="rounded bg-slate-50 p-2">Available<br><b>${x.available} ${x.unit}</b></div><div class="rounded bg-slate-50 p-2">Required<br><b>${x.required} ${x.unit}</b></div><div class="rounded bg-sky-50 p-2">Distance<br><b>${x.distance} km</b></div><div class="rounded bg-brand-50 p-2">Value<br><b>₹${x.value.toLocaleString('en-IN')}</b></div></div><div class="mt-3 flex justify-between text-[10px]"><span>${x.location}</span><span class="rounded-full px-2 py-1 font-bold ${pc(x.proposal)}">${x.proposal}</span></div><div class="mt-3 flex gap-2"><button data-view="${x.id}" class="compact-button flex-1 border">View Analysis</button>${x.proposal === 'Accepted' ? `<button data-txn="${x.id}" class="compact-button flex-1 bg-brand-700 text-white">Create Transaction</button>` : `<button data-prop="${x.id}" class="compact-button flex-1 bg-brand-700 text-white">${x.proposal === 'Sent' ? 'Update' : 'Send'} Proposal</button>`}<button data-save="${x.id}" class="compact-button border text-brand-700">${x.saved ? '♥' : '♡'}</button></div></article>`).join(''); $('resultTitle').textContent = { recommended: 'Recommended Exchange Partners', sent: 'Sent Exchange Proposals', received: 'Received Exchange Proposals', accepted: 'Accepted Exchange Matches', saved: 'Saved Exchange Matches' }[view]; $('resultCount').textContent = `${a.length} match${a.length === 1 ? '' : 'es'} found`; $('paginationText').textContent = a.length ? `Showing 1 to ${a.length} of ${a.length} matches` : 'Showing 0 matches'; $('matchGrid').classList.toggle('hidden', !a.length); $('emptyState').classList.toggle('hidden', !!a.length); bind() } function bind() { document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => openMatch(+b.dataset.view)); document.querySelectorAll('[data-prop]').forEach(b => b.onclick = () => openProposal(+b.dataset.prop)); document.querySelectorAll('[data-save]').forEach(b => b.onclick = () => { let x = matches.find(y => y.id == b.dataset.save); x.saved = !x.saved; render(); toast('Saved matches updated.') }); document.querySelectorAll('[data-txn]').forEach(b => b.onclick = () => openTransaction(+b.dataset.txn)) } function openMatch(id) { current = matches.find(x => x.id === id); $('matchModalId').textContent = current.matchId; $('matchModalTitle').textContent = current.material + ' Exchange Match'; $('matchDetails').innerHTML = `<div class="grid gap-3 md:grid-cols-3"><div class="rounded-xl bg-brand-50 p-4"><p class="text-[9px] text-brand-700">SOURCE</p><b>ABC Steel Ltd.</b><p class="text-[10px]">${current.material}</p></div><div class="flex items-center justify-center"><span class="rounded-full bg-brand-700 p-5 text-xl font-bold text-white">${current.score}%</span></div><div class="rounded-xl bg-sky-50 p-4"><p class="text-[9px] text-sky-700">PARTNER</p><b>${current.partner}</b><p class="text-[10px]">${current.location}</p></div></div><div class="mt-4 grid grid-cols-3 gap-3 text-[10px]">${[['Material compatibility', current.materialScore], ['Quantity compatibility', current.quantityScore], ['Logistics efficiency', current.logisticsScore]].map(y => `<div class="rounded-xl border p-3"><span>${y[0]}</span><b class="float-right">${y[1]}%</b><div class="bar-track mt-2"><div class="bar-fill bg-brand-600" style="width:${y[1]}%"></div></div></div>`).join('')}</div><div class="mt-4 grid grid-cols-4 gap-2 text-[10px]"><div class="rounded bg-slate-50 p-3">Available<br><b>${current.available} ${current.unit}</b></div><div class="rounded bg-slate-50 p-3">Required<br><b>${current.required} ${current.unit}</b></div><div class="rounded bg-slate-50 p-3">CO₂ saving<br><b>${current.carbon} T</b></div><div class="rounded bg-slate-50 p-3">Value<br><b>₹${current.value.toLocaleString('en-IN')}</b></div></div>`; $('modalSaveButton').textContent = current.saved ? '♥ Remove Saved Match' : '♡ Save Match'; show('matchModal') } function openProposal(id) { current = matches.find(x => x.id === id); $('proposalForm').reset(); $('proposalPartnerText').textContent = `${current.material} proposal to ${current.partner}`; $('proposalQuantity').value = current.required; $('proposalPrice').value = Math.round(current.value / current.required); let d = new Date(); d.setDate(d.getDate() + 7); $('proposalDelivery').value = d.toISOString().split('T')[0]; calc(); hide('matchModal'); show('proposalModal') } function calc() { $('proposalValue').textContent = '₹' + ((+$('proposalQuantity').value || 0) * (+$('proposalPrice').value || 0)).toLocaleString('en-IN') } function openTransaction(id) { current = matches.find(x => x.id === id); $('transactionSummary').textContent = `${current.matchId} with ${current.partner}`; show('transactionModal') }
-        $('exchangeTabs').innerHTML = [['recommended', 'Recommended Matches'], ['sent', 'Sent Proposals'], ['received', 'Received Proposals'], ['accepted', 'Accepted Matches'], ['saved', 'Saved Matches']].map((x, i) => `<button data-tab="${x[0]}" class="exchange-tab px-4 py-3 text-[11px] font-bold ${i === 0 ? 'active' : ''}">${x[1]}</button>`).join(''); document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { view = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active')); b.classList.add('active'); render() });['matchSearch', 'materialFilter', 'scoreFilter', 'distanceFilter', 'sortFilter'].forEach(id => $(id).addEventListener(id === 'matchSearch' ? 'input' : 'change', render)); $('resetFiltersButton').onclick = () => { $('matchSearch').value = ''; $('materialFilter').value = 'All'; $('scoreFilter').value = $('distanceFilter').value = '0'; $('sortFilter').value = 'score'; render() }; $('refreshMatchesButton').onclick = $('quickRefreshButton').onclick = () => { render(); toast('Exchange recommendations refreshed.') }; $('closeMatchModalButton').onclick = () => hide('matchModal'); $('modalProposalButton').onclick = () => openProposal(current.id); $('modalSaveButton').onclick = () => { current.saved = !current.saved; hide('matchModal'); render(); toast('Saved matches updated.') }; $('closeProposalModalButton').onclick = $('cancelProposalButton').onclick = () => hide('proposalModal'); $('proposalQuantity').oninput = $('proposalPrice').oninput = calc; $('proposalForm').onsubmit = e => { e.preventDefault(); if (!e.currentTarget.checkValidity()) return e.currentTarget.reportValidity(); current.proposal = 'Sent'; hide('proposalModal'); render(); toast('Exchange proposal sent.') }; $('cancelTransactionButton').onclick = () => hide('transactionModal'); $('confirmTransactionButton').onclick = () => { hide('transactionModal'); toast('Transaction created from accepted exchange.') }; $('kpiGrid').innerHTML = [['Recommended Matches', '8', '⇄'], ['Average Match Score', '89%', '◎'], ['Active Proposals', '5', '▤'], ['Potential Value', '₹24.8L', '₹']].map(x => `<article class="card kpi-card"><div class="kpi-icon bg-brand-100 text-brand-700">${x[2]}</div><p class="kpi-label">${x[0]}</p><p class="kpi-value">${x[1]}</p></article>`).join(''); $('secondaryGrid').innerHTML = [['Material Matched', '1,480 T'], ['Average Distance', '86 km'], ['Accepted Exchanges', '18'], ['Waste Diverted', '1,240 T']].map(x => `<article class="card secondary-card"><p class="secondary-label">${x[0]}</p><p class="secondary-value">${x[1]}</p></article>`).join(''); $('impactGrid').innerHTML = [['CO₂ Avoided', '286 T'], ['Waste Diverted', '1,240 T'], ['Partners', '18'], ['Circular Revenue', '₹18.6L']].map(x => `<div class="rounded-xl bg-slate-50 p-3"><p class="text-lg font-extrabold">${x[1]}</p><p class="text-[9px]">${x[0]}</p></div>`).join(''); $('workflow').innerHTML = ['Review Match', 'Send Proposal', 'Negotiate and Accept', 'Create Transaction'].map((x, i) => `<div class="flex items-center gap-3"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">${i + 1}</span><span class="text-[10px] font-semibold">${x}</span></div>`).join('');
-        const sidebar = $('sidebar'), overlay = $('mobileOverlay'), np = $('notificationPanel'), pm = $('profileMenu'); $('openSidebarButton').onclick = () => { sidebar.classList.add('open'); overlay.classList.add('open') }; function closeSide() { sidebar.classList.remove('open'); overlay.classList.remove('open') } $('closeSidebarButton').onclick = closeSide; overlay.onclick = closeSide; $('notificationButton').onclick = e => { e.stopPropagation(); np.classList.toggle('open'); pm.classList.remove('open') }; $('profileButton').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); np.classList.remove('open') }; document.addEventListener('click', () => { np.classList.remove('open'); pm.classList.remove('open') }); render();
-    </script>
+
+
+
+
+    <script src="industry-api-pages.js"></script>
 </body>
 
 </html>

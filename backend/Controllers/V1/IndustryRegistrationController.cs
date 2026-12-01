@@ -1,5 +1,6 @@
 using backend.DTOs.Common;
 using backend.DTOs.Industry;
+using backend.DTOs.Masters.Sectors;
 using backend.Modules.Registration.Contracts;
 using backend.Modules.Registration.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -97,6 +98,20 @@ public class IndustryRegistrationController : ControllerBase
             StatusCodes.Status201Created,
             response);
     }
+
+    /// <summary>
+    /// Lists the sectors currently accepted by public registration.
+    /// </summary>
+    [HttpGet("sectors")]
+    [AllowAnonymous]
+    [EnableRateLimiting("RegistrationTracking")]
+    [ProducesResponseType(
+        typeof(IReadOnlyList<SectorDto>),
+        StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<SectorDto>>>
+        GetAvailableSectorsAsync(
+            CancellationToken cancellationToken) =>
+        Ok(await _registrationService.GetAvailableSectorsAsync(cancellationToken));
 
     /// <summary>
     /// Retrieves credential-scoped status, information requests, and

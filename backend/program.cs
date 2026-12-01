@@ -455,7 +455,7 @@ builder.Services
 // CORS
 // =========================================================
 //
-// This permissive policy is for local development only.
+// Local development serves the frontend on port 3000.
 // Production must allow only known frontend origins.
 //
 
@@ -469,7 +469,7 @@ if (builder.Environment.IsDevelopment())
         options.AddPolicy(
             DevelopmentCorsPolicy,
             policy => policy
-                .AllowAnyOrigin()
+                .WithOrigins("http://localhost:3000")
                 .AllowAnyHeader()
                 .AllowAnyMethod()));
 }

@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.DTOs.Masters.Sectors;
 using backend.Models.Identity;
 using backend.Modules.Identity;
 using backend.Modules.Registration.Contracts;
@@ -77,6 +78,26 @@ public class IndustryRegistrationService
             ?? throw new ArgumentNullException(nameof(passwordHasher));
         _passwordPolicy = passwordPolicy
             ?? throw new ArgumentNullException(nameof(passwordPolicy));
+    }
+
+    public async Task<IReadOnlyList<SectorDto>> GetAvailableSectorsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var sectors = await _context.Sectors
+            .AsNoTracking()
+            .Where(sector => !sector.IsDeleted)
+            .OrderBy(sector => sector.Name)
+            .Select(sector => new SectorDto
+            {
+                Id = sector.Id,
+                Name = sector.Name,
+                Description = sector.Description
+            })
+            .ToListAsync(cancellationToken);
+        return sectors
+            .Where(sector =>
+                PhaseOneRegistrationSectors.IsSupported(sector.Name))
+            .ToList();
     }
 
     /// <inheritdoc />

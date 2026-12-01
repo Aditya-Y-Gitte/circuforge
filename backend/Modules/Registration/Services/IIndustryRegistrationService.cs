@@ -1,4 +1,5 @@
 using backend.DTOs.Industry;
+using backend.DTOs.Masters.Sectors;
 
 namespace backend.Modules.Registration.Services;
 
@@ -7,6 +8,12 @@ namespace backend.Modules.Registration.Services;
 /// </summary>
 public interface IIndustryRegistrationService
 {
+    /// <summary>
+    /// Lists only sectors accepted by the public registration workflow.
+    /// </summary>
+    Task<IReadOnlyList<SectorDto>> GetAvailableSectorsAsync(
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Submits an application without creating an operational industry,
     /// plant, or contact person.

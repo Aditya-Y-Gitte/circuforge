@@ -3,7 +3,9 @@
 
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../js/circuforge.js"></script>
     <meta name="description" content="Sign in to the Circuforge Circular Economy Platform.">
     <title>Login | Circuforge</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -446,9 +448,9 @@
                                 class="form-control w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand-600 focus:ring-0"
                                 aria-describedby="roleError">
                                 <option value="">Select your role</option>
-                                <option value="industry">Industry / Plant User</option>
-                                <option value="government">Government User</option>
-                                <option value="superadmin">Super Admin</option>
+                                <option value="INDUSTRY_ADMIN">Industry / Plant User</option>
+                                <option value="GOVERNMENT_USER">Government User</option>
+                                <option value="SUPER_ADMIN">Super Admin</option>
                             </select>
                             <p id="roleError" class="field-error" aria-live="polite"></p>
                         </div>
@@ -484,7 +486,7 @@
                                         <rect x="4" y="10" width="16" height="11" rx="2" />
                                         <path d="M8 10V7A4 4 0 0116 7V10" />
                                     </svg></span><input id="password" name="password" type="password"
-                                    autocomplete="current-password" minlength="8" maxlength="64" required
+                                    autocomplete="current-password" required
                                     class="form-control w-full rounded-lg border border-slate-300 py-2.5 pl-11 pr-11 text-sm outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-0"
                                     placeholder="Enter your password" aria-describedby="passwordError"><button
                                     id="togglePassword" type="button" aria-label="Show password" aria-pressed="false"
@@ -513,26 +515,6 @@
                             </svg></button>
                     </form>
 
-                    <details class="mt-5 rounded-lg border border-slate-200 bg-slate-50">
-                        <summary class="cursor-pointer px-4 py-2.5 text-xs font-semibold text-slate-700">Use a demo
-                            account</summary>
-                        <div class="grid gap-2 border-t border-slate-200 p-3 text-xs sm:grid-cols-3"><button
-                                type="button"
-                                class="demo-login rounded-md border border-slate-200 bg-white p-2 text-left hover:border-brand-300"
-                                data-demo-role="superadmin" data-demo-email="admin@circuforge.com"
-                                data-demo-password="Admin@123"><strong>Super Admin</strong><span
-                                    class="mt-1 block text-[10px] text-brand-700">Use account</span></button><button
-                                type="button"
-                                class="demo-login rounded-md border border-slate-200 bg-white p-2 text-left hover:border-brand-300"
-                                data-demo-role="industry" data-demo-email="industry@circuforge.com"
-                                data-demo-password="Industry@123"><strong>Industry</strong><span
-                                    class="mt-1 block text-[10px] text-brand-700">Use account</span></button><button
-                                type="button"
-                                class="demo-login rounded-md border border-slate-200 bg-white p-2 text-left hover:border-brand-300"
-                                data-demo-role="government" data-demo-email="government@circuforge.com"
-                                data-demo-password="Government@123"><strong>Government</strong><span
-                                    class="mt-1 block text-[10px] text-brand-700">Use account</span></button></div>
-                    </details>
                     <div class="mt-5 border-t border-slate-200 pt-4 text-center">
                         <p class="text-xs text-slate-600">New organization on Circuforge?</p><a href="signup.html"
                             class="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-brand-700 px-5 py-2.5 text-sm font-bold text-brand-700 hover:bg-brand-50">Register
@@ -541,9 +523,7 @@
                 </div>
                 <div
                     class="login-footer-links mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[11px] text-slate-500">
-                    <a href="index.html" class="hover:text-brand-700">Return home</a><a href="#"
-                        class="hover:text-brand-700">Privacy</a><a href="#" class="hover:text-brand-700">Help &
-                        support</a>
+                    <a href="index.html" class="hover:text-brand-700">Return home</a>
                 </div>
             </div>
         </main>
@@ -551,8 +531,7 @@
 
     <script>
         const loginForm = document.getElementById('loginForm'), roleInput = document.getElementById('role'), emailInput = document.getElementById('email'), passwordInput = document.getElementById('password'), rememberInput = document.getElementById('remember'), togglePasswordButton = document.getElementById('togglePassword'), loginMessage = document.getElementById('loginMessage'), submitButton = document.getElementById('submitButton'), submitButtonText = document.getElementById('submitButtonText'), submitArrow = document.getElementById('submitArrow'), loadingSpinner = document.getElementById('loadingSpinner');
-        const demoUsers = { 'admin@circuforge.com': { password: 'Admin@123', role: 'superadmin', dashboard: 'admin/dashboard.html' }, 'industry@circuforge.com': { password: 'Industry@123', role: 'industry', dashboard: 'industry/dashboard.html' }, 'government@circuforge.com': { password: 'Government@123', role: 'government', dashboard: 'government/dashboard.html' } };
-        const fields = { role: { errorId: 'roleError', validate: v => v ? '' : 'Select your role.' }, email: { errorId: 'emailError', validate: v => { v = v.trim(); if (!v) return 'Enter your email.'; return /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(v) ? '' : 'Enter a valid email.' } }, password: { errorId: 'passwordError', validate: v => { if (!v) return 'Enter your password.'; if (v.length < 8) return 'Password must have at least 8 characters.'; if (!/[A-Z]/.test(v) || !/[a-z]/.test(v) || !/[0-9]/.test(v)) return 'Use uppercase, lowercase and a number.'; return '' } } };
+        const fields = { role: { errorId: 'roleError', validate: v => v ? '' : 'Select your role.' }, email: { errorId: 'emailError', validate: v => { v = v.trim(); if (!v) return 'Enter your email.'; return /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(v) ? '' : 'Enter a valid email.' } }, password: { errorId: 'passwordError', validate: v => v ? '' : 'Enter your password.' } };
         function setFieldState(field, error, show = true) { const el = document.getElementById(fields[field.id].errorId); field.classList.remove('field-valid', 'field-invalid'); el.classList.remove('visible'); el.textContent = ''; if (error) { field.classList.add('field-invalid'); field.setAttribute('aria-invalid', 'true'); if (show) { el.textContent = error; el.classList.add('visible') } } else { field.classList.add('field-valid'); field.setAttribute('aria-invalid', 'false') } }
         function validateField(field, show = true) { const error = fields[field.id].validate(field.value); setFieldState(field, error, show); return !error }
         function formValid() { return Object.keys(fields).every(id => !fields[id].validate(document.getElementById(id).value)) }
@@ -560,10 +539,45 @@
         Object.keys(fields).forEach(id => { const field = document.getElementById(id), eventName = field.tagName === 'SELECT' ? 'change' : 'input'; field.addEventListener(eventName, () => { validateField(field, true); clearMessage(); updateSubmit() }); field.addEventListener('blur', () => { validateField(field, true); updateSubmit() }) });
         window.addEventListener('DOMContentLoaded', () => { const saved = localStorage.getItem('circuforgeRememberedEmail'); if (saved) { emailInput.value = saved; rememberInput.checked = true; validateField(emailInput, false) } updateSubmit() });
         togglePasswordButton.addEventListener('click', () => { const visible = passwordInput.type === 'text'; passwordInput.type = visible ? 'password' : 'text'; togglePasswordButton.setAttribute('aria-label', visible ? 'Show password' : 'Hide password'); togglePasswordButton.setAttribute('aria-pressed', String(!visible)) });
-        document.querySelectorAll('.demo-login').forEach(button => button.addEventListener('click', () => { roleInput.value = button.dataset.demoRole; emailInput.value = button.dataset.demoEmail; passwordInput.value = button.dataset.demoPassword;[roleInput, emailInput, passwordInput].forEach(field => validateField(field, true)); clearMessage(); updateSubmit() }));
+        loginForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            let firstInvalid = null;
+            [roleInput, emailInput, passwordInput].forEach(field => {
+                if (!validateField(field, true) && !firstInvalid) firstInvalid = field;
+            });
+            if (firstInvalid) {
+                firstInvalid.focus();
+                updateSubmit();
+                return;
+            }
 
-
-        loginForm.addEventListener('submit', event => { event.preventDefault(); let firstInvalid = null;[roleInput, emailInput, passwordInput].forEach(field => { if (!validateField(field, true) && !firstInvalid) firstInvalid = field }); if (firstInvalid) { firstInvalid.focus(); updateSubmit(); return } const email = emailInput.value.trim().toLowerCase(), user = demoUsers[email]; if (!user) { showError('No account was found for this email.'); emailInput.focus(); return } if (user.password !== passwordInput.value) { showError('Incorrect password. Please try again.'); passwordInput.focus(); return } if (user.role !== roleInput.value) { showError('The selected role does not match this account.'); roleInput.focus(); return } if (rememberInput.checked) localStorage.setItem('circuforgeRememberedEmail', email); else localStorage.removeItem('circuforgeRememberedEmail'); sessionStorage.setItem('circuforgeLoggedIn', 'true'); sessionStorage.setItem('circuforgeRole', user.role); sessionStorage.setItem('circuforgeEmail', email); setLoading(true); showSuccess('Login successful. Opening your dashboard...'); setTimeout(() => window.location.href = user.dashboard, 700) });
+            const email = emailInput.value.trim().toLowerCase();
+            setLoading(true);
+            clearMessage();
+            try {
+                const session = await window.Circuforge.auth.login({
+                    email,
+                    password: passwordInput.value,
+                    role: roleInput.value,
+                    rememberMe: rememberInput.checked
+                });
+                if (rememberInput.checked) localStorage.setItem('circuforgeRememberedEmail', email);
+                else localStorage.removeItem('circuforgeRememberedEmail');
+                showSuccess('Login successful. Opening your dashboard...');
+                setTimeout(() => {
+                    window.location.assign(window.Circuforge.auth.dashboardFor(session.role));
+                }, 500);
+            } catch (error) {
+                showError(error.message || 'Sign in failed. Please try again.');
+                passwordInput.focus();
+                setLoading(false);
+            }
+        });
+        const logoutState = new URLSearchParams(window.location.search).get('logout');
+        const sessionState = new URLSearchParams(window.location.search).get('session');
+        if (logoutState === 'success') showSuccess('You have been signed out.');
+        if (logoutState === 'failed') showError('You were signed out on this device, but the server could not confirm session revocation.');
+        if (sessionState === 'invalid') showError('Your session could not be verified. Please sign in again.');
         function clearMessage() { loginMessage.className = 'hidden rounded-lg border px-3.5 py-2.5 text-xs'; loginMessage.textContent = '' }
         function showError(message) { loginMessage.className = 'rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700'; loginMessage.textContent = message }
         function showSuccess(message) { loginMessage.className = 'rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs text-brand-800'; loginMessage.textContent = message }

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.DTOs.Masters.Sectors;
 using backend.Models.Identity;
 using backend.Models.Registration;
 using Microsoft.AspNetCore.Identity;
@@ -67,6 +68,24 @@ public sealed class RegistrationSubmissionTests
         Assert.False(await db.Industries.AnyAsync());
         Assert.False(await db.Plants.AnyAsync());
         Assert.False(await db.ContactPersons.AnyAsync());
+    }
+
+    [Fact]
+    public async Task PublicSectorLookupReturnsOnlyPhaseOneRegistrationSectors()
+    {
+        await _factory.GetOrCreateSectorAsync("Paper");
+        await _factory.GetOrCreateSectorAsync("Sugar");
+        await _factory.GetOrCreateSectorAsync("Steel");
+
+        var response = await _factory.CreateClient().GetAsync(
+            "/api/v1/registrations/sectors");
+        var sectors = await response.Content.ReadFromJsonAsync<List<SectorDto>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(sectors);
+        Assert.Equal(
+            new[] { "Paper", "Sugar" },
+            sectors!.Select(sector => sector.Name).OrderBy(name => name).ToArray());
     }
 
     [Fact]

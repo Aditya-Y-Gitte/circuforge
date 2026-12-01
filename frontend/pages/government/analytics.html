@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../js/circuforge.js" data-required-role="SUPER_ADMIN,GOVERNMENT_USER"></script>
     <meta name="description" content="Circuforge Government Compliance Analytics">
     <title>Compliance Analytics | Circuforge</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -341,7 +342,7 @@
                 href="notifications.html"
                 class="sidebar-link mb-1 flex items-center justify-between rounded-r-lg px-4 py-2.5 text-[13px]"><span
                     class="flex items-center gap-3"><span>●</span>Notifications</span><span
-                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">6</span></a>
+                    class="rounded-full bg-brand-500 px-2 py-0.5 text-[9px] font-bold text-white">0</span></a>
         </nav>
         <div class="border-t border-white/10 p-3">
             <div class="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
@@ -349,8 +350,8 @@
                     class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                     GU</div>
                 <div>
-                    <p class="text-xs font-semibold text-white">Government User</p>
-                    <p class="text-[10px] text-slate-400">authority@gov.in</p>
+                    <p class="text-xs font-semibold text-white">Loading account…</p>
+                    <p class="text-[10px] text-slate-400">Loading account…</p>
                 </div>
             </div><a href="../login.html"
                 class="block rounded-lg border border-white/10 px-4 py-2 text-center text-xs font-semibold">Logout</a>
@@ -375,14 +376,13 @@
                 <div class="relative"><button id="notificationButton"
                         class="relative flex h-9 w-9 items-center justify-center rounded-lg border bg-white"
                         type="button">●<span
-                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">6</span></button>
+                            class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white">0</span></button>
                     <div id="notificationPanel"
                         class="absolute right-0 mt-3 w-80 max-w-[calc(100vw-32px)] rounded-xl border bg-white shadow-2xl">
                         <div class="border-b p-3">
                             <p class="text-[13px] font-bold">Compliance Notifications</p>
-                            <p class="text-[10px] text-slate-500">6 unread notifications</p>
-                        </div><a href="#complianceTable" class="block bg-red-50 p-3 text-[11px]">18 open violations
-                            require review</a><a href="notifications.html"
+                            <p class="text-[10px] text-slate-500">Loading notifications from Circuforge…</p>
+                        </div><a href="#complianceTable" class="block bg-red-50 p-3 text-[11px]">Compliance summary loading…</a><a href="notifications.html"
                             class="block border-t p-3 text-center text-[11px] font-bold text-brand-700">Open
                             Notification Center</a>
                     </div>
@@ -393,8 +393,8 @@
                             class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
                             GU</div>
                         <div class="hidden text-left sm:block">
-                            <p class="text-[12px] font-semibold">Government User</p>
-                            <p class="text-[9px] text-slate-500">National Authority</p>
+                            <p class="text-[12px] font-semibold">Loading account…</p>
+                            <p class="text-[9px] text-slate-500">Loading account…</p>
                         </div><span>⌄</span>
                     </button>
                     <div id="profileMenu" class="absolute right-0 mt-3 w-48 rounded-xl border bg-white py-2 shadow-2xl">
@@ -417,7 +417,7 @@
                         <option>Last 12 Months</option>
                         <option>Last 30 Days</option>
                     </select><button id="exportButton" class="compact-button border bg-white" type="button">↓ Export
-                        Report</button><a href="government-monitoring.html"
+                        Report</button><a href="monitoring.html"
                         class="compact-button bg-brand-700 text-white">Waste Monitoring →</a></div>
             </section>
             <section id="kpiGrid" class="kpi-grid"></section>
@@ -650,35 +650,7 @@
         <p id="toastMessage" class="mt-1 text-[10px] text-slate-500"></p>
     </div>
 
-    <script>
-        const analyticsData = {
-            kpis: [{ label: 'Overall Compliance', value: '86%', icon: '◎', iconClass: 'bg-brand-100 text-brand-700', note: '+9% YoY', noteClass: 'text-brand-700' }, { label: 'Compliant Industries', value: '213', icon: '✓', iconClass: 'bg-eco-100 text-eco-700', note: '85.9%', noteClass: 'text-eco-700' }, { label: 'Open Violations', value: '18', icon: '!', iconClass: 'bg-red-100 text-red-700', note: '6 high risk', noteClass: 'text-red-700' }, { label: 'Pending Audits', value: '24', icon: '⌕', iconClass: 'bg-amber-100 text-amber-700', note: '7 this week', noteClass: 'text-amber-700' }],
-            sectors: [{ name: 'Cement', value: 94, color: 'bg-eco-600' }, { name: 'Power and Energy', value: 91, color: 'bg-eco-600' }, { name: 'Steel', value: 87, color: 'bg-brand-600' }, { name: 'Textile', value: 82, color: 'bg-brand-500' }, { name: 'Chemical', value: 76, color: 'bg-amber-500' }, { name: 'Paper', value: 71, color: 'bg-amber-500' }],
-            states: [{ name: 'MH', value: 92, color: 'bg-brand-700' }, { name: 'GJ', value: 88, color: 'bg-brand-600' }, { name: 'TN', value: 84, color: 'bg-brand-500' }, { name: 'KA', value: 80, color: 'bg-brand-500' }, { name: 'UP', value: 76, color: 'bg-brand-400' }, { name: 'MP', value: 72, color: 'bg-brand-300' }],
-            categories: [{ name: 'Missing Regulatory Filing', value: 32, color: 'bg-red-600' }, { name: 'Waste Disposal Violation', value: 28, color: 'bg-red-500' }, { name: 'Expired Certificate', value: 18, color: 'bg-amber-500' }, { name: 'Reporting Discrepancy', value: 14, color: 'bg-brand-500' }, { name: 'Other Issues', value: 8, color: 'bg-slate-400' }],
-            records: [
-                { id: 1, industry: 'ABC Steel Ltd.', registration: 'IND-MH-00124', sector: 'Steel', state: 'Maharashtra', score: 92, issues: 1, lastFiling: '08 Nov 2026', compliance: 'Compliant', risk: 'Low', nextAudit: '15 Nov 2026', action: 'Submit clarification for one minor reporting discrepancy.' },
-                { id: 2, industry: 'Green Cement Co.', registration: 'IND-GJ-00187', sector: 'Cement', state: 'Gujarat', score: 96, issues: 0, lastFiling: '07 Nov 2026', compliance: 'Compliant', risk: 'Low', nextAudit: '18 Nov 2026', action: 'No corrective action required.' },
-                { id: 3, industry: 'Eco Chemicals', registration: 'IND-KA-00218', sector: 'Chemical', state: 'Karnataka', score: 68, issues: 4, lastFiling: '26 Oct 2026', compliance: 'Non-Compliant', risk: 'High', nextAudit: '14 Nov 2026', action: 'Submit waste-disposal records and implement corrective controls within 15 days.' },
-                { id: 4, industry: 'Sunrise Textiles', registration: 'IND-TN-00204', sector: 'Textile', state: 'Tamil Nadu', score: 79, issues: 2, lastFiling: '04 Nov 2026', compliance: 'Partial', risk: 'Medium', nextAudit: '28 Nov 2026', action: 'Renew the environmental certificate and upload the approved document.' },
-                { id: 5, industry: 'Bharat Paper Ltd.', registration: 'IND-MP-00245', sector: 'Paper', state: 'Madhya Pradesh', score: 71, issues: 3, lastFiling: '20 Oct 2026', compliance: 'Partial', risk: 'High', nextAudit: '20 Nov 2026', action: 'Submit the overdue monthly filing and supporting laboratory report.' },
-                { id: 6, industry: 'Unity Sugar Mills', registration: 'IND-UP-00231', sector: 'Sugar', state: 'Uttar Pradesh', score: 90, issues: 1, lastFiling: '06 Nov 2026', compliance: 'Compliant', risk: 'Low', nextAudit: '22 Nov 2026', action: 'Close the pending documentation observation before the annual audit.' }
-            ],
-            violations: [{ industry: 'Eco Chemicals', issue: 'Waste disposal procedure violation', detail: 'Reported 10 Nov 2026 · Open', risk: 'HIGH', classes: 'bg-red-100 text-red-700' }, { industry: 'Bharat Paper Ltd.', issue: 'Monthly regulatory filing overdue', detail: 'Due 08 Nov 2026 · Pending', risk: 'MEDIUM', classes: 'bg-amber-100 text-amber-700' }, { industry: 'Sunrise Textiles', issue: 'Environmental certificate expires soon', detail: 'Expires 30 Nov 2026 · Under Review', risk: 'LOW', classes: 'bg-sky-100 text-sky-700' }],
-            audits: [{ industry: 'ABC Steel Ltd.', type: 'Environmental compliance audit', date: '15 Nov', state: 'Maharashtra' }, { industry: 'Green Cement Co.', type: 'Waste-management audit', date: '18 Nov', state: 'Gujarat' }, { industry: 'Unity Sugar Mills', type: 'Annual compliance audit', date: '22 Nov', state: 'Uttar Pradesh' }]
-        };
-        const el = id => document.getElementById(id), records = analyticsData.records; function esc(v) { return String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;') }
-        function renderKpis() { el('kpiGrid').innerHTML = analyticsData.kpis.map(k => `<article class="card card-hover kpi-card"><div class="flex justify-between"><div class="kpi-icon ${k.iconClass}">${k.icon}</div><span class="kpi-note ${k.noteClass}">${k.note}</span></div><p class="kpi-label">${k.label}</p><p class="kpi-value">${k.value}</p></article>`).join('') }
-        function renderBars() { el('sectorBars').innerHTML = analyticsData.sectors.map(x => `<div><div class="mb-2 flex justify-between text-[11px]"><span>${x.name}</span><strong>${x.value}%</strong></div><div class="bar-track"><div class="bar-fill ${x.color}" style="width:${x.value}%"></div></div></div>`).join(''); el('violationBars').innerHTML = analyticsData.categories.map(x => `<div><div class="mb-2 flex justify-between text-[11px]"><span>${x.name}</span><strong>${x.value}%</strong></div><div class="bar-track"><div class="bar-fill ${x.color}" style="width:${x.value}%"></div></div></div>`).join(''); el('stateChart').innerHTML = analyticsData.states.map(x => `<div class="flex h-full flex-1 items-end" title="${x.name}: ${x.value}%"><div class="w-full rounded-t ${x.color}" style="height:${x.value}%"></div></div>`).join(''); el('stateLabels').innerHTML = analyticsData.states.map(x => `<span>${x.name}</span>`).join('') }
-        function complianceClass(s) { return s === 'Compliant' ? 'bg-eco-100 text-eco-700' : s === 'Partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' } function riskClass(s) { return s === 'Low' ? 'bg-eco-100 text-eco-700' : s === 'Medium' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700' }
-        function renderRecords() { const q = el('industrySearch').value.trim().toLowerCase(), sector = el('sectorFilter').value, state = el('stateFilter').value, status = el('statusFilter').value, risk = el('riskFilter').value; const filtered = records.filter(r => (r.industry.toLowerCase().includes(q) || r.registration.toLowerCase().includes(q)) && (sector === 'all' || r.sector === sector) && (state === 'all' || r.state === state) && (status === 'all' || r.compliance === status) && (risk === 'all' || r.risk === risk)); el('complianceTableBody').innerHTML = filtered.map(r => { const color = r.score >= 85 ? 'bg-eco-600' : r.score >= 70 ? 'bg-amber-500' : 'bg-red-500'; return `<tr><td><p class="font-semibold">${r.industry}</p><p class="text-[9px] text-slate-400">${r.registration}</p></td><td>${r.sector}</td><td>${r.state}</td><td><div class="flex items-center gap-2"><div class="h-1.5 w-16 rounded bg-slate-100"><div class="h-full rounded ${color}" style="width:${r.score}%"></div></div><strong>${r.score}%</strong></div></td><td class="${r.issues > 2 ? 'font-bold text-red-700' : ''}">${r.issues}</td><td>${r.lastFiling}</td><td><span class="rounded-full px-2 py-1 text-[9px] font-bold ${complianceClass(r.compliance)}">${r.compliance}</span></td><td><span class="rounded-full px-2 py-1 text-[9px] font-bold ${riskClass(r.risk)}">${r.risk}</span></td><td class="text-right"><button class="review-button rounded-lg border border-brand-200 px-3 py-1.5 text-[10px] font-bold text-brand-700" data-id="${r.id}">Review</button></td></tr>` }).join(''); el('recordCount').textContent = `${filtered.length} industr${filtered.length === 1 ? 'y' : 'ies'}`; el('paginationText').textContent = filtered.length ? `Showing 1 to ${filtered.length} of ${filtered.length} industries` : 'Showing 0 industries'; el('tableContainer').classList.toggle('hidden', !filtered.length); el('emptyState').classList.toggle('hidden', !!filtered.length); document.querySelectorAll('.review-button').forEach(b => b.addEventListener('click', () => openModal(Number(b.dataset.id)))) }
-        function renderLists() { el('violationList').innerHTML = analyticsData.violations.map(v => `<div class="flex gap-3 p-4"><div class="flex h-8 w-8 items-center justify-center rounded-full ${v.classes}">!</div><div class="flex-1"><div class="flex justify-between"><p class="text-[12px] font-semibold">${v.industry}</p><span class="rounded-full px-2 py-0.5 text-[8px] font-bold ${v.classes}">${v.risk}</span></div><p class="text-[10px] text-slate-500">${v.issue}</p><p class="text-[9px] text-slate-400">${v.detail}</p></div></div>`).join(''); el('auditList').innerHTML = analyticsData.audits.map(a => `<div class="flex justify-between p-4"><div><p class="text-[12px] font-semibold">${a.industry}</p><p class="text-[10px] text-slate-500">${a.type}</p></div><div class="text-right"><p class="text-[11px] font-bold text-brand-700">${a.date}</p><p class="text-[9px] text-slate-400">${a.state}</p></div></div>`).join('') }
-        function openModal(id) { const r = records.find(x => x.id === id); if (!r) return;['Industry', 'Registration', 'Score', 'Compliance', 'Risk', 'Issues', 'Sector', 'State', 'Filing', 'Audit', 'Action'].forEach(k => { const map = { Score: r.score + '%', Filing: r.lastFiling, Audit: r.nextAudit }; el('modal' + k).textContent = map[k] ?? r[k.charAt(0).toLowerCase() + k.slice(1)] }); el('authorityRemarks').value = ''; el('detailsModal').classList.add('open'); document.body.style.overflow = 'hidden' } function closeModal() { el('detailsModal').classList.remove('open'); document.body.style.overflow = '' }
-        ['industrySearch', 'sectorFilter', 'stateFilter', 'statusFilter', 'riskFilter'].forEach(id => el(id).addEventListener(id === 'industrySearch' ? 'input' : 'change', renderRecords)); el('headerSearch').addEventListener('input', e => { el('industrySearch').value = e.target.value; renderRecords() }); el('resetFiltersButton').addEventListener('click', () => { el('industrySearch').value = ''; el('headerSearch').value = '';['sectorFilter', 'stateFilter', 'statusFilter', 'riskFilter'].forEach(id => el(id).value = 'all'); renderRecords() }); el('closeDetailsButton').addEventListener('click', closeModal); el('modalCloseButton').addEventListener('click', closeModal); el('detailsModal').addEventListener('click', e => { if (e.target === el('detailsModal')) closeModal() }); function toast(m) { el('toastMessage').textContent = m; el('toast').classList.remove('hidden'); clearTimeout(window.t); window.t = setTimeout(() => el('toast').classList.add('hidden'), 3000) } el('saveReviewButton').addEventListener('click', () => { closeModal(); toast('Compliance review was saved.') }); el('sendNoticeButton').addEventListener('click', () => { closeModal(); toast('Compliance notice was sent.') });
-        el('exportButton').addEventListener('click', () => { const h = ['Industry', 'Registration ID', 'Sector', 'State', 'Score', 'Issues', 'Last Filing', 'Compliance', 'Risk', 'Next Audit', 'Action']; const rows = records.map(r => [r.industry, r.registration, r.sector, r.state, r.score + '%', r.issues, r.lastFiling, r.compliance, r.risk, r.nextAudit, r.action]); const csv = [h, ...rows].map(row => row.map(c => '"' + String(c).replaceAll('"', '""') + '"').join(',')).join('\n'); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'government-compliance-analytics.csv'; a.click(); URL.revokeObjectURL(url); toast('Compliance analytics report was exported.') });
-        const sidebar = el('sidebar'), overlay = el('mobileOverlay'), np = el('notificationPanel'), pm = el('profileMenu'); function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden' } function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = '' } el('openSidebarButton').addEventListener('click', openSidebar); el('closeSidebarButton').addEventListener('click', closeSidebar); overlay.addEventListener('click', closeSidebar); el('notificationButton').addEventListener('click', e => { e.stopPropagation(); np.classList.toggle('open'); pm.classList.remove('open') }); el('profileButton').addEventListener('click', e => { e.stopPropagation(); pm.classList.toggle('open'); np.classList.remove('open') }); np.addEventListener('click', e => e.stopPropagation()); pm.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { np.classList.remove('open'); pm.classList.remove('open') }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); np.classList.remove('open'); pm.classList.remove('open') } }); window.addEventListener('resize', () => { if (innerWidth >= 1024) closeSidebar() });
-        renderKpis(); renderBars(); renderRecords(); renderLists();
-    </script>
+    <script src="analytics.js"></script>
 </body>
 
 </html>

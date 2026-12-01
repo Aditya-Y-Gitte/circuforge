@@ -202,10 +202,11 @@ storage path at startup; `/health` checks PostgreSQL connectivity and confirms
 the configured volume is writable. `/api/v1/health` is a liveness endpoint and
 does not validate dependencies.
 
-Production also requires at least one exact HTTPS frontend origin in
-`Cors__AllowedOrigins__0` (additional origins use `__1`, `__2`, and so on).
-Development retains its permissive CORS policy; other environments use only
-the configured origins. Production enables HSTS and HTTPS redirection. When
+The local frontend origin `http://localhost:3000` is allowed by the
+Development CORS policy. Production requires at least one exact HTTPS frontend
+origin in `Cors__AllowedOrigins__0` (additional origins use `__1`, `__2`, and
+so on); other environments use only the configured origins. Production enables
+HSTS and HTTPS redirection. When
 TLS terminates at a reverse proxy, configure that proxy and the hosting
 environment to preserve the original HTTPS scheme and trust forwarded headers
 only from known proxy addresses. Configure each trusted proxy IP with

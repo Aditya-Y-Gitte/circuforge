@@ -6,6 +6,7 @@ circular-economy workflows.
 ## Repository layout
 
 - `backend/` - the ASP.NET Core Web API.
+- `frontend/` - the static browser UI and backend integration guide.
 - `backend/Modules/` - logical owners for domain entities, contracts,
   configurations, and services. Modules remain part of one API and one EF Core
   model; they are not separately deployed services.
@@ -43,6 +44,7 @@ running it.
 ## Documentation
 
 - [Backend setup and configuration](backend/README.md)
+- [Frontend API, authentication, and hosting setup](frontend/README.md)
 - [Local backend command reference](backend/docs/local-development-commands.md)
 - [Architecture](backend/docs/architecture.md)
 - [Cross-module dependency register](backend/docs/cross-module-dependency-register.md)

@@ -19,6 +19,105 @@
     let refreshPromise = null;
     let userPromise = null;
     let authLoader = null;
+    let activeRequests = 0;
+    let requestProgress = null;
+    let requestProgressTimer = null;
+
+    function installUiStylesheet() {
+        if (document.querySelector('link[data-circuforge-ui]')) {
+            return;
+        }
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = "/css/circuforge-ui.css";
+        stylesheet.dataset.circuforgeUi = "true";
+        document.head.appendChild(stylesheet);
+    }
+
+    function syncLoadingIndicator(element) {
+        if (!element || !element.matches("[role='status'], [aria-live], p")) {
+            return;
+        }
+        const text = element.textContent.trim();
+        const loading = /^(loading|verifying|checking|signing in|saving|deleting|uploading|submitting|refreshing|updating|issuing)\b/i.test(text) ||
+            /\bloading(?:…|\.{3})$/i.test(text);
+        if (loading) {
+            element.dataset.cfLoading = "true";
+        } else {
+            delete element.dataset.cfLoading;
+        }
+    }
+
+    function syncLoadingIndicators(root) {
+        if (root.nodeType !== Node.ELEMENT_NODE) {
+            return;
+        }
+        syncLoadingIndicator(root);
+        root.querySelectorAll("[role='status'], [aria-live], p").forEach(syncLoadingIndicator);
+    }
+
+    function installLoadingIndicators() {
+        syncLoadingIndicators(document.documentElement);
+        const observer = new MutationObserver(records => {
+            records.forEach(record => {
+                const element = record.target.nodeType === Node.ELEMENT_NODE
+                    ? record.target
+                    : record.target.parentElement;
+                if (element) {
+                    syncLoadingIndicator(element.closest("[role='status'], [aria-live], p") || element);
+                }
+                record.addedNodes.forEach(node => {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        syncLoadingIndicators(node);
+                    }
+                });
+            });
+        });
+        observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
+    }
+
+    function beginRequest() {
+        activeRequests += 1;
+        if (requestProgressTimer) {
+            window.clearTimeout(requestProgressTimer);
+            requestProgressTimer = null;
+        }
+        if (!document.body) {
+            return;
+        }
+        if (!requestProgress) {
+            requestProgress = document.createElement("div");
+            requestProgress.className = "cf-api-progress";
+            requestProgress.setAttribute("role", "progressbar");
+            requestProgress.setAttribute("aria-label", "Loading Circuforge data");
+            requestProgress.setAttribute("aria-valuetext", "Loading");
+            requestProgress.innerHTML = "<span></span>";
+            document.body.appendChild(requestProgress);
+        }
+        requestProgress.classList.remove("is-done");
+    }
+
+    function endRequest() {
+        activeRequests = Math.max(0, activeRequests - 1);
+        if (activeRequests !== 0 || !requestProgress) {
+            return;
+        }
+        requestProgress.classList.add("is-done");
+        requestProgressTimer = window.setTimeout(function () {
+            if (activeRequests === 0 && requestProgress) {
+                requestProgress.remove();
+                requestProgress = null;
+                requestProgressTimer = null;
+            }
+        }, 220);
+    }
+
+    installUiStylesheet();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", installLoadingIndicators, { once: true });
+    } else {
+        installLoadingIndicators();
+    }
 
     class ApiError extends Error {
         constructor(status, problem) {
@@ -126,6 +225,7 @@
             headers.set("Authorization", `Bearer ${accessToken}`);
         }
 
+        beginRequest();
         try {
             let response = await fetch(`${apiBase}${path}`, Object.assign({}, settings, {
                 headers,
@@ -162,6 +262,8 @@
                 notifyError(surfacedError);
             }
             throw surfacedError;
+        } finally {
+            endRequest();
         }
     }
 
@@ -243,6 +345,11 @@
             return;
         }
         element.setAttribute("aria-busy", String(busy));
+        if (busy) {
+            element.dataset.cfLoading = "true";
+        } else {
+            delete element.dataset.cfLoading;
+        }
         element.disabled = busy;
         if (loadingText) {
             if (!element.dataset.idleText) {
@@ -297,9 +404,8 @@
             authLoader = document.createElement("div");
             authLoader.setAttribute("role", "status");
             authLoader.setAttribute("aria-live", "polite");
-            authLoader.textContent = "Verifying your session...";
-            authLoader.style.cssText =
-                "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#fff;color:#334155;font:14px Arial,sans-serif";
+            authLoader.className = "cf-auth-loader";
+            authLoader.innerHTML = '<span class="cf-spinner" aria-hidden="true"></span><span>Verifying your session…</span>';
             document.body.appendChild(authLoader);
             document.documentElement.style.visibility = "";
             requireRole(requiredRole.split(",").map(role => role.trim()));

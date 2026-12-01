@@ -81,6 +81,49 @@
         return `<span class="rounded-full px-2 py-1 text-xs font-semibold ${statusClass(value)}">${esc(value || "—")}</span>`;
     }
 
+    function esgProfileMarkup(profile) {
+        if (!profile) {
+            return `<div class="rounded-xl border border-dashed bg-slate-50 p-5 text-sm text-slate-600">No ESG profile was returned by the backend.</div>`;
+        }
+
+        const metrics = [
+            ["Waste recovery", profile.wasteRecoveryActual, profile.wasteRecoveryTarget],
+            ["Carbon reduction", profile.carbonReductionActual, profile.carbonReductionTarget],
+            ["Renewable energy", profile.renewableEnergyActual, profile.renewableEnergyTarget],
+            ["Water recycling", profile.waterRecyclingActual, profile.waterRecyclingTarget]
+        ];
+        const metricCards = metrics.map(([label, actual, target]) => {
+            const actualNumber = actual === null || actual === undefined || actual === "" ? null : Number(actual);
+            const targetNumber = target === null || target === undefined || target === "" ? null : Number(target);
+            const hasActual = Number.isFinite(actualNumber);
+            const hasTarget = Number.isFinite(targetNumber);
+            const progress = hasActual && hasTarget && targetNumber > 0
+                ? Math.max(0, Math.min(100, actualNumber / targetNumber * 100))
+                : 0;
+            return `<article class="rounded-xl border bg-white p-4">
+              <h3 class="text-sm font-semibold text-slate-700">${esc(label)}</h3>
+              <div class="mt-3 flex items-baseline justify-between gap-3">
+                <p class="text-2xl font-bold tracking-tight text-slate-900">${hasActual ? `${number(actualNumber)}%` : "Not reported"}</p>
+                <p class="text-xs text-slate-500">Target ${hasTarget ? `${number(targetNumber)}%` : "not set"}</p>
+              </div>
+              ${hasActual && hasTarget && targetNumber > 0
+                ? `<div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="${esc(label)} progress toward target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
+                    <div class="h-full rounded-full bg-emerald-600 transition-all" style="width:${progress}%"></div>
+                  </div>
+                  <p class="mt-2 text-xs text-slate-500">${number(progress)}% of target reached</p>`
+                : `<p class="mt-3 text-xs text-slate-500">Progress will appear when actual and target values are available.</p>`}
+            </article>`;
+        }).join("");
+        const yearDetails = [
+            ["Reporting year", profile.reportingYear],
+            ["Net-zero target year", profile.netZeroTargetYear]
+        ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+        return `<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">${metricCards}</div>
+          ${yearDetails.length ? `<dl class="mt-4 grid gap-3 sm:grid-cols-2">${yearDetails.map(([label, value]) => `
+            <div class="rounded-xl border bg-slate-50 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">${esc(label)}</dt><dd class="mt-1 text-lg font-semibold text-slate-800">${esc(value)}</dd></div>`).join("")}</dl>` : ""}
+          ${profile.remarks ? `<p class="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600"><span class="font-semibold text-slate-700">Notes:</span> ${esc(profile.remarks)}</p>` : ""}`;
+    }
+
     function errorText(error) {
         return error && error.message ? error.message : "The service could not be reached. Please try again.";
     }
@@ -142,9 +185,7 @@
 
     function configureShell() {
         const search = byId("dashboardSearch") || byId("headerSearch");
-        if (search && search.parentElement && search.parentElement.parentElement) {
-            search.parentElement.parentElement.remove();
-        }
+        if (search) search.remove();
         const profileMenu = byId("profileMenu");
         if (profileMenu) {
             profileMenu.innerHTML = `<a href="profile.html" class="block px-4 py-2 text-sm">Company profile</a><a href="../login.html" data-logout class="block px-4 py-2 text-sm font-semibold text-red-700">Logout</a>`;
@@ -715,7 +756,7 @@
         </section>
         <section class="rounded-xl border bg-white p-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-bold">Plants and facilities</h2><p class="text-sm text-slate-600">${plants.length} plant records returned</p></div><button id="addPlant" class="rounded bg-emerald-700 px-3 py-2 text-sm text-white">Add plant</button></div>
           <div id="plantsList" class="mt-4 grid gap-3 md:grid-cols-2">${plants.map(plant => `<article class="rounded-lg border p-4"><h3 class="font-semibold">${esc(plant.name)}</h3><p class="text-sm text-slate-600">${esc(plant.plantType)} · ${esc(plant.status)}</p><p class="mt-2 text-sm">${esc(plant.address)}</p><p class="mt-2 text-xs text-slate-500">${esc(plant.plantCode)} · annual capacity ${number(plant.annualCapacity)}</p></article>`).join("") || `<p class="text-sm text-slate-500">No plants are registered.</p>`}</div>
-        </section><section class="mt-4 rounded-xl border bg-white p-5"><h2 class="font-bold">ESG profile</h2><pre class="mt-3 overflow-auto whitespace-pre-wrap text-sm">${profile.esgProfile ? esc(JSON.stringify(profile.esgProfile, null, 2)) : "No ESG profile was returned by the backend."}</pre></section>
+        </section><section class="mt-4 rounded-xl border bg-white p-5"><div class="mb-4"><h2 class="text-lg font-bold text-slate-900">ESG performance</h2><p class="mt-1 text-sm text-slate-600">Actual sustainability metrics compared with your organization’s targets.</p></div>${esgProfileMarkup(profile.esgProfile)}</section>
         <section class="mt-4 rounded-xl border bg-white p-5"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-bold">Company documents and certificates</h2><p class="text-sm text-slate-600">Documents uploaded for this industry.</p></div><button id="uploadIndustryDocument" class="rounded bg-emerald-700 px-3 py-2 text-sm text-white">Upload document</button></div>
           <div class="mt-4">${table(["Document", "Type", "Expiry", "Status", "Actions"], documents.map(document => `<tr><td class="p-3"><b>${esc(document.documentName)}</b><small class="block text-slate-500">${esc(document.fileType)} · ${number(document.fileSize)} bytes</small></td>
             <td>${esc(document.documentType)}</td><td>${esc(dateOnly(document.expiryDate) || "—")}</td><td>${badge(document.status)}</td><td class="space-x-1"><button class="document-download rounded border px-2 py-1" data-id="${esc(document.id)}" data-name="${esc(document.documentName)}">Download</button><button class="document-delete rounded border px-2 py-1 text-red-700" data-id="${esc(document.id)}">Delete</button></td></tr>`).join(""), "No company documents are available.")}</div>
@@ -1040,7 +1081,10 @@
             compliance: compliancePage
         };
         const renderPage = pages[pageName];
-        if (!renderPage) return;
+        if (!renderPage) {
+            setStatus(`No industry page renderer is registered for "${pageName}".`, "error");
+            return;
+        }
         await renderPage();
     }
 

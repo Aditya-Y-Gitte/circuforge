@@ -37,6 +37,15 @@ Private pages declare their allowed backend roles on the shared client script.
 These checks improve navigation and user feedback only; backend authorization
 policies remain authoritative for every protected API request.
 
+## Shared interface and loading feedback
+
+The shared client loads `css/circuforge-ui.css` on application pages, and the
+public landing page links it directly. It provides consistent form, card, table,
+navigation, focus, and reduced-motion styling, plus an indeterminate progress
+bar for API requests and animated indicators for loading status messages.
+Industry ESG data is presented as labeled actual-versus-target metrics; JSON
+downloads remain available only through the explicit profile export action.
+
 ## Public registration
 
 The registration form loads its allowed sectors from

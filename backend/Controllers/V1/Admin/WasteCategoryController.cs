@@ -8,7 +8,8 @@ namespace backend.Controllers.V1.Admin;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentSuperAdmin)]
-[Route("api/v1/admin/waste-categories")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin/waste-categories")]
 public class WasteCategoryController
     : ControllerBase
 {

@@ -506,7 +506,13 @@ Responsibilities:
 - Authorization
 - Identity propagation
 
-Authorization should be role-based wherever possible.
+Authorization is role-based. The supported authentication roles are
+`SUPER_ADMIN`, `GOVERNMENT_USER`, and `INDUSTRY_ADMIN`. The role constants and
+supported-role check live in `Modules/Identity/AuthRoles.cs`; policies are
+registered in `Configuration/AuthenticationConfiguration.cs`. Custom role
+records can be managed by a super admin, but user administration and login only
+accept the three supported authentication roles. See the
+[backend README](../README.md) for the role access summary and seed commands.
 
 ---
 

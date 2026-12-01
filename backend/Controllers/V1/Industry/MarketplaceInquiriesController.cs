@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/waste/listings/{listingId:guid}/inquiries")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/waste/listings/{listingId:guid}/inquiries")]
 public sealed class MarketplaceInquiriesController : ControllerBase
 {
     private readonly IMarketplaceInquiryService _service;
@@ -28,7 +29,7 @@ public sealed class MarketplaceInquiriesController : ControllerBase
     {
         var inquiry = await _service.CreateAsync(listingId, request);
         return Created(
-            $"/api/waste/listings/{listingId}/inquiries",
+            $"/api/v1/waste/listings/{listingId}/inquiries",
             inquiry);
     }
 }

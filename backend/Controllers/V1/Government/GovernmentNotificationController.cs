@@ -14,7 +14,8 @@ using GovernmentNotificationService =
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.GovernmentAccess)]
-[Route("api/government/notifications")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/government/notifications")]
 public class GovernmentNotificationController : ControllerBase
 {
     private readonly GovernmentNotificationService _service;

@@ -20,10 +20,10 @@ public sealed class RegistrationReviewWorkflowTests
         _factory = factory;
 
     [Fact]
-    public async Task GovernmentOfficerCanRequestInformationWithSeparateRemarks()
+    public async Task GovernmentUserCanRequestInformationWithSeparateRemarks()
     {
         var applicationId = await SubmitPaperApplicationAsync();
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
 
         var queueResponse = await officerClient.GetAsync(
             "/api/v1/government/registration-applications");
@@ -110,7 +110,7 @@ public sealed class RegistrationReviewWorkflowTests
     public async Task ReviewEnforcesTheStatusTransitionMatrix()
     {
         var applicationId = await SubmitPaperApplicationAsync();
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
         var rejectRequest = new RejectRegistrationApplicationDto
         {
             ApplicantVisibleReason = "The registration cannot be accepted."
@@ -143,7 +143,7 @@ public sealed class RegistrationReviewWorkflowTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var submissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
@@ -159,7 +159,7 @@ public sealed class RegistrationReviewWorkflowTests
             .Select(application => application.Id)
             .SingleAsync();
 
-        var officerClient = CreateGovernmentOfficerClient();
+        var officerClient = CreateGovernmentUserClient();
         await officerClient.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
@@ -176,7 +176,7 @@ public sealed class RegistrationReviewWorkflowTests
             .SingleAsync();
 
         var trackingResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/tracking",
+            "/api/v1/registrations/tracking",
             new RegistrationTrackingRequestDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -201,7 +201,7 @@ public sealed class RegistrationReviewWorkflowTests
         Assert.DoesNotContain("Confirm the permit with the issuing office.", trackingJson);
 
         var resubmissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/resubmit",
+            "/api/v1/registrations/resubmit",
             new ResubmitRegistrationApplicationDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -264,12 +264,12 @@ public sealed class RegistrationReviewWorkflowTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private HttpClient CreateGovernmentOfficerClient()
+    private HttpClient CreateGovernmentUserClient()
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         return client;
     }
 
@@ -277,7 +277,7 @@ public sealed class RegistrationReviewWorkflowTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await response.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();

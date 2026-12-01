@@ -12,9 +12,8 @@ namespace backend.Models.Identity;
 /// User:
 /// Ramesh Kumar
 ///
-/// Roles:
+/// Role:
 /// INDUSTRY_ADMIN
-/// COMPLIANCE_OFFICER
 ///
 /// One user can have multiple roles.
 /// One role can belong to many users.

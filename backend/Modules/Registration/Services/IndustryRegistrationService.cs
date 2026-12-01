@@ -1,8 +1,12 @@
 using backend.Data;
 using backend.DTOs.Industry;
+using backend.Models.Identity;
+using backend.Modules.Identity;
 using backend.Modules.Registration.Contracts;
 using backend.Models.Registration;
 using backend.Modules.Registration;
+using backend.Services.Auth;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
@@ -42,6 +46,8 @@ public class IndustryRegistrationService
     private readonly ApplicationDbContext _context;
     private readonly IRegistrationGovernmentNotificationService _notifications;
     private readonly ILogger<IndustryRegistrationService> _logger;
+    private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly IPasswordPolicyService _passwordPolicy;
 
     /// <summary>
     /// Initializes a new instance of the
@@ -56,7 +62,9 @@ public class IndustryRegistrationService
     public IndustryRegistrationService(
         ApplicationDbContext context,
         IRegistrationGovernmentNotificationService notifications,
-        ILogger<IndustryRegistrationService> logger)
+        ILogger<IndustryRegistrationService> logger,
+        IPasswordHasher<User> passwordHasher,
+        IPasswordPolicyService passwordPolicy)
     {
         _context = context
             ?? throw new ArgumentNullException(
@@ -65,6 +73,10 @@ public class IndustryRegistrationService
             ?? throw new ArgumentNullException(nameof(notifications));
         _logger = logger
             ?? throw new ArgumentNullException(nameof(logger));
+        _passwordHasher = passwordHasher
+            ?? throw new ArgumentNullException(nameof(passwordHasher));
+        _passwordPolicy = passwordPolicy
+            ?? throw new ArgumentNullException(nameof(passwordPolicy));
     }
 
     /// <inheritdoc />
@@ -74,6 +86,7 @@ public class IndustryRegistrationService
         ArgumentNullException.ThrowIfNull(request);
 
         ValidateRequest(request);
+        _passwordPolicy.Validate(request.Password);
 
         var companyName =
             request.CompanyName.Trim();
@@ -193,6 +206,15 @@ public class IndustryRegistrationService
                 "An active industry already exists with this email address.");
         }
 
+        var contactEmailExists = await _context.Users
+            .AsNoTracking()
+            .AnyAsync(user => user.Email.ToLower() == contactEmail);
+        if (contactEmailExists)
+        {
+            throw new InvalidOperationException(
+                "The primary contact email is already associated with an account.");
+        }
+
         var plantCodeExists = await _context.Plants
             .AsNoTracking()
             .AnyAsync(x =>
@@ -212,6 +234,13 @@ public class IndustryRegistrationService
             Id = Guid.NewGuid(),
             ApplicationReference = CreateApplicationReference(),
             TrackingSecretHash = HashTrackingSecret(trackingSecret),
+            ApplicantPasswordHash = _passwordHasher.HashPassword(
+                new User
+                {
+                    Id = Guid.NewGuid(),
+                    Email = contactEmail
+                },
+                request.Password),
             Status = RegistrationApplicationStatuses.Submitted,
             CompanyName = companyName,
             GSTIN = gstin,
@@ -276,7 +305,8 @@ public class IndustryRegistrationService
             Status = application.Status,
             ApplicationReference = application.ApplicationReference,
             TrackingSecret = trackingSecret,
-            Message = "Registration application submitted successfully. Store the tracking secret securely."
+            Message = "Registration application submitted successfully. Store the tracking secret securely. " +
+                "After approval, sign in with the primary contact email and password you set."
         };
     }
 
@@ -313,6 +343,17 @@ public class IndustryRegistrationService
         {
             ApplicationReference = application.ApplicationReference,
             Status = application.Status,
+            AccountReady = application.Status == RegistrationApplicationStatuses.Approved &&
+                application.ApprovedIndustryId.HasValue &&
+                await _context.Users.AnyAsync(user =>
+                    user.IndustryId == application.ApprovedIndustryId.Value &&
+                    user.Email.ToLower() == application.PrimaryContactEmail.ToLower() &&
+                    user.IsActive &&
+                    !user.IsDeleted &&
+                    user.UserRoles.Any(assignment =>
+                        !assignment.IsDeleted &&
+                        !assignment.Role.IsDeleted &&
+                        assignment.Role.Name == AuthRoles.IndustryAdmin)),
             SubmittedAt = application.CreatedAt,
             InformationRequests = await _context.RegistrationInformationRequests
                 .AsNoTracking()
@@ -452,6 +493,18 @@ public class IndustryRegistrationService
         ValidatePhone(request.ContactPhone, nameof(request.ContactPhone));
 
         ValidateTextLength(request.Designation, nameof(request.Designation), 150);
+
+        if (!string.Equals(
+                request.Password,
+                request.ConfirmPassword,
+                StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "Password and confirmation do not match.",
+                nameof(request.ConfirmPassword));
+        }
+
+        RequireText(request.Password, nameof(request.Password));
     }
 
     private static void ValidateTextLength(

@@ -19,7 +19,7 @@ namespace Circuforge.Backend.Tests;
 public sealed class AdministrativePasswordResetTests
 {
     [Fact]
-    public async Task OrganizationAdministratorReceivesOneTimeCodeForOwnIndustryUser()
+    public async Task IndustryAdminReceivesOneTimeCodeForOwnIndustryUser()
     {
         var industryId = Guid.NewGuid();
         var adminId = Guid.NewGuid();
@@ -32,7 +32,7 @@ public sealed class AdministrativePasswordResetTests
 
         var service = CreateService(
             db,
-            new TestCurrentUser(adminId, industryId, AuthRoles.OrganizationAdmin));
+            new TestCurrentUser(adminId, industryId, AuthRoles.IndustryAdmin));
         var result = await service.IssueAdministrativePasswordResetAsync(targetId);
         var persistedToken = await db.PasswordResetTokens.SingleAsync();
 
@@ -50,7 +50,7 @@ public sealed class AdministrativePasswordResetTests
     }
 
     [Fact]
-    public async Task OrganizationAdministratorCannotIssueCodeAcrossIndustries()
+    public async Task IndustryAdminCannotIssueCodeAcrossIndustries()
     {
         var adminIndustryId = Guid.NewGuid();
         var targetIndustryId = Guid.NewGuid();
@@ -64,7 +64,7 @@ public sealed class AdministrativePasswordResetTests
 
         var service = CreateService(
             db,
-            new TestCurrentUser(adminId, adminIndustryId, AuthRoles.OrganizationAdmin));
+            new TestCurrentUser(adminId, adminIndustryId, AuthRoles.IndustryAdmin));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
             () => service.IssueAdministrativePasswordResetAsync(targetId));
@@ -86,7 +86,7 @@ public sealed class AdministrativePasswordResetTests
         var hasher = new PasswordHasher<User>();
         var service = CreateService(
             db,
-            new TestCurrentUser(adminId, industryId, AuthRoles.OrganizationAdmin),
+            new TestCurrentUser(adminId, industryId, AuthRoles.IndustryAdmin),
             hasher);
         var issued = await service.IssueAdministrativePasswordResetAsync(targetId);
         var request = new backend.DTOs.Auth.ResetPasswordDto

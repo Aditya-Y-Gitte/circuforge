@@ -30,8 +30,8 @@ public sealed class UserRoleAdministrationTests
         var role = new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationMember,
-            DisplayName = "Organization Member",
+            Name = AuthRoles.IndustryAdmin,
+            DisplayName = "Industry Admin",
             IsActive = true
         };
         await using var db = CreateDatabase();
@@ -53,7 +53,7 @@ public sealed class UserRoleAdministrationTests
         var currentUser = new TestCurrentUser(
             adminId,
             industryId,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         var authService = CreateAuthService(db, currentUser);
         var userService = new UserService(
             db,
@@ -80,14 +80,14 @@ public sealed class UserRoleAdministrationTests
             Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes(result.ResetCode))),
             resetToken.TokenHash);
-        Assert.Equal(AuthRoles.OrganizationMember, Assert.Single(result.User.Roles));
+        Assert.Equal(AuthRoles.IndustryAdmin, Assert.Single(result.User.Roles));
         Assert.Equal("CreateUser", (await db.AuditLogs
             .OrderBy(log => log.Action)
             .FirstAsync()).Action);
     }
 
     [Fact]
-    public async Task OrganizationAdministratorCannotCreateOrListUsersOutsideTheirOrganization()
+    public async Task IndustryAdminCannotCreateOrListUsersOutsideTheirOrganization()
     {
         var adminIndustryId = Guid.NewGuid();
         var otherIndustryId = Guid.NewGuid();
@@ -96,8 +96,8 @@ public sealed class UserRoleAdministrationTests
         var role = new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationMember,
-            DisplayName = "Organization Member",
+            Name = AuthRoles.IndustryAdmin,
+            DisplayName = "Industry Admin",
             IsActive = true
         };
         await using var db = CreateDatabase();
@@ -125,7 +125,7 @@ public sealed class UserRoleAdministrationTests
         var currentUser = new TestCurrentUser(
             adminId,
             adminIndustryId,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         var userService = new UserService(
             db,
             currentUser,
@@ -152,7 +152,7 @@ public sealed class UserRoleAdministrationTests
     }
 
     [Fact]
-    public async Task OrganizationAdministratorCannotAssignGovernmentRole()
+    public async Task IndustryAdminCannotAssignGovernmentRole()
     {
         var industryId = Guid.NewGuid();
         var adminId = Guid.NewGuid();
@@ -160,8 +160,8 @@ public sealed class UserRoleAdministrationTests
         var governmentRole = new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.GovernmentOfficer,
-            DisplayName = "Government Officer",
+            Name = AuthRoles.GovernmentUser,
+            DisplayName = "Government User",
             IsActive = true
         };
         await using var db = CreateDatabase();
@@ -186,7 +186,7 @@ public sealed class UserRoleAdministrationTests
         var currentUser = new TestCurrentUser(
             adminId,
             industryId,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         var userService = new UserService(
             db,
             currentUser,
@@ -200,14 +200,59 @@ public sealed class UserRoleAdministrationTests
     }
 
     [Fact]
+    public async Task PlatformAdministratorCannotAssignUnsupportedCustomRole()
+    {
+        var administratorId = Guid.NewGuid();
+        var targetId = Guid.NewGuid();
+        var customRole = new Role
+        {
+            Id = Guid.NewGuid(),
+            Name = "QUALITY_REVIEWER",
+            DisplayName = "Quality Reviewer",
+            IsActive = true
+        };
+        await using var db = CreateDatabase();
+        db.Users.AddRange(
+            new User
+            {
+                Id = administratorId,
+                Email = "admin@example.test",
+                IsActive = true
+            },
+            new User
+            {
+                Id = targetId,
+                Email = "target@example.test",
+                IsActive = true
+            });
+        db.Roles.Add(customRole);
+        await db.SaveChangesAsync();
+
+        var currentUser = new TestCurrentUser(
+            administratorId,
+            Guid.Empty,
+            AuthRoles.SuperAdmin);
+        var userService = new UserService(
+            db,
+            currentUser,
+            new PasswordHasher<User>(),
+            CreateAuthService(db, currentUser),
+            new TestClock());
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => userService.AssignRoleAsync(targetId, customRole.Id));
+        Assert.Empty(await db.UserRoles.ToListAsync());
+    }
+
+    [Fact]
     public async Task PlatformAdministratorCanManageCustomRolesButNotBuiltInRoles()
     {
         var administratorId = Guid.NewGuid();
         var builtInRole = new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationMember,
-            DisplayName = "Organization Member",
+            Name = AuthRoles.IndustryAdmin,
+            DisplayName = "Industry Admin",
             IsActive = true
         };
         await using var db = CreateDatabase();
@@ -217,7 +262,7 @@ public sealed class UserRoleAdministrationTests
         var currentUser = new TestCurrentUser(
             administratorId,
             Guid.Empty,
-            AuthRoles.GovernmentSuperAdmin);
+            AuthRoles.SuperAdmin);
         var roleService = new RoleService(db, currentUser, new TestClock());
 
         var created = await roleService.CreateAsync(new backend.DTOs.Roles.CreateRoleDto
@@ -244,7 +289,7 @@ public sealed class UserRoleAdministrationTests
                 builtInRole.Id,
                 new backend.DTOs.Roles.CreateRoleDto
                 {
-                    Name = AuthRoles.OrganizationMember,
+                    Name = AuthRoles.IndustryAdmin,
                     DisplayName = "Changed Built-In"
                 }));
     }

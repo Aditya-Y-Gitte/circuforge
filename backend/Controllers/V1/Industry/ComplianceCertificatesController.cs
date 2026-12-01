@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
-[Route("api/compliance/certificates")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/compliance/certificates")]
 public class ComplianceCertificatesController : ControllerBase
 {
     private readonly IComplianceCertificateService _service;
@@ -25,7 +26,7 @@ public class ComplianceCertificatesController : ControllerBase
         CreateComplianceCertificateDto dto)
     {
         var result = await _service.CreateAsync(dto);
-        return Created($"/api/compliance/certificates/{result.Id}", result);
+        return Created($"/api/v1/compliance/certificates/{result.Id}", result);
     }
 
     [HttpPut("{certificateId:guid}")]

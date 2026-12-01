@@ -89,7 +89,7 @@ public sealed class WasteCertificateServiceTests
 
         Assert.Equal(persisted.Id, uploaded.Id);
         Assert.Equal("Valid", persisted.Status);
-        Assert.Equal("/api/waste/certificates/" + uploaded.Id + "/download", uploaded.FileUrl);
+        Assert.Equal("/api/v1/waste/certificates/" + uploaded.Id + "/download", uploaded.FileUrl);
         Assert.Equal("Quality report.pdf", downloaded.DownloadFileName);
         Assert.Equal(1, storage.UploadCount);
         Assert.Equal(1, storage.OpenCount);
@@ -101,7 +101,7 @@ public sealed class WasteCertificateServiceTests
         public bool IsAuthenticated => true;
         public Guid UserId => userId;
         public string Email => "industry@example.test";
-        public string Role => "ORGANIZATION_ADMIN";
+        public string Role => "INDUSTRY_ADMIN";
         public Guid? IndustryId => industryId;
     }
 

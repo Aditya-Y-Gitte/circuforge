@@ -78,19 +78,19 @@ public sealed class RegistrationGovernmentNotificationTests
 
         var officer = CreateGovernmentClient(recipientId);
         var list = await officer.GetFromJsonAsync<NotificationCenterResponseDto>(
-            "/api/government/notifications");
+            "/api/v1/government/notifications");
 
         Assert.NotNull(list);
         Assert.Contains(list!.Notifications, item => item.Id == ownedNotificationId);
         Assert.DoesNotContain(list.Notifications, item => item.Id == otherNotificationId);
 
         var markResponse = await officer.PutAsync(
-            $"/api/government/notifications/{ownedNotificationId}/read",
+            $"/api/v1/government/notifications/{ownedNotificationId}/read",
             content: null);
         Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
 
         var deleteResponse = await officer.DeleteAsync(
-            $"/api/government/notifications/{ownedNotificationId}");
+            $"/api/v1/government/notifications/{ownedNotificationId}");
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
 
         using var verifyScope = _factory.Services.CreateScope();
@@ -115,12 +115,12 @@ public sealed class RegistrationGovernmentNotificationTests
         var officer = CreateGovernmentClient(recipientId);
 
         var submissionInbox = await officer.GetFromJsonAsync<NotificationListResponseDto>(
-            "/api/notifications");
+            "/api/v1/notifications");
         var review = await officer.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
         var reviewedInbox = await officer.GetFromJsonAsync<NotificationListResponseDto>(
-            "/api/notifications");
+            "/api/v1/notifications");
 
         Assert.NotNull(submissionInbox);
         Assert.Single(submissionInbox!.Items);
@@ -197,7 +197,7 @@ public sealed class RegistrationGovernmentNotificationTests
         }
 
         var resubmission = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/resubmit",
+            "/api/v1/registrations/resubmit",
             new ResubmitRegistrationApplicationDto
             {
                 ApplicationReference = submission.ApplicationReference,
@@ -214,7 +214,7 @@ public sealed class RegistrationGovernmentNotificationTests
 
         Assert.Equal(HttpStatusCode.OK, resubmission.StatusCode);
         var inbox = await officer.GetFromJsonAsync<NotificationListResponseDto>(
-            "/api/notifications");
+            "/api/v1/notifications");
         Assert.NotNull(inbox);
         Assert.Contains(inbox!.Items, item =>
             item.Title == "Registration information resubmitted");
@@ -238,9 +238,7 @@ public sealed class RegistrationGovernmentNotificationTests
                     user.UserRoles.Any(assignment =>
                         !assignment.IsDeleted &&
                         assignment.Role.IsActive &&
-                        (assignment.Role.Name == AuthRoles.GovernmentOfficer ||
-                         assignment.Role.Name == AuthRoles.GovernmentSuperAdmin ||
-                         assignment.Role.Name == AuthRoles.GovernmentUser ||
+                        (assignment.Role.Name == AuthRoles.GovernmentUser ||
                          assignment.Role.Name == AuthRoles.SuperAdmin)))
                 .Select(user => user.Id)
                 .ToListAsync();
@@ -248,12 +246,12 @@ public sealed class RegistrationGovernmentNotificationTests
         var industryAdmin = _factory.CreateClient();
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.OrganizationHeader,
             industryId.ToString());
         var response = await industryAdmin.PostAsJsonAsync(
-            "/api/industry/plants",
+            "/api/v1/industry/plants",
             new CreatePlantDto
             {
                 Name = "Secondary Recovery Plant",
@@ -299,7 +297,7 @@ public sealed class RegistrationGovernmentNotificationTests
         var industryAdmin = _factory.CreateClient();
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         industryAdmin.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.OrganizationHeader,
             industryId.ToString());
@@ -314,7 +312,7 @@ public sealed class RegistrationGovernmentNotificationTests
         }
 
         var response = await industryAdmin.PostAsJsonAsync(
-            "/api/industry/plants",
+            "/api/v1/industry/plants",
             new CreatePlantDto
             {
                 Name = "Ineligible Secondary Plant",
@@ -342,7 +340,7 @@ public sealed class RegistrationGovernmentNotificationTests
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserIdHeader,
             userId.ToString());
@@ -353,7 +351,7 @@ public sealed class RegistrationGovernmentNotificationTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await response.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
@@ -377,14 +375,14 @@ public sealed class RegistrationGovernmentNotificationTests
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var role = await db.Roles.SingleOrDefaultAsync(item =>
-            item.Name == AuthRoles.GovernmentOfficer);
+            item.Name == AuthRoles.GovernmentUser);
         if (role is null)
         {
             role = new Role
             {
                 Id = Guid.NewGuid(),
-                Name = AuthRoles.GovernmentOfficer,
-                DisplayName = "Government Officer",
+                Name = AuthRoles.GovernmentUser,
+                DisplayName = "Government User",
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };

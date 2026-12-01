@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace backend.Controllers;
 
 [ApiController]
-[Route("api/health")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/health")]
 public class HealthController : ControllerBase
 {
     [HttpGet]

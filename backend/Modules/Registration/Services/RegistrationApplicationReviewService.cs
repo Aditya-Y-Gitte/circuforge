@@ -3,8 +3,10 @@ using backend.Data;
 using backend.DTOs.Common;
 using backend.Modules.Registration.Contracts;
 using backend.Models.Audit;
+using backend.Models.Identity;
 using backend.Models.Industries;
 using backend.Models.Registration;
+using backend.Modules.Identity;
 using backend.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using IndustryEntity = backend.Models.Industries.Industry;
@@ -221,6 +223,60 @@ public sealed class RegistrationApplicationReviewService
             CreatedByUserId = currentUserId,
             IsDeleted = false
         };
+        User? applicantUser = null;
+        UserRole? applicantRoleAssignment = null;
+        if (!string.IsNullOrWhiteSpace(application.ApplicantPasswordHash))
+        {
+            var applicantEmail = application.PrimaryContactEmail
+                .Trim()
+                .ToLowerInvariant();
+            if (await _db.Users.AsNoTracking().AnyAsync(user =>
+                    user.Email.ToLower() == applicantEmail))
+            {
+                throw new InvalidOperationException(
+                    "The primary contact email is already associated with an account.");
+            }
+
+            var adminRole = await _db.Roles.SingleOrDefaultAsync(role =>
+                role.Name == AuthRoles.IndustryAdmin &&
+                role.IsActive &&
+                !role.IsDeleted)
+                ?? throw new InvalidOperationException(
+                    $"The required role '{AuthRoles.IndustryAdmin}' is not available.");
+
+            var nameParts = application.PrimaryContactName.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            applicantUser = new User
+            {
+                Id = Guid.NewGuid(),
+                IndustryId = industry.Id,
+                FirstName = nameParts.FirstOrDefault() ?? "Administrator",
+                LastName = nameParts.Length > 1
+                    ? string.Join(' ', nameParts.Skip(1))
+                    : string.Empty,
+                Email = applicantEmail,
+                Phone = application.PrimaryContactPhone,
+                PasswordHash = application.ApplicantPasswordHash,
+                IsActive = true,
+                EmailVerified = false,
+                CreatedAt = now,
+                IsDeleted = false
+            };
+            applicantRoleAssignment = new UserRole
+            {
+                Id = Guid.NewGuid(),
+                UserId = applicantUser.Id,
+                RoleId = adminRole.Id,
+                AssignedAt = now,
+                AssignedByUserId = currentUserId,
+                CreatedAt = now,
+                IsDeleted = false
+            };
+            application.ApplicantPasswordHash = null;
+            _db.Users.Add(applicantUser);
+            _db.UserRoles.Add(applicantRoleAssignment);
+        }
 
         Transition(
             application,
@@ -246,7 +302,9 @@ public sealed class RegistrationApplicationReviewService
             {
                 IndustryId = industry.Id,
                 PlantId = plant.Id,
-                ContactPersonId = contact.Id
+                ContactPersonId = contact.Id,
+                ApplicantUserId = applicantUser?.Id,
+                ApplicantRoleAssignmentId = applicantRoleAssignment?.Id
             }),
             EventTimestamp = now,
             CreatedAt = now
@@ -321,6 +379,7 @@ public sealed class RegistrationApplicationReviewService
             RegistrationApplicationStatuses.Rejected,
             applicantReason,
             now);
+        application.ApplicantPasswordHash = null;
         application.DecisionAt = now;
         AddInternalRemarks(application.Id, request.InternalRemarks, now);
 

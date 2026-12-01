@@ -18,6 +18,12 @@ public sealed class RegistrationApplication : AuditableEntity
     /// </summary>
     public string TrackingSecretHash { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Hashed password to provision the applicant account after approval.
+    /// Null for applications submitted before password-at-registration.
+    /// </summary>
+    public string? ApplicantPasswordHash { get; set; }
+
     public string Status { get; set; } = RegistrationApplicationStatuses.Submitted;
 
     public string CompanyName { get; set; } = string.Empty;

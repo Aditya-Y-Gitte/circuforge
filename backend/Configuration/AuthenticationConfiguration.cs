@@ -84,46 +84,32 @@ public static class AuthenticationConfiguration
             options.AddPolicy(
                 AuthorizationPolicies.GovernmentAccess,
                 policy => policy.RequireRole(
-                    AuthRoles.GovernmentSuperAdmin,
-                    AuthRoles.GovernmentOfficer,
                     AuthRoles.SuperAdmin,
                     AuthRoles.GovernmentUser));
 
             options.AddPolicy(
                 AuthorizationPolicies.GovernmentSuperAdmin,
-                policy => policy.RequireRole(
-                    AuthRoles.GovernmentSuperAdmin,
-                    AuthRoles.SuperAdmin));
+                policy => policy.RequireRole(AuthRoles.SuperAdmin));
 
             options.AddPolicy(
                 AuthorizationPolicies.GovernmentOfficer,
                 policy => policy.RequireRole(
-                    AuthRoles.GovernmentSuperAdmin,
-                    AuthRoles.GovernmentOfficer,
                     AuthRoles.SuperAdmin,
                     AuthRoles.GovernmentUser));
 
             options.AddPolicy(
                 AuthorizationPolicies.OrganizationAdmin,
-                policy => policy.RequireRole(
-                    AuthRoles.OrganizationAdmin,
-                    AuthRoles.IndustryAdmin));
+                policy => policy.RequireRole(AuthRoles.IndustryAdmin));
 
             options.AddPolicy(
                 AuthorizationPolicies.PasswordResetAdministration,
                 policy => policy.RequireRole(
-                    AuthRoles.OrganizationAdmin,
                     AuthRoles.IndustryAdmin,
-                    AuthRoles.GovernmentSuperAdmin,
                     AuthRoles.SuperAdmin));
 
             options.AddPolicy(
                 AuthorizationPolicies.OrganizationOperationalAccess,
-                policy => policy.RequireRole(
-                    AuthRoles.OrganizationAdmin,
-                    AuthRoles.OrganizationMember,
-                    AuthRoles.IndustryAdmin,
-                    AuthRoles.PlantUser));
+                policy => policy.RequireRole(AuthRoles.IndustryAdmin));
         });
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthService, AuthService>();

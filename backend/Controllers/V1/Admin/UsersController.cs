@@ -9,7 +9,8 @@ namespace backend.Controllers.V1.Admin;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.PasswordResetAdministration)]
-[Route("api/v1/admin/users")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin/users")]
 [Produces("application/json")]
 public sealed class UsersController : ControllerBase
 {

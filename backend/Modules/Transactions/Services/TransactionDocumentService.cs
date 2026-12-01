@@ -183,7 +183,7 @@ public sealed class TransactionDocumentService : ITransactionDocumentService
         DocumentNumber = document.DocumentNumber,
         DocumentName = document.DocumentName,
         DocumentType = document.DocumentType,
-        FileUrl = $"/api/transactions/documents/{document.Id}/download",
+        FileUrl = $"/api/v1/transactions/documents/{document.Id}/download",
         FileType = document.FileType,
         FileSize = document.FileSize,
         IssueDate = document.IssueDate,

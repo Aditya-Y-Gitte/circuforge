@@ -86,8 +86,7 @@ public class IndustryAnalyticsService : IIndustryAnalyticsService
     {
         ValidatePeriod(period);
         var industryId = IndustryId();
-        var start = period.PeriodStart.ToDateTime(TimeOnly.MinValue);
-        var end = period.PeriodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var (start, end) = GetUtcPeriodBounds(period);
         var today = DateOnly.FromDateTime(_clock.UtcNow);
 
         return new IndustryDashboardAnalyticsDto
@@ -135,8 +134,7 @@ public class IndustryAnalyticsService : IIndustryAnalyticsService
     {
         ValidatePeriod(period);
         var industryId = IndustryId();
-        var start = period.PeriodStart.ToDateTime(TimeOnly.MinValue);
-        var end = period.PeriodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var (start, end) = GetUtcPeriodBounds(period);
         var query = _db.WasteInventories.AsNoTracking().Where(x =>
             x.Plant.IndustryId == industryId && !x.IsDeleted &&
             x.CreatedAt >= start && x.CreatedAt < end);
@@ -166,8 +164,7 @@ public class IndustryAnalyticsService : IIndustryAnalyticsService
     {
         ValidatePeriod(period);
         var industryId = IndustryId();
-        var start = period.PeriodStart.ToDateTime(TimeOnly.MinValue);
-        var end = period.PeriodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var (start, end) = GetUtcPeriodBounds(period);
         var query = _db.Transactions.AsNoTracking().Where(x =>
             !x.IsDeleted && (x.SellerIndustryId == industryId || x.BuyerIndustryId == industryId) &&
             x.CreatedAt >= start && x.CreatedAt < end);

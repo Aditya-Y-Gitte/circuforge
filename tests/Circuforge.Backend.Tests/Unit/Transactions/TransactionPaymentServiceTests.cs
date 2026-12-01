@@ -18,7 +18,7 @@ namespace Circuforge.Backend.Tests;
 public sealed class TransactionPaymentServiceTests
 {
     [Fact]
-    public async Task SellerAdministratorCanVerifyPaymentWithinTransactionTotal()
+    public async Task SellerIndustryAdminCanVerifyPaymentWithinTransactionTotal()
     {
         var fixture = await CreateFixture(
             PaymentStatus.Pending,
@@ -34,7 +34,7 @@ public sealed class TransactionPaymentServiceTests
     }
 
     [Fact]
-    public async Task SellerAdministratorCannotVerifyPaymentAboveTransactionTotal()
+    public async Task SellerIndustryAdminCannotVerifyPaymentAboveTransactionTotal()
     {
         var fixture = await CreateFixture(
             PaymentStatus.Pending,
@@ -55,19 +55,19 @@ public sealed class TransactionPaymentServiceTests
     }
 
     [Fact]
-    public async Task SellerMemberCannotVerifyPayment()
+    public async Task SellerIndustryAdminCanVerifyPayment()
     {
         var fixture = await CreateFixture(
             PaymentStatus.Pending,
             paymentAmount: 60,
-            transactionTotal: 100,
-            role: AuthRoles.OrganizationMember);
+            transactionTotal: 100);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => fixture.Service.UpdatePaymentStatusAsync(
-                fixture.TransactionId,
-                fixture.PaymentId,
-                new UpdatePaymentStatusDto { Status = PaymentStatus.Paid }));
+        var result = await fixture.Service.UpdatePaymentStatusAsync(
+            fixture.TransactionId,
+            fixture.PaymentId,
+            new UpdatePaymentStatusDto { Status = PaymentStatus.Paid });
+
+        Assert.Equal(PaymentStatus.Paid, result.Status);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class TransactionPaymentServiceTests
         decimal paymentAmount,
         decimal transactionTotal,
         decimal existingPaidAmount = 0,
-        string role = AuthRoles.OrganizationAdmin,
+        string role = AuthRoles.IndustryAdmin,
         string paymentType = "Advance")
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()

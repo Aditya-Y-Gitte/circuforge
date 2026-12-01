@@ -26,16 +26,17 @@ public sealed class RegistrationConcurrencyTests
     public async Task ParallelApprovalRequestsConvergeOnOneProvisionedOrganization()
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
 
-        var reviewResponse = await CreateGovernmentOfficerClient().PostAsync(
+        var reviewResponse = await CreateGovernmentUserClient().PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
         Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
 
         var approvals = await Task.WhenAll(
             Enumerable.Range(0, 8).Select(_ =>
-                CreateGovernmentOfficerClient().PostAsync(
+                CreateGovernmentUserClient().PostAsync(
                     $"/api/v1/government/registration-applications/{applicationId}/approve",
                     content: null)));
 
@@ -58,17 +59,18 @@ public sealed class RegistrationConcurrencyTests
     public async Task ParallelApproveAndRejectRequestsProduceOneDecisionAndOneConflict()
     {
         var submission = await SubmitPaperApplicationAsync();
+        await _factory.EnsureOrganizationAdminRoleAsync();
         var applicationId = await GetApplicationIdAsync(submission.ApplicationReference);
-        var reviewResponse = await CreateGovernmentOfficerClient().PostAsync(
+        var reviewResponse = await CreateGovernmentUserClient().PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
             content: null);
         Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
 
         var decisions = await Task.WhenAll(
-            CreateGovernmentOfficerClient().PostAsync(
+            CreateGovernmentUserClient().PostAsync(
                 $"/api/v1/government/registration-applications/{applicationId}/approve",
                 content: null),
-            CreateGovernmentOfficerClient().PostAsJsonAsync(
+            CreateGovernmentUserClient().PostAsJsonAsync(
                 $"/api/v1/government/registration-applications/{applicationId}/reject",
                 new RejectRegistrationApplicationDto
                 {
@@ -91,12 +93,12 @@ public sealed class RegistrationConcurrencyTests
             });
     }
 
-    private HttpClient CreateGovernmentOfficerClient()
+    private HttpClient CreateGovernmentUserClient()
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         return client;
     }
 
@@ -105,7 +107,7 @@ public sealed class RegistrationConcurrencyTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -141,20 +143,20 @@ public sealed class FacilityGatingTests
         var listingId = Guid.NewGuid();
         await SeedDraftListingAsync(industryId, plantId, listingId);
 
-        var industryAdmin = CreateOrganizationAdministratorClient(industryId);
+        var industryAdmin = CreateIndustryAdminClient(industryId);
         var publishRequest = new ChangeMarketplaceListingStatusDto { Status = "Published" };
         var denied = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             publishRequest);
 
         Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
 
-        var governmentOfficer = CreateGovernmentOfficerClient();
+        var governmentOfficer = CreateGovernmentUserClient();
         var verification = await governmentOfficer.PostAsJsonAsync(
             $"/api/v1/government/facilities/{plantId}/verify",
             new FacilityVerificationDto { Notes = "Verified during readiness test." });
         var published = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             publishRequest);
 
         Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
@@ -185,9 +187,9 @@ public sealed class FacilityGatingTests
             listingId,
             industryStatus);
 
-        var industryAdmin = CreateOrganizationAdministratorClient(industryId);
+        var industryAdmin = CreateIndustryAdminClient(industryId);
         var response = await industryAdmin.PatchAsJsonAsync(
-            $"/api/waste/listings/{listingId}/status",
+            $"/api/v1/waste/listings/{listingId}/status",
             new ChangeMarketplaceListingStatusDto { Status = "Published" });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -200,24 +202,24 @@ public sealed class FacilityGatingTests
         Assert.Equal("Draft", listing.Status);
     }
 
-    private HttpClient CreateOrganizationAdministratorClient(Guid industryId)
+    private HttpClient CreateIndustryAdminClient(Guid industryId)
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.OrganizationAdmin);
+            AuthRoles.IndustryAdmin);
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.OrganizationHeader,
             industryId.ToString());
         return client;
     }
 
-    private HttpClient CreateGovernmentOfficerClient()
+    private HttpClient CreateGovernmentUserClient()
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
         client.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.UserIdHeader,
             Guid.NewGuid().ToString());

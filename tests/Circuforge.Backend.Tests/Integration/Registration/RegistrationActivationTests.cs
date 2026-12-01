@@ -17,31 +17,26 @@ namespace Circuforge.Backend.Tests;
 public sealed class RegistrationActivationTests
     : IClassFixture<CircuforgeApplicationFactory>
 {
-    private const string ActivationPassword = "Activation@12345";
+    private const string ActivationPassword = RegistrationRequestData.Password;
     private readonly CircuforgeApplicationFactory _factory;
 
     public RegistrationActivationTests(CircuforgeApplicationFactory factory) =>
         _factory = factory;
 
     [Fact]
-    public async Task ApprovedApplicantCanActivateOnceAndSignInAsOrganizationAdministrator()
+    public async Task ApprovedApplicantCanSignInAsIndustryAdminAfterApproval()
     {
         var submission = await SubmitAndApproveApplicationAsync();
-        await EnsureOrganizationAdminRoleAsync();
-        var request = ActivationRequestData.Create(submission, ActivationPassword);
-
-        var activation = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
-            request);
-        var activated = await activation.Content.ReadFromJsonAsync<OperationResultDto>();
-        var retry = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
-            request);
-
-        Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
-        Assert.NotNull(activated);
-        Assert.True(activated!.Success);
+        var tracked = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/v1/registrations/tracking",
+            new RegistrationTrackingRequestDto
+            {
+                ApplicationReference = submission.ApplicationReference,
+                TrackingSecret = submission.TrackingSecret
+            });
+        var tracking = await tracked.Content.ReadFromJsonAsync<RegistrationTrackingResponseDto>();
+        Assert.Equal(HttpStatusCode.OK, tracked.StatusCode);
+        Assert.True(tracking!.AccountReady);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -49,7 +44,7 @@ public sealed class RegistrationActivationTests
             item.ApplicationReference == submission.ApplicationReference);
         var user = await db.Users.SingleAsync(item =>
             item.Email == application.PrimaryContactEmail.ToLower());
-        var role = await db.Roles.SingleAsync(item => item.Name == AuthRoles.OrganizationAdmin);
+        var role = await db.Roles.SingleAsync(item => item.Name == AuthRoles.IndustryAdmin);
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 
         Assert.Equal(application.ApprovedIndustryId, user.IndustryId);
@@ -63,15 +58,15 @@ public sealed class RegistrationActivationTests
             item.UserId == user.Id && item.RoleId == role.Id && !item.IsDeleted));
         Assert.Equal(1, await db.AuditLogs.CountAsync(item =>
             item.EntityId == application.Id &&
-            item.Action == "ActivateOrganizationAdministrator"));
+            item.Action == "ApproveAndProvision"));
 
         var login = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/auth/login",
+            "/api/v1/auth/login",
             new LoginRequestDto
             {
                 Email = user.Email,
                 Password = ActivationPassword,
-                Role = AuthRoles.OrganizationAdmin
+                Role = AuthRoles.IndustryAdmin
             });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
@@ -82,14 +77,14 @@ public sealed class RegistrationActivationTests
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var submissionResponse = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
         var validSubmission = Assert.IsType<IndustryRegistrationResponseDto>(submission);
 
         var response = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             ActivationRequestData.Create(validSubmission, ActivationPassword));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -99,17 +94,25 @@ public sealed class RegistrationActivationTests
             item.ApplicationReference == validSubmission.ApplicationReference);
         Assert.False(await db.Users.AnyAsync(user =>
             user.Email == application.PrimaryContactEmail.ToLower()));
+        var login = await _factory.CreateClient().PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequestDto
+            {
+                Email = application.PrimaryContactEmail,
+                Password = ActivationPassword,
+                Role = AuthRoles.IndustryAdmin
+            });
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
 
     [Fact]
-    public async Task ActivationReplayDoesNotRestoreRemovedOrganizationAdministratorRole()
+    public async Task ActivationReplayDoesNotRestoreRemovedIndustryAdminRole()
     {
-        var submission = await SubmitAndApproveApplicationAsync();
-        await EnsureOrganizationAdminRoleAsync();
+        var submission = await SubmitAndApproveApplicationAsync(legacyApplication: true);
         var request = ActivationRequestData.Create(submission, ActivationPassword);
 
         var activation = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             request);
         Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
 
@@ -125,7 +128,7 @@ public sealed class RegistrationActivationTests
                 .Select(item => item.Id)
                 .SingleAsync();
             roleId = await db.Roles
-                .Where(item => item.Name == AuthRoles.OrganizationAdmin)
+                .Where(item => item.Name == AuthRoles.IndustryAdmin)
                 .Select(item => item.Id)
                 .SingleAsync();
             var assignment = await db.UserRoles.SingleAsync(item =>
@@ -136,7 +139,7 @@ public sealed class RegistrationActivationTests
         }
 
         var replay = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
+            "/api/v1/registrations/activate",
             request);
 
         Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
@@ -152,11 +155,6 @@ public sealed class RegistrationActivationTests
     public async Task ConcurrentRefreshRequestsProduceOneSuccessfulRotation()
     {
         var submission = await SubmitAndApproveApplicationAsync();
-        await EnsureOrganizationAdminRoleAsync();
-        var activation = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/registrations/activate",
-            ActivationRequestData.Create(submission, ActivationPassword));
-        Assert.Equal(HttpStatusCode.OK, activation.StatusCode);
 
         string email;
         using (var scope = _factory.Services.CreateScope())
@@ -168,12 +166,12 @@ public sealed class RegistrationActivationTests
         }
 
         var login = await _factory.CreateClient().PostAsJsonAsync(
-            "/api/auth/login",
+            "/api/v1/auth/login",
             new LoginRequestDto
             {
                 Email = email,
                 Password = ActivationPassword,
-                Role = AuthRoles.OrganizationAdmin
+                Role = AuthRoles.IndustryAdmin
             });
         var session = await login.Content.ReadFromJsonAsync<LoginResponseDto>();
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
@@ -182,7 +180,7 @@ public sealed class RegistrationActivationTests
         var refreshes = await Task.WhenAll(
             Enumerable.Range(0, 2).Select(_ =>
                 _factory.CreateClient().PostAsJsonAsync(
-                    "/api/auth/refresh",
+                    "/api/v1/auth/refresh",
                     new RefreshTokenDto { RefreshToken = session!.RefreshToken })));
 
         Assert.Equal(1, refreshes.Count(response => response.StatusCode == HttpStatusCode.OK));
@@ -190,21 +188,33 @@ public sealed class RegistrationActivationTests
             response.StatusCode == HttpStatusCode.Unauthorized));
     }
 
-    private async Task<IndustryRegistrationResponseDto> SubmitAndApproveApplicationAsync()
+    private async Task<IndustryRegistrationResponseDto> SubmitAndApproveApplicationAsync(
+        bool legacyApplication = false)
     {
         var paperSectorId = await _factory.GetOrCreateSectorAsync("Paper");
         var client = _factory.CreateClient();
         var submissionResponse = await client.PostAsJsonAsync(
-            "/api/registrations",
+            "/api/v1/registrations",
             RegistrationRequestData.Create(paperSectorId));
         var submission = await submissionResponse.Content
             .ReadFromJsonAsync<IndustryRegistrationResponseDto>();
         var approvedSubmission = Assert.IsType<IndustryRegistrationResponseDto>(submission);
         var applicationId = await GetApplicationIdAsync(approvedSubmission.ApplicationReference);
+        await EnsureOrganizationAdminRoleAsync();
+        if (legacyApplication)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var application = await db.RegistrationApplications.SingleAsync(item =>
+                item.Id == applicationId);
+            application.ApplicantPasswordHash = null;
+            await db.SaveChangesAsync();
+        }
+
         var officer = _factory.CreateClient();
         officer.DefaultRequestHeaders.Add(
             TestAuthenticationHandler.RoleHeader,
-            AuthRoles.GovernmentOfficer);
+            AuthRoles.GovernmentUser);
 
         var startReview = await officer.PostAsync(
             $"/api/v1/government/registration-applications/{applicationId}/start-review",
@@ -233,7 +243,7 @@ public sealed class RegistrationActivationTests
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.OrganizationAdmin))
+        if (await db.Roles.AnyAsync(role => role.Name == AuthRoles.IndustryAdmin))
         {
             return;
         }
@@ -241,7 +251,7 @@ public sealed class RegistrationActivationTests
         db.Roles.Add(new Role
         {
             Id = Guid.NewGuid(),
-            Name = AuthRoles.OrganizationAdmin,
+            Name = AuthRoles.IndustryAdmin,
             DisplayName = "Organization Administrator",
             IsActive = true,
             CreatedAt = DateTime.UtcNow

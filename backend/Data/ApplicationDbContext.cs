@@ -49,6 +49,11 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
+
+        modelBuilder.Entity<ComplianceReview>()
+            .HasOne(review => review.Reviewer)
+            .WithMany()
+            .HasForeignKey(review => review.ReviewerUserId);
     }
 
     public DbSet<User> Users => Set<User>();

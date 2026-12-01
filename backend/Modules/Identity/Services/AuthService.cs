@@ -92,6 +92,12 @@ public sealed class AuthService : IAuthService
 
         var normalizedEmail = NormalizeEmail(dto.Email);
         var selectedRole = dto.Role.Trim().ToUpperInvariant();
+        if (!AuthRoles.IsSupported(selectedRole))
+        {
+            throw new UnauthorizedAccessException(
+                "The selected authentication role is not supported.");
+        }
+
         var utcNow = _dateTimeProvider.UtcNow;
 
         var user = await _context.Users
@@ -439,7 +445,7 @@ public sealed class AuthService : IAuthService
 
         cancellationToken.ThrowIfCancellationRequested();
         return Success(
-            "For account security, password-reset codes are issued by your organization administrator. Contact your administrator or platform support.");
+            "For account security, password-reset codes are issued by your industry administrator. Contact your administrator or platform support.");
     }
 
     /// <inheritdoc />
@@ -457,16 +463,16 @@ public sealed class AuthService : IAuthService
                 "An authenticated administrator is required.");
 
         var role = _currentUserService.Role;
-        var isPlatformAdministrator =
-            role.Equals(AuthRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(AuthRoles.GovernmentSuperAdmin, StringComparison.OrdinalIgnoreCase);
-        var isOrganizationAdministrator =
-            role.Equals(AuthRoles.OrganizationAdmin, StringComparison.OrdinalIgnoreCase) ||
-            role.Equals(AuthRoles.IndustryAdmin, StringComparison.OrdinalIgnoreCase);
+        var isPlatformAdministrator = role.Equals(
+            AuthRoles.SuperAdmin,
+            StringComparison.OrdinalIgnoreCase);
+        var isOrganizationAdministrator = role.Equals(
+            AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
 
         if (!isPlatformAdministrator && !isOrganizationAdministrator)
             throw new UnauthorizedAccessException(
-                "Only an organization or platform administrator can issue a reset code.");
+                "Only an industry or platform administrator can issue a reset code.");
 
         if (targetUserId == _currentUserService.UserId)
             throw new InvalidOperationException(
@@ -929,49 +935,21 @@ public sealed class AuthService : IAuthService
 
     private static bool RequiresIndustry(string role)
     {
-        return role is
-            AuthRoles.OrganizationAdmin or
-            AuthRoles.OrganizationMember or
-            AuthRoles.IndustryAdmin or
-            AuthRoles.PlantUser or
-            AuthRoles.ComplianceOfficer or
-            AuthRoles.Viewer;
+        return role.Equals(
+            AuthRoles.IndustryAdmin,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private static string GetDashboard(string role)
     {
         return role switch
         {
-            AuthRoles.GovernmentSuperAdmin =>
-                "/admin/dashboard",
-
-            AuthRoles.GovernmentOfficer =>
-                "/government/dashboard",
-
-            AuthRoles.OrganizationAdmin =>
-                "/industry/dashboard",
-
-            AuthRoles.OrganizationMember =>
-                "/industry/dashboard",
-
             AuthRoles.SuperAdmin =>
                 "/admin/dashboard",
-
             AuthRoles.GovernmentUser =>
                 "/government/dashboard",
-
             AuthRoles.IndustryAdmin =>
                 "/industry/dashboard",
-
-            AuthRoles.PlantUser =>
-                "/industry/dashboard",
-
-            AuthRoles.ComplianceOfficer =>
-                "/industry/compliance",
-
-            AuthRoles.Viewer =>
-                "/industry/dashboard",
-
             _ => throw new InvalidOperationException(
                 "The selected role has no dashboard mapping.")
         };

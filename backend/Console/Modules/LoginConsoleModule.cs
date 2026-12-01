@@ -2,6 +2,7 @@ using backend.ConsoleApp.Authentication;
 using backend.ConsoleApp.Prompts;
 using backend.ConsoleApp.Rendering;
 using backend.DTOs.Auth;
+using backend.Modules.Identity;
 using backend.Services.Auth;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,18 +27,57 @@ public sealed class LoginConsoleModule
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         ConsoleRenderer.Header("CIRCUFORGE LOGIN");
+        ConsoleRenderer.Instruction(
+            "Choose the role assigned to your account. Your password will be masked as you type.");
+        var supportedRoles = new[]
+        {
+            AuthRoles.SuperAdmin,
+            AuthRoles.GovernmentUser,
+            AuthRoles.IndustryAdmin
+        };
+        var roleOptions = new[] { "Back" }
+            .Concat(supportedRoles)
+            .ToArray();
+        var selectedRole = ConsolePrompt.Menu(
+            "SELECT YOUR ROLE",
+            roleOptions);
+        if (selectedRole == 0)
+        {
+            return;
+        }
+
+        ConsoleRenderer.Instruction("Enter the email address and password for this account.");
         var request = new LoginRequestDto
         {
-            Email = ConsolePrompt.Required("Email"),
+            Email = ConsolePrompt.RequiredEmail("Email"),
             Password = ConsolePrompt.Password("Password"),
-            Role = ConsolePrompt.Required(
-                "Role (INDUSTRY_ADMIN / SUPER_ADMIN / GOVERNMENT_USER / PLANT_USER)"),
+            Role = supportedRoles[selectedRole - 1],
             RememberMe = ConsolePrompt.Confirm("Remember this session", false)
         };
 
         using var scope = _services.CreateScope();
         var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
-        var response = await authService.LoginAsync(request, cancellationToken);
+        backend.DTOs.Auth.LoginResponseDto response;
+        try
+        {
+            response = await ConsoleRenderer.WithLoadingAsync(
+                "Signing in",
+                () => authService.LoginAsync(request, cancellationToken));
+        }
+        catch (UnauthorizedAccessException exception)
+            when (exception.Message == "Invalid email, password, or role.")
+        {
+            ConsoleRenderer.Error(exception);
+            System.Console.WriteLine(
+                "If you recently registered an Industry, use Track registration to " +
+                "check its status. An approved applicant can sign in with the primary " +
+                "contact email and password set during registration; pending applicants " +
+                "must wait for a decision, and rejected applicants can read the reason " +
+                "in the status history.");
+            ConsoleRenderer.Pause();
+            return;
+        }
+
         if (!response.Success)
             throw new UnauthorizedAccessException("Authentication was not successful.");
 

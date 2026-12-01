@@ -141,9 +141,7 @@ public sealed class RegistrationGovernmentNotificationService
                     !assignment.IsDeleted &&
                     !assignment.Role.IsDeleted &&
                     assignment.Role.IsActive &&
-                    (assignment.Role.Name == AuthRoles.GovernmentSuperAdmin ||
-                     assignment.Role.Name == AuthRoles.GovernmentOfficer ||
-                     assignment.Role.Name == AuthRoles.SuperAdmin ||
+                    (assignment.Role.Name == AuthRoles.SuperAdmin ||
                      assignment.Role.Name == AuthRoles.GovernmentUser)))
             .Select(user => user.Id)
             .ToListAsync(cancellationToken);

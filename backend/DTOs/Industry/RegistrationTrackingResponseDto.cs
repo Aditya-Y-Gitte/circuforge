@@ -12,6 +12,8 @@ public sealed class RegistrationTrackingResponseDto
 
     public string Status { get; set; } = string.Empty;
 
+    public bool AccountReady { get; set; }
+
     public DateTime SubmittedAt { get; set; }
 
     public IReadOnlyList<RegistrationInformationRequestDto> InformationRequests

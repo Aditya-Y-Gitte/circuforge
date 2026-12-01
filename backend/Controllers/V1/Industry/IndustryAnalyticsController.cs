@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationAdmin)]
-[Route("api/industry/analytics")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/industry/analytics")]
 public class IndustryAnalyticsController : ControllerBase
 {
     private readonly IIndustryAnalyticsService _service;

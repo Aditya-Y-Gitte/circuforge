@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.OrganizationOperationalAccess)]
-[Route("api/waste/inventory")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/waste/inventory")]
 public class WasteInventoryController : ControllerBase
 {
     private readonly IWasteInventoryService _service;

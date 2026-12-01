@@ -148,4 +148,16 @@ public class RegisterIndustryRequestDTO
     /// </summary>
     public string Designation { get; set; }
         = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the password for the organization administrator account.
+    /// </summary>
+    public string Password { get; set; }
+        = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the password confirmation.
+    /// </summary>
+    public string ConfirmPassword { get; set; }
+        = string.Empty;
 }

@@ -5,7 +5,25 @@
     --cf-brand-dark: #064e3b;
     --cf-border: #e2e8f0;
     --cf-surface: #ffffff;
+    --cf-surface-muted: #f8fafc;
+    --cf-background: #f4f7f8;
+    --cf-foreground: #1e293b;
     --cf-shadow: 0 12px 30px rgba(15, 23, 42, .06);
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --cf-ink: #f1f5f9;
+    --cf-muted: #9aa9bd;
+    --cf-brand: #34d399;
+    --cf-brand-dark: #064e3b;
+    --cf-border: #2a384b;
+    --cf-surface: #121d2d;
+    --cf-surface-muted: #172437;
+    --cf-background: #0b1220;
+    --cf-foreground: #e2e8f0;
+    --cf-shadow: 0 14px 36px rgba(0, 0, 0, .22);
+    color-scheme: dark;
 }
 
 html {
@@ -13,9 +31,10 @@ html {
 }
 
 body {
-    color: #334155;
+    color: var(--cf-foreground);
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
 }
 
 body > header.bg-slate-950 {
@@ -128,14 +147,14 @@ table tbody tr:hover {
 
 [data-cf-loading="true"]:not(button)::before {
     display: inline-block;
-    width: 14px;
-    height: 14px;
-    margin-right: 9px;
+    width: 16px;
+    height: 16px;
+    margin-right: 10px;
     border: 2px solid currentColor;
-    border-right-color: transparent;
+    border-top-color: transparent;
     border-radius: 50%;
     content: "";
-    vertical-align: -2px;
+    vertical-align: -3px;
     animation: cf-spin .75s linear infinite;
 }
 
@@ -245,5 +264,583 @@ button[aria-busy="true"]::after {
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
+    }
+}
+
+.cf-theme-toggle {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--cf-border);
+    border-radius: 999px;
+    background: var(--cf-surface);
+    color: var(--cf-foreground);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.cf-theme-toggle:hover {
+    border-color: #34d399;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+    transform: translateY(-1px);
+}
+
+.cf-theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.cf-theme-toggle:not(.cf-theme-toggle-in-header) {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    z-index: 120;
+}
+
+.cf-theme-toggle-in-header {
+    margin-left: 0;
+}
+
+.cf-theme-toggle-in-actions {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    box-shadow: none;
+}
+
+.cf-nav-icon {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+}
+
+.cf-nav-icon svg,
+.cf-shell-icon {
+    display: block;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.cf-chevron-icon {
+    width: 14px;
+    height: 14px;
+}
+
+#industryApiStatus:not([hidden])[data-cf-loading="true"] {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+}
+
+#industryApiStatus:not([hidden])[data-cf-loading="true"]::before {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    margin-right: 0;
+}
+
+body main h1 {
+    color: var(--cf-ink);
+}
+
+html[data-portal="government"] body {
+    background-color: var(--cf-background);
+    color: var(--cf-foreground);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+html[data-portal="government"] .government-shell > header,
+html[data-portal="government"] .app-shell > header {
+    min-height: 68px;
+    border-color: var(--cf-border);
+    background-color: var(--cf-surface);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+}
+
+html[data-portal="government"] #sidebar {
+    background-color: #0e1b2b;
+    background-image: linear-gradient(180deg, #142338, #0e1b2b 68%, #0a1422);
+}
+
+html[data-portal="government"] #sidebar nav .sidebar-link {
+    min-height: 42px;
+    border-radius: 0 11px 11px 0;
+    font-size: 13px;
+}
+
+html[data-portal="government"] #sidebar nav > p {
+    font-size: 11px;
+    letter-spacing: .12em;
+}
+
+html[data-portal="government"] .page,
+html[data-portal="government"] main.dashboard-content {
+    max-width: 1540px;
+    padding: clamp(18px, 2.1vw, 32px);
+}
+
+html[data-portal="government"] .page-title {
+    font-size: clamp(26px, 2.1vw, 32px);
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+html[data-portal="government"] .page-description {
+    margin-top: 7px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+html[data-portal="government"] .breadcrumb,
+html[data-portal="government"] .page-breadcrumb {
+    font-size: 12px;
+}
+
+html[data-portal="government"] .card,
+html[data-portal="government"] .dashboard-card {
+    border-color: var(--cf-border);
+    border-radius: 16px;
+    background-color: var(--cf-surface);
+    box-shadow: var(--cf-shadow);
+}
+
+html[data-portal="government"] .card-hover:hover,
+html[data-portal="government"] .dashboard-card-hover:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .09);
+    transform: translateY(-2px);
+}
+
+html[data-portal="government"] main .kpi-grid,
+html[data-portal="government"] main .primary-kpi-grid,
+html[data-portal="government"] main .secondary-kpi-grid {
+    gap: 16px;
+}
+
+html[data-portal="government"] main .card.kpi-card,
+html[data-portal="government"] main .primary-kpi-card,
+html[data-portal="government"] main .secondary-kpi-card {
+    padding: 18px;
+}
+
+html[data-portal="government"] .kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 17px;
+}
+
+html[data-portal="government"] .cf-kpi-icon {
+    font-size: 0;
+}
+
+html[data-portal="government"] .cf-kpi-icon-svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+html[data-portal="government"] .kpi-label,
+html[data-portal="government"] .secondary-kpi-label {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+html[data-portal="government"] .kpi-value,
+html[data-portal="government"] .secondary-kpi-value {
+    font-size: 27px;
+    line-height: 1.25;
+}
+
+html[data-portal="government"] .kpi-note {
+    font-size: 11px;
+}
+
+html[data-portal="government"] .panel-header {
+    min-height: 68px;
+    padding: 16px 20px;
+    border-color: var(--cf-border);
+    background-color: var(--cf-surface-muted);
+}
+
+html[data-portal="government"] .panel-title {
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+html[data-portal="government"] .panel-description {
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+html[data-portal="government"] .section-gap {
+    margin-top: 24px;
+}
+
+html[data-portal="government"] .compact-button {
+    min-height: 40px;
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 13px;
+}
+
+html[data-portal="government"] .compact-control,
+html[data-portal="government"] .compact-select {
+    height: 42px;
+    border-color: var(--cf-border);
+    border-radius: 9px;
+    padding-right: 12px;
+    padding-left: 12px;
+    background-color: var(--cf-surface);
+    color: var(--cf-foreground);
+    font-size: 13px;
+}
+
+html[data-portal="government"] .compact-table {
+    font-size: 13px;
+}
+
+html[data-portal="government"] .compact-table thead {
+    background-color: var(--cf-surface-muted);
+    font-size: 11px;
+    color: var(--cf-muted);
+}
+
+html[data-portal="government"] .compact-table th,
+html[data-portal="government"] .compact-table td {
+    padding: 14px 16px;
+}
+
+html[data-portal="government"] .compact-table tbody tr {
+    border-color: var(--cf-border);
+}
+
+html[data-portal="government"] .compact-table tbody tr:hover {
+    background-color: var(--cf-surface-muted);
+}
+
+html[data-portal="government"] .bar-row {
+    grid-template-columns: 140px minmax(0, 1fr) 40px;
+    gap: 12px;
+    font-size: 13px;
+}
+
+html[data-portal="government"] .bar-track {
+    height: 8px;
+    background-color: var(--cf-border);
+}
+
+html[data-portal="government"] footer {
+    border-color: var(--cf-border);
+    background-color: var(--cf-surface);
+    font-size: 12px;
+}
+
+@media (max-width: 639px) {
+    html[data-portal="government"] .page,
+    html[data-portal="government"] main.dashboard-content {
+        padding: 16px;
+    }
+
+    html[data-portal="government"] .panel-header {
+        padding: 14px 16px;
+    }
+
+    html[data-portal="government"] .compact-table th,
+    html[data-portal="government"] .compact-table td {
+        padding: 12px;
+    }
+}
+
+body main section.rounded-xl.border.bg-white,
+body main article.rounded-xl.border.bg-white,
+body main .dashboard-card {
+    border-color: var(--cf-border);
+    background-color: var(--cf-surface);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+    background-color: var(--cf-surface);
+    color: var(--cf-foreground);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--cf-muted);
+    opacity: .8;
+}
+
+table thead {
+    color: var(--cf-muted);
+}
+
+html[data-theme="dark"] body {
+    background-color: var(--cf-background) !important;
+    color: var(--cf-foreground);
+}
+
+html[data-theme="dark"] body[class~="bg-slate-100"] {
+    background-color: var(--cf-background) !important;
+}
+
+html[data-theme="dark"] body[class~="bg-white"] {
+    background-color: var(--cf-background) !important;
+}
+
+html[data-theme="dark"] body > header.bg-slate-950 {
+    background: linear-gradient(110deg, #102b29, #123b33 65%, #12463d);
+}
+
+html[data-theme="dark"] #sidebar {
+    background-image: linear-gradient(165deg, #101e2b, #0d1925 72%, #0a1420);
+}
+
+html[data-theme="dark"] [class~="bg-white"],
+html[data-theme="dark"] [class~="bg-white/95"],
+html[data-theme="dark"] [class~="bg-white/90"] {
+    background-color: var(--cf-surface) !important;
+}
+
+html[data-theme="dark"] [class~="bg-slate-50"],
+html[data-theme="dark"] [class~="bg-slate-100"],
+html[data-theme="dark"] [class~="bg-gray-50"],
+html[data-theme="dark"] [class~="bg-gray-100"] {
+    background-color: var(--cf-surface-muted) !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-900"],
+html[data-theme="dark"] [class~="text-slate-950"],
+html[data-theme="dark"] [class~="text-slate-800"],
+html[data-theme="dark"] [class~="text-slate-700"],
+html[data-theme="dark"] [class~="text-gray-900"],
+html[data-theme="dark"] [class~="text-gray-800"],
+html[data-theme="dark"] [class~="text-gray-700"] {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] [class~="text-slate-600"],
+html[data-theme="dark"] [class~="text-slate-500"],
+html[data-theme="dark"] [class~="text-slate-400"],
+html[data-theme="dark"] [class~="text-gray-600"],
+html[data-theme="dark"] [class~="text-gray-500"],
+html[data-theme="dark"] [class~="text-gray-400"] {
+    color: #9aa9bd !important;
+}
+
+html[data-theme="dark"] [class~="border-slate-100"],
+html[data-theme="dark"] [class~="border-slate-200"],
+html[data-theme="dark"] [class~="border-slate-300"],
+html[data-theme="dark"] [class~="border-gray-100"],
+html[data-theme="dark"] [class~="border-gray-200"],
+html[data-theme="dark"] [class~="border-gray-300"],
+html[data-theme="dark"] [class~="border"] {
+    border-color: var(--cf-border) !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-50"],
+html[data-theme="dark"] [class~="bg-yellow-50"] {
+    background-color: #302719 !important;
+}
+
+html[data-theme="dark"] [class~="bg-red-50"],
+html[data-theme="dark"] [class~="bg-rose-50"] {
+    background-color: #321f27 !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-50"],
+html[data-theme="dark"] [class~="bg-green-50"] {
+    background-color: #142c29 !important;
+}
+
+html[data-theme="dark"] [class~="bg-blue-50"] {
+    background-color: #17283b !important;
+}
+
+html[data-theme="dark"] [class~="bg-sky-50"] {
+    background-color: #142a40 !important;
+}
+
+html[data-theme="dark"] [class~="bg-emerald-100"],
+html[data-theme="dark"] [class~="bg-green-100"] {
+    background-color: #17352b !important;
+}
+
+html[data-theme="dark"] [class~="bg-red-100"],
+html[data-theme="dark"] [class~="bg-rose-100"] {
+    background-color: #3a222b !important;
+}
+
+html[data-theme="dark"] [class~="bg-amber-100"],
+html[data-theme="dark"] [class~="bg-yellow-100"] {
+    background-color: #382d1a !important;
+}
+
+html[data-theme="dark"] [class~="text-amber-700"],
+html[data-theme="dark"] [class~="text-amber-800"],
+html[data-theme="dark"] [class~="text-yellow-700"],
+html[data-theme="dark"] [class~="text-yellow-800"] {
+    color: #fcd783 !important;
+}
+
+html[data-theme="dark"] [class~="text-red-700"],
+html[data-theme="dark"] [class~="text-red-800"],
+html[data-theme="dark"] [class~="text-rose-700"] {
+    color: #fda4af !important;
+}
+
+html[data-theme="dark"] [class~="text-emerald-700"],
+html[data-theme="dark"] [class~="text-emerald-800"],
+html[data-theme="dark"] [class~="text-green-700"] {
+    color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] [class~="text-brand-700"],
+html[data-theme="dark"] [class~="text-brand-800"] {
+    color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] [class~="text-blue-700"] {
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"] [class~="text-sky-700"],
+html[data-theme="dark"] [class~="text-sky-800"],
+html[data-theme="dark"] [class~="text-blue-800"] {
+    color: #a7d8ff !important;
+}
+
+html[data-theme="dark"] [class~="text-green-800"] {
+    color: #86efc3 !important;
+}
+
+html[data-theme="dark"] [class~="text-rose-800"] {
+    color: #fda4af !important;
+}
+
+html[data-theme="dark"] [class~="text-yellow-800"] {
+    color: #fcd783 !important;
+}
+
+html[data-theme="dark"] [class~="border-sky-200"] {
+    border-color: #31516c !important;
+}
+
+html[data-theme="dark"] [class~="border-emerald-300"] {
+    border-color: #28664d !important;
+}
+
+html[data-theme="dark"] [class~="border-red-300"] {
+    border-color: #783c4b !important;
+}
+
+html[data-theme="dark"] .card {
+    border-color: var(--cf-border) !important;
+    background-color: var(--cf-surface) !important;
+    color: var(--cf-foreground);
+    box-shadow: var(--cf-shadow);
+}
+
+html[data-theme="dark"] .page-title,
+html[data-theme="dark"] .panel-title,
+html[data-theme="dark"] .kpi-value,
+html[data-theme="dark"] .secondary-value {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .breadcrumb,
+html[data-theme="dark"] .page-description,
+html[data-theme="dark"] .panel-description,
+html[data-theme="dark"] .kpi-label {
+    color: #9aa9bd !important;
+}
+
+html[data-theme="dark"] .compact-control {
+    border-color: var(--cf-border) !important;
+    background-color: #101a29 !important;
+    color: var(--cf-foreground) !important;
+}
+
+html[data-theme="dark"] .compact-table thead {
+    background-color: var(--cf-surface-muted);
+    color: #9aa9bd;
+}
+
+html[data-theme="dark"] .compact-table tbody tr {
+    border-color: var(--cf-border);
+}
+
+html[data-theme="dark"] .compact-table tbody tr:hover {
+    background-color: #1b2a3d;
+}
+
+html[data-theme="dark"] table tbody tr:hover {
+    background-color: #1b2a3d;
+}
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    border-color: var(--cf-border);
+    background-color: #101a29;
+    color: var(--cf-foreground);
+}
+
+html[data-theme="dark"] input[type="checkbox"],
+html[data-theme="dark"] input[type="radio"] {
+    accent-color: #34d399;
+}
+
+html[data-theme="dark"] .cf-auth-loader {
+    background: var(--cf-background);
+    color: var(--cf-foreground);
+}
+
+html[data-theme="dark"] .cf-spinner {
+    border-color: rgba(52, 211, 153, .2);
+    border-top-color: #34d399;
+}
+
+html[data-theme="dark"] .cf-theme-toggle {
+    border-color: #34445a;
+    background: #162235;
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .cf-theme-toggle-in-actions {
+    background: transparent;
+}
+
+@media (max-width: 640px) {
+    .cf-theme-toggle-in-header {
+        margin-left: 0;
+    }
+
+    .cf-theme-toggle:not(.cf-theme-toggle-in-header) {
+        top: 12px;
+        right: 12px;
     }
 }

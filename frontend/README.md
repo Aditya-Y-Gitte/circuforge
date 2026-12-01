@@ -43,6 +43,14 @@ The shared client loads `css/circuforge-ui.css` on application pages, and the
 public landing page links it directly. It provides consistent form, card, table,
 navigation, focus, and reduced-motion styling, plus an indeterminate progress
 bar for API requests and animated indicators for loading status messages.
+The interface supports light and dark themes, follows the operating-system
+preference until a user chooses a mode, and stores that choice for later visits.
+Industry navigation and action icons are rendered as consistent inline vectors,
+and status banners use theme-aware colors and loading indicators.
+The Government portal uses shared route-scoped typography and spacing. Admin
+analytics reads its live snapshot from the Government dashboard API, including
+industry, circularity, material-flow, and compliance data; it does not invent
+historical trends when the API does not provide them.
 Industry ESG data is presented as labeled actual-versus-target metrics; JSON
 downloads remain available only through the explicit profile export action.
 

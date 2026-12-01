@@ -9,6 +9,10 @@
     const ACCESS_TOKEN_KEY = "circuforge.accessToken";
     const REFRESH_TOKEN_KEY = "circuforge.refreshToken";
     const EXPIRES_AT_KEY = "circuforge.accessTokenExpiresAt";
+    const THEME_STORAGE_KEY = "circuforge.theme";
+    if (/\/pages\/government\//i.test(window.location.pathname)) {
+        document.documentElement.dataset.portal = "government";
+    }
     const defaultApiBase = window.location.origin === "http://localhost:3000"
         ? "http://localhost:5000/api/v1"
         : "/api/v1";
@@ -23,6 +27,192 @@
     let requestProgress = null;
     let requestProgressTimer = null;
 
+    function createUiIcon(paths, className) {
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("width", "18");
+        icon.setAttribute("height", "18");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        if (className) {
+            icon.setAttribute("class", className);
+        }
+        icon.innerHTML = paths;
+        return icon;
+    }
+
+    function installGovernmentIcons() {
+        if (document.documentElement.dataset.portal !== "government") {
+            return;
+        }
+
+        const pathsByPage = {
+            "dashboard.html": '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
+            "industry-registery.html": '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1m-5 7v-4h4v4"/>',
+            "monitoring.html": '<path d="m9 4-2 3 3 1"/><path d="M7 7h7a4 4 0 0 1 3.5 2"/><path d="m18 8 2 3-3 1"/><path d="m18 11-3.5 6H11"/><path d="m11 18-3 2-2-3"/><path d="m8 19-3-5 1-2"/>',
+            "analytics.html": '<path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>',
+            "reports.html": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7m-7 4h7"/>',
+            "notifications.html": '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>'
+        };
+        const placeholderGlyphs = new Set(["▦", "▥", "♻", "✓", "▤", "●"]);
+
+        document.querySelectorAll("#sidebar nav a[href]").forEach(link => {
+            const page = link.getAttribute("href").split("/").pop();
+            const paths = pathsByPage[page];
+            const iconContainer = Array.from(link.querySelectorAll("span")).find(span =>
+                span.childElementCount === 0 && placeholderGlyphs.has(span.textContent.trim()));
+            if (paths && iconContainer) {
+                iconContainer.classList.add("cf-nav-icon");
+                iconContainer.replaceChildren(createUiIcon(paths));
+            }
+        });
+
+        const header = document.querySelector(".app-shell > header");
+        const searchGlyph = header && header.querySelector("label > span");
+        if (searchGlyph && searchGlyph.textContent.trim() === "⌕") {
+            searchGlyph.replaceChildren(createUiIcon('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>', "cf-shell-icon"));
+        }
+
+        const notificationButton = document.getElementById("notificationButton");
+        if (notificationButton) {
+            const oldIcon = Array.from(notificationButton.childNodes).find(node =>
+                node.nodeType === Node.TEXT_NODE && node.textContent.trim() === "●");
+            if (oldIcon) {
+                oldIcon.remove();
+            }
+            notificationButton.prepend(createUiIcon(
+                '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+                "cf-shell-icon"
+            ));
+        }
+
+        const profileButton = document.getElementById("profileButton");
+        const chevron = profileButton && Array.from(profileButton.querySelectorAll("span"))
+            .find(span => span.childElementCount === 0 && span.textContent.trim() === "⌄");
+        if (chevron) {
+            chevron.replaceChildren(createUiIcon('<path d="m6 9 6 6 6-6"/>', "cf-shell-icon cf-chevron-icon"));
+        }
+
+        const menuButton = document.getElementById("openSidebarButton");
+        if (menuButton && menuButton.textContent.trim() === "☰") {
+            menuButton.setAttribute("aria-label", "Open navigation");
+            menuButton.replaceChildren(createUiIcon('<path d="M4 6h16M4 12h16M4 18h16"/>', "cf-shell-icon"));
+        }
+
+        const closeButton = document.getElementById("closeSidebarButton");
+        if (closeButton && closeButton.textContent.trim() === "✕") {
+            closeButton.setAttribute("aria-label", "Close navigation");
+            closeButton.replaceChildren(createUiIcon('<path d="m6 6 12 12M18 6 6 18"/>', "cf-shell-icon"));
+        }
+
+        const metricIconPaths = {
+            "▥": '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1m-5 7v-4h4v4"/>',
+            "▦": '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+            "✓": '<path d="m5 12 4 4L19 6"/>',
+            "◷": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+            "♻": '<path d="m9 4-2 3 3 1"/><path d="M7 7h7a4 4 0 0 1 3.5 2"/><path d="m18 8 2 3-3 1"/><path d="m18 11-3.5 6H11"/><path d="m11 18-3 2-2-3"/><path d="m8 19-3-5 1-2"/>',
+            "⇄": '<path d="M4 8h14l-3-3m5 11H6l3 3"/>',
+            "◎": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/>',
+            "!": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>',
+            "⌕": '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+            "▤": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7m-7 4h7"/>',
+            "↓": '<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>',
+            "•": '<circle cx="12" cy="12" r="8"/>'
+        };
+        const replaceMetricIcons = root => {
+            const icons = [];
+            if (root.matches && root.matches(".kpi-icon")) icons.push(root);
+            if (root.querySelectorAll) icons.push(...root.querySelectorAll(".kpi-icon"));
+            icons.forEach(icon => {
+                const paths = metricIconPaths[icon.textContent.trim()];
+                if (!paths) return;
+                icon.classList.add("cf-kpi-icon");
+                icon.replaceChildren(createUiIcon(paths, "cf-kpi-icon-svg"));
+            });
+        };
+        replaceMetricIcons(document.body);
+        const metricIconObserver = new MutationObserver(records => {
+            records.forEach(record => record.addedNodes.forEach(node => {
+                if (node.nodeType === Node.ELEMENT_NODE) replaceMetricIcons(node);
+            }));
+        });
+        metricIconObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+    }
+
+    function initialTheme() {
+        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (savedTheme === "light" || savedTheme === "dark") {
+            return savedTheme;
+        }
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function installThemeToggle() {
+        if (!document.body || document.querySelector("[data-cf-theme-toggle]")) {
+            return;
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.cfThemeToggle = "true";
+        button.className = "cf-theme-toggle";
+        button.setAttribute("aria-label", "Switch to dark mode");
+        button.title = "Switch to dark mode";
+
+        function syncButton() {
+            const isDark = document.documentElement.dataset.theme === "dark";
+            const nextMode = isDark ? "light" : "dark";
+            button.setAttribute("aria-label", `Switch to ${nextMode} mode`);
+            button.setAttribute("aria-pressed", String(isDark));
+            button.title = `Switch to ${nextMode} mode`;
+            button.innerHTML = isDark
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>'
+                : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path></svg>';
+        }
+
+        button.addEventListener("click", function () {
+            const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+            applyTheme(theme);
+            syncButton();
+        });
+
+        window.addEventListener("storage", function (event) {
+            if (event.key === THEME_STORAGE_KEY && (event.newValue === "light" || event.newValue === "dark")) {
+                applyTheme(event.newValue);
+                syncButton();
+            }
+        });
+
+        const header = document.querySelector(".app-shell > header") ||
+            document.querySelector(".government-shell > header") ||
+            document.querySelector("body > header");
+        const actionGroup = header && header.querySelector(":scope > .ml-auto.flex.items-center");
+        const headerLayout = actionGroup || (header && (header.classList.contains("flex")
+            ? header
+            : header.querySelector(":scope > .flex")));
+        if (headerLayout) {
+            button.classList.add("cf-theme-toggle-in-header");
+            if (actionGroup) {
+                button.classList.add("cf-theme-toggle-in-actions");
+            }
+            const logoutControl = headerLayout.querySelector(":scope > [data-logout]");
+            if (headerLayout === header && logoutControl) {
+                headerLayout.insertBefore(button, logoutControl);
+            } else {
+                headerLayout.appendChild(button);
+            }
+        } else {
+            document.body.appendChild(button);
+        }
+        syncButton();
+    }
+
     function installUiStylesheet() {
         if (document.querySelector('link[data-circuforge-ui]')) {
             return;
@@ -33,6 +223,8 @@
         stylesheet.dataset.circuforgeUi = "true";
         document.head.appendChild(stylesheet);
     }
+
+    applyTheme(initialTheme());
 
     function syncLoadingIndicator(element) {
         if (!element || !element.matches("[role='status'], [aria-live], p")) {
@@ -114,9 +306,15 @@
 
     installUiStylesheet();
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", installLoadingIndicators, { once: true });
+        document.addEventListener("DOMContentLoaded", function () {
+            installLoadingIndicators();
+            installThemeToggle();
+            installGovernmentIcons();
+        }, { once: true });
     } else {
         installLoadingIndicators();
+        installThemeToggle();
+        installGovernmentIcons();
     }
 
     class ApiError extends Error {

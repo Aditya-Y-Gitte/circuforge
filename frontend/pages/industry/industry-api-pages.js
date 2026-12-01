@@ -183,9 +183,62 @@
         }
     }
 
+    function createIcon(paths, className) {
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("width", "18");
+        icon.setAttribute("height", "18");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        icon.setAttribute("class", className);
+        icon.innerHTML = paths;
+        return icon;
+    }
+
+    function configureIndustryIcons() {
+        const sidebarIcons = {
+            "dashboard.html": '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
+            "profile.html": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h2m4 0h2M8 11h2m4 0h2"/>',
+            "waste-management.html": '<path d="m9 4-2 3 3 1"/><path d="M7 7h7a4 4 0 0 1 3.5 2"/><path d="m18 8 2 3-3 1"/><path d="m18 11-3.5 6H11"/><path d="m11 18-3 2-2-3"/><path d="m8 19-3-5 1-2"/>',
+            "marketplace.html": '<path d="m3 9 2-5h14l2 5"/><path d="M4 9v11h16V9M9 20v-6h6v6"/><path d="M3 9h18"/>',
+            "exchange.html": '<path d="M7 7h14m0 0-4-4m4 4-4 4M17 17H3m0 0 4-4m-4 4 4 4"/>',
+            "transactions.html": '<path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6m-6 4h6m-6 4h3"/>',
+            "compliance.html": '<path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/>',
+            "notifications.html": '<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>'
+        };
+        document.querySelectorAll("#sidebar nav .sidebar-link[data-page]").forEach(link => {
+            const paths = sidebarIcons[link.dataset.page];
+            const iconContainer = link.querySelector('span[aria-hidden="true"]');
+            if (paths && iconContainer) {
+                iconContainer.classList.add("cf-nav-icon");
+                iconContainer.replaceChildren(createIcon(paths, ""));
+            }
+        });
+
+        const notificationButton = byId("notificationButton");
+        if (notificationButton) {
+            const unreadCount = byId("headerUnreadCount");
+            notificationButton.replaceChildren(
+                createIcon('<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>', "cf-shell-icon"),
+                ...(unreadCount ? [unreadCount] : [])
+            );
+        }
+
+        const profileButton = byId("profileButton");
+        const chevron = profileButton && Array.from(profileButton.children)
+            .find(element => element.childElementCount === 0 && element.textContent.trim() === "⌄");
+        if (chevron) {
+            chevron.replaceChildren(createIcon('<path d="m6 9 6 6 6-6"/>', "cf-shell-icon cf-chevron-icon"));
+        }
+    }
+
     function configureShell() {
         const search = byId("dashboardSearch") || byId("headerSearch");
-        if (search) search.remove();
+        if (search) {
+            const searchContainer = search.closest("label")?.parentElement;
+            (searchContainer || search).remove();
+        }
+        configureIndustryIcons();
         const profileMenu = byId("profileMenu");
         if (profileMenu) {
             profileMenu.innerHTML = `<a href="profile.html" class="block px-4 py-2 text-sm">Company profile</a><a href="../login.html" data-logout class="block px-4 py-2 text-sm font-semibold text-red-700">Logout</a>`;

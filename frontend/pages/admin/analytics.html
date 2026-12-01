@@ -1,5 +1,97 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="../../js/circuforge.js" data-required-role="SUPER_ADMIN"></script><title>Analytics & Reports | Circuforge</title><script src="https://cdn.tailwindcss.com"></script></head>
-<body class="min-h-screen bg-slate-100 text-slate-800"><header class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-5 py-4 text-white"><a href="dashboard.html" class="font-bold">Circuforge - Super Admin</a><nav aria-label="Admin navigation" class="flex flex-wrap gap-4 text-sm"><a  href="dashboard.html">Dashboard</a><a href="master.html">Master data</a><a href="users.html">Users</a><a href="industry-approvals.html">Industry approvals</a><a aria-current="page" href="analytics.html">Analytics</a><a href="notifications.html">Notifications</a></nav><span id="currentUser" class="text-sm" aria-live="polite">Signed in</span><a href="../login.html" data-logout class="text-sm underline">Logout</a></header>
-<main class="mx-auto max-w-7xl p-4 sm:p-6"><p class="text-xs text-slate-500">Super Admin / Analytics & Reports</p><h1 class="mt-1 text-2xl font-bold">Analytics & Reports</h1><section class="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5" aria-labelledby="stateTitle"><h2 id="stateTitle" class="text-lg font-semibold">No analytics or report data available</h2><p class="mt-2 text-sm text-slate-700">There is no Super Admin analytics or report-generation API in this repository. Platform metrics, charts, industry rankings and generated reports cannot be populated from the backend.</p><p class="mt-3 text-sm text-slate-700">Analytics exports and report actions have been removed rather than generating unsupported or demo data.</p><div class="mt-4 flex flex-wrap gap-3"><a class="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" href="industry-approvals.html">Review applications</a><a class="rounded border bg-white px-4 py-2 text-sm" href="users.html">Manage users</a></div></section></main>
-<script>window.Circuforge.auth.requireRole('SUPER_ADMIN').then(user=>{if(user)document.getElementById('currentUser').textContent=user.fullName||user.email||'Super Admin'});</script></body></html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Analytics | Circuforge Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../../js/circuforge.js" data-required-role="SUPER_ADMIN"></script>
+  <link rel="stylesheet" href="../../css/circuforge-ui.css">
+  <script src="./analytics.js" defer></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="app-header sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+    <a href="./dashboard.html" class="flex items-center gap-3 font-semibold text-slate-900">
+      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-lg text-white" aria-hidden="true">C</span>
+      <span>Circuforge <span class="font-normal text-slate-500">Admin</span></span>
+    </a>
+    <div class="app-header-actions flex items-center gap-3">
+      <span id="currentUser" class="hidden text-sm text-slate-600 sm:inline">Loading...</span>
+      <a href="../../auth/logout.html" class="compact-button inline-flex items-center justify-center rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 transition hover:bg-slate-50">Logout</a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Platform overview</p>
+        <h1 class="page-title text-2xl font-semibold tracking-tight text-slate-900">Analytics</h1>
+        <p class="page-description mt-2 max-w-2xl text-sm text-slate-600">A live snapshot of circularity, industry participation, material flows, and compliance across the platform.</p>
+      </div>
+      <button id="refreshAnalytics" type="button" class="compact-button inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7v5h-5M4 17v-5h5"/><path stroke-linecap="round" stroke-linejoin="round" d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
+        Refresh snapshot
+      </button>
+    </div>
+
+    <p id="analyticsStatus" class="mb-5 text-sm text-slate-500" role="status" aria-live="polite">Loading the latest platform snapshot...</p>
+
+    <section aria-labelledby="metricsHeading">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 id="metricsHeading" class="text-sm font-semibold text-slate-800">Key metrics</h2>
+        <span class="text-xs text-slate-500">Current snapshot</span>
+      </div>
+      <div id="analyticsMetrics" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true"></div>
+    </section>
+
+    <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <section class="dashboard-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="statesHeading">
+        <div class="mb-4">
+          <h2 id="statesHeading" class="text-base font-semibold text-slate-900">State circularity</h2>
+          <p class="mt-1 text-xs text-slate-500">Circularity scores from the current government dashboard snapshot.</p>
+        </div>
+        <div id="stateCircularity" class="space-y-4"></div>
+      </section>
+
+      <section class="dashboard-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="alertsHeading">
+        <div class="mb-4">
+          <h2 id="alertsHeading" class="text-base font-semibold text-slate-900">Compliance alerts</h2>
+          <p class="mt-1 text-xs text-slate-500">Latest alerts surfaced by the platform dashboard.</p>
+        </div>
+        <div id="complianceAlerts" class="space-y-3"></div>
+      </section>
+    </div>
+
+    <section class="dashboard-card mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="flowsHeading">
+      <div class="px-5 py-4">
+        <h2 id="flowsHeading" class="text-base font-semibold text-slate-900">Recent material flows</h2>
+        <p class="mt-1 text-xs text-slate-500">Latest completed flows returned by the platform dashboard.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="compact-table w-full min-w-[640px] text-left text-sm">
+          <thead class="border-y border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr><th class="px-5 py-3">Material</th><th class="px-5 py-3">Source</th><th class="px-5 py-3">Destination</th><th class="px-5 py-3 text-right">Quantity</th></tr>
+          </thead>
+          <tbody id="materialFlows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dashboard-card mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="activityHeading">
+      <div class="mb-4">
+        <h2 id="activityHeading" class="text-base font-semibold text-slate-900">Recent platform activity</h2>
+        <p class="mt-1 text-xs text-slate-500">Recent events included in the live snapshot.</p>
+      </div>
+      <div id="recentActivities" class="divide-y divide-slate-100"></div>
+    </section>
+  </main>
+
+  <script>
+    window.Circuforge?.auth?.getCurrentUser?.().then(user => {
+      const currentUser = document.getElementById('currentUser');
+      if (currentUser && user) currentUser.textContent = user.fullName || user.email || 'Super Admin';
+    });
+  </script>
+</body>
+</html>
